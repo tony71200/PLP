@@ -1,0 +1,761 @@
+﻿// =======================================================
+// File: PLP\StitchingImage\Stitch_Tools\PairMatcher.cs
+// Target: .NET Framework 4.8
+// NuGet: OpenCvSharp4, OpenCvSharp4.runtime.win
+// =======================================================
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using OpenCvSharp;
+using OpenCvSharp.Features2D;
+using HalconDotNet;
+
+namespace StitchingImage.Stitch_Tools
+{
+    public enum Direction { Horizontal, Vertical }
+    public enum Method { Orb, Sift, Auto }
+
+    public sealed class StitchingConfig
+    {
+        public Method Method { get; set; } = Method.Orb;
+        public int OrbNFeatures { get; set; } = 6000;
+
+        public double RatioTest { get; set; } = 0.75;
+        public bool AllowCloseSecondBest { get; set; } = true;
+        public double CloseDiff { get; set; } = 3.0;
+        public int MaxHomoMatches { get; set; } = 45;
+
+        public double WorkMegapix { get; set; } = 10.0;
+
+        public double RoiMatchFraction { get; set; } = 0.35;
+        public int RoiMinPx { get; set; } = 64;
+
+        public double RansacThresh { get; set; } = 5.0;
+        public double RansacConf { get; set; } = 0.9;
+        public int RansacMaxIters { get; set; } = 4000;
+
+        public int MinInliers { get; set; } = 12;
+        public double MinInlierRatio { get; set; } = 0.25;
+        public double MaxRmse { get; set; } = 10.0;
+        public double MinOverlapRatio { get; set; } = 0.02;
+        public double MaxAbsRotationDeg { get; set; } = 45.0;
+
+        public double ConvertAlpha { get; set; } = 1.0;
+        public double ConvertBeta { get; set; } = -15.0;
+    }
+
+    public sealed class PairEval
+    {
+        public bool IsMatch { get; set; }
+        public int NKpA { get; set; }
+        public int NKpB { get; set; }
+        public int NMatches { get; set; }
+        public int NInliers { get; set; }
+        public double InlierRatio { get; set; }
+        public double Rmse { get; set; }
+        public double OverlapRatio { get; set; }
+        public string Reason { get; set; } = "ok";
+    }
+
+    public sealed class PairResult
+    {
+        public Mat HFullBToA { get; set; }   // 3x3 CV_64F  (caller disposes)
+        public Mat MRigidBToA { get; set; }  // 2x3 CV_64F  (caller disposes)
+        public double DThetaRad { get; set; }
+        public double Tx { get; set; }
+        public double Ty { get; set; }
+        public PairEval Eval { get; set; }
+    }
+
+    public sealed class PairMatcher : IDisposable
+    {
+        private readonly StitchingConfig _cfg;
+        private Feature2D _detector;
+        private string _methodUsed;
+
+        public PairMatcher(StitchingConfig cfg)
+        {
+            _cfg = cfg ?? throw new ArgumentNullException(nameof(cfg));
+            CreateDetector();
+        }
+
+        public void Dispose()
+        {
+            _detector?.Dispose();
+            _detector = null;
+        }
+
+        private void CreateDetector()
+        {
+            _detector?.Dispose();
+            _detector = null;
+            _methodUsed = "";
+
+            if (_cfg.Method == Method.Sift || _cfg.Method == Method.Auto)
+            {
+                try
+                {
+                    _detector = SIFT.Create();
+                    _methodUsed = "sift";
+                    return;
+                }
+                catch
+                {
+                    if (_cfg.Method == Method.Sift) throw;
+                }
+            }
+
+            _detector = ORB.Create(_cfg.OrbNFeatures);
+            _methodUsed = "orb";
+        }
+
+        public PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, Direction? directionHint = null)
+        {
+            if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
+            if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
+
+            var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+
+            Size aOrig, bOrig;
+            double scaleAWork, scaleBWork;
+
+            using (var imgAWork = ReadForWork(imgAPath, _cfg.WorkMegapix, out aOrig, out scaleAWork))
+            using (var imgBWork = ReadForWork(imgBPath, _cfg.WorkMegapix, out bOrig, out scaleBWork))
+            {
+                string aSide, bSide;
+                if (direction == Direction.Horizontal)
+                {
+                    if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
+                    else { aSide = "left"; bSide = "right"; }
+                }
+                else
+                {
+                    if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
+                    else { aSide = "bottom"; bSide = "top"; }
+                }
+
+                int ax, ay, bx, by;
+                Rect aRoiRect, bRoiRect;
+                using (var aRoi = ExtractEdgeRoi(imgAWork, aSide, _cfg.RoiMatchFraction, _cfg.RoiMinPx, out ax, out ay, out aRoiRect))
+                using (var bRoi = ExtractEdgeRoi(imgBWork, bSide, _cfg.RoiMatchFraction, _cfg.RoiMinPx, out bx, out by, out bRoiRect))
+                {
+                    KeyPoint[] kpA, kpB;
+
+                    using (var desA = new Mat())
+                    using (var desB = new Mat())
+                    {
+                        DetectAndCompute(_detector, aRoi, out kpA, desA);
+                        DetectAndCompute(_detector, bRoi, out kpB, desB);
+
+                        var matches = MatchKnn2(desA, desB, _methodUsed, _cfg.RatioTest, _cfg.AllowCloseSecondBest, _cfg.CloseDiff);
+                        if (matches.Count < 4)
+                            return Fail("too_few_matches", kpA.Length, kpB.Length, matches.Count);
+
+                        var best = matches.Take(Math.Max(4, _cfg.MaxHomoMatches)).ToArray();
+
+                        var dstWork = new Point2f[best.Length]; // A coords (work)
+                        var srcWork = new Point2f[best.Length]; // B coords (work)
+
+                        for (int i = 0; i < best.Length; i++)
+                        {
+                            var m = best[i];
+                            var pa = kpA[m.QueryIdx].Pt;
+                            var pb = kpB[m.TrainIdx].Pt;
+
+                            dstWork[i] = new Point2f(pa.X + ax, pa.Y + ay);
+                            srcWork[i] = new Point2f(pb.X + bx, pb.Y + by);
+                        }
+
+                        var ransacThrWork = _cfg.RansacThresh / Math.Max(1e-9, scaleAWork);
+                        // FindHomography: use Nx2 mats to avoid 1xN ambiguity
+                        using (var srcMat = CreatePointMatNx2(srcWork))
+                        using (var dstMat = CreatePointMatNx2(dstWork))
+                        using (var inlierMask = new Mat())
+                        using (var hWork = Cv2.FindHomography(
+                                   srcMat,
+                                   dstMat,
+                                   HomographyMethods.Ransac,
+                                   ransacThrWork,
+                                   inlierMask,
+                                   _cfg.RansacMaxIters,
+                                   _cfg.RansacConf))
+                        {
+                            if (hWork.Empty() || inlierMask.Empty())
+                                return Fail("find_homography_failed", kpA.Length, kpB.Length, matches.Count);
+                            var tx_test = hWork.At<double>(0, 2);
+                            var ty_test = hWork.At<double>(1, 2);
+                            using (var hWork64 = EnsureMat64F(hWork))
+                            {
+                                NormalizeHomographyInPlace(hWork64);
+
+                                var hFull = HomographyFullFromScaled(hWork64, scaleAWork, scaleBWork);
+                                var tx_full_test = hFull.At<double>(0, 2);
+                                var ty_full_test = hFull.At<double>(1, 2);
+                                var nInliers = CountInliersAnyShape(inlierMask);
+                                var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
+
+                                var srcFullPts = srcWork.Select(p => new Point2f(p.X / (float)scaleBWork, p.Y / (float)scaleBWork)).ToArray();
+                                var dstFullPts = dstWork.Select(p => new Point2f(p.X / (float)scaleAWork, p.Y / (float)scaleAWork)).ToArray();
+
+                                var rmse = ComputeRmse(srcFullPts, dstFullPts, hFull, inlierMask);
+                                var overlap = OverlapRatio(aOrig, bOrig, hFull);
+
+                                var (mRigid, dtheta, tx, ty) = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
+
+                                var ev = new PairEval
+                                {
+                                    NKpA = kpA.Length,
+                                    NKpB = kpB.Length,
+                                    NMatches = matches.Count,
+                                    NInliers = nInliers,
+                                    InlierRatio = inlierRatio,
+                                    Rmse = rmse,
+                                    OverlapRatio = overlap,
+                                    IsMatch = true,
+                                    Reason = "ok"
+                                };
+
+                                if (nInliers < _cfg.MinInliers) { ev.IsMatch = false; ev.Reason = "too_few_inliers"; }
+                                else if (inlierRatio < _cfg.MinInlierRatio) { ev.IsMatch = false; ev.Reason = "low_inlier_ratio"; }
+                                else if (rmse > _cfg.MaxRmse) { ev.IsMatch = false; ev.Reason = "high_rmse"; }
+                                else if (overlap < _cfg.MinOverlapRatio) { ev.IsMatch = false; ev.Reason = "low_overlap"; }
+                                else if (Math.Abs(dtheta) > DegreesToRadians(_cfg.MaxAbsRotationDeg)) { ev.IsMatch = false; ev.Reason = "rotation_too_large"; }
+
+                                return new PairResult
+                                {
+                                    HFullBToA = hFull,   // caller disposes
+                                    MRigidBToA = mRigid, // caller disposes
+                                    DThetaRad = dtheta,
+                                    Tx = tx,
+                                    Ty = ty,
+                                    Eval = ev
+                                };
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // -------------------------
+        // Read for work (RAM optimized)
+        // -------------------------
+
+        private static Mat CreatePointMatNx2(Point2f[] pts)
+        {
+            var m = new Mat(pts.Length, 2, MatType.CV_32FC1);
+            for (int i = 0; i < pts.Length; i++)
+            {
+                m.Set<float>(i, 0, pts[i].X);
+                m.Set<float>(i, 1, pts[i].Y);
+            }
+            return m;
+        }
+        private Mat ReadForWork(string path, double targetMegapix, out Size originalSize, out double workScale)
+        {
+            originalSize = EstimateOriginalSize(path);
+            if (originalSize.Width <= 0 || originalSize.Height <= 0)
+                throw new InvalidOperationException("Cannot estimate image size.");
+
+            var area = (double)originalSize.Width * originalSize.Height;
+            var targetPix = Math.Max(1.0, targetMegapix * 1_000_000.0);
+            var desiredScale = Math.Sqrt(targetPix / Math.Max(1.0, area));
+            desiredScale = Math.Max(1e-6, Math.Min(1.0, desiredScale));
+
+            var (mode, factor) = SelectReducedMode(desiredScale);
+
+            using (var tmp = Cv2.ImRead(path, mode))
+            {
+                if (tmp.Empty())
+                    throw new System.IO.FileNotFoundException("Cannot read image", path);
+
+                if (factor == 1)
+                    originalSize = new Size(tmp.Cols, tmp.Rows);
+
+                using (var adjusted = new Mat())
+                {
+                    Cv2.ConvertScaleAbs(tmp, adjusted, _cfg.ConvertAlpha, _cfg.ConvertBeta);
+
+                    var effectiveScaleFromOrig = 1.0 / factor;
+                    var residualScale = desiredScale / effectiveScaleFromOrig;
+                    residualScale = Math.Max(1e-6, Math.Min(1.0, residualScale));
+
+                    Mat work = Math.Abs(residualScale - 1.0) < 1e-9
+                        ? adjusted.Clone()
+                        : ResizeByScale(adjusted, residualScale);
+
+                    workScale = effectiveScaleFromOrig * residualScale;
+                    return work;
+                }
+            }
+        }
+
+        private static Size EstimateOriginalSize(string path)
+        {
+            using (var m8 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale8))
+            {
+                if (!m8.Empty()) return new Size(m8.Cols * 8, m8.Rows * 8);
+            }
+            using (var m4 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale4))
+            {
+                if (!m4.Empty()) return new Size(m4.Cols * 4, m4.Rows * 4);
+            }
+            using (var m2 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale2))
+            {
+                if (!m2.Empty()) return new Size(m2.Cols * 2, m2.Rows * 2);
+            }
+            using (var g = Cv2.ImRead(path, ImreadModes.Grayscale))
+            {
+                if (!g.Empty()) return new Size(g.Cols, g.Rows);
+            }
+            return new Size(0, 0);
+        }
+
+        private static (ImreadModes mode, int reductionFactor) SelectReducedMode(double desiredScale)
+        {
+            if (desiredScale <= 0.18) return (ImreadModes.ReducedColor8, 8);
+            if (desiredScale <= 0.35) return (ImreadModes.ReducedColor4, 4);
+            if (desiredScale <= 0.70) return (ImreadModes.ReducedColor2, 2);
+            return (ImreadModes.Color, 1);
+        }
+
+        // -------------------------
+        // ROI
+        // -------------------------
+        private static Mat ExtractEdgeRoi(
+            Mat imgWork,
+            string side,          // "left/right/top/bottom"
+            double frac,
+            int minPx,
+            out int ox,
+            out int oy,
+            out Rect roiRect)
+        {
+            frac = Math.Max(0.0, Math.Min(1.0, frac));
+            minPx = Math.Max(1, minPx);
+
+            var h = imgWork.Rows;
+            var w = imgWork.Cols;
+
+            roiRect = EdgeRoiRect(h, w, side, frac, minPx);
+            ox = roiRect.X;
+            oy = roiRect.Y;
+
+            return new Mat(imgWork, roiRect);
+        }
+
+        private static Rect EdgeRoiRect(int h, int w, string side, double frac, int minPx)
+        {
+            if (side == "left" || side == "right")
+            {
+                var rw = (int)Math.Round(frac * w);
+                rw = Math.Max(minPx, Math.Min(w, rw));
+                var x = (side == "right") ? 0 : (w - rw);
+                return new Rect(x, 0, rw, h);
+            }
+
+            var rh = (int)Math.Round(frac * h);
+            rh = Math.Max(minPx, Math.Min(h, rh));
+            var y = (side == "top") ? 0 : (h - rh);
+            return new Rect(0, y, w, rh);
+        }
+
+        // -------------------------
+        // Feature + matching
+        // -------------------------
+        private static void DetectAndCompute(Feature2D detector, Mat bgr, out KeyPoint[] kps, Mat des)
+        {
+            using (var gray = new Mat())
+            {
+                Cv2.CvtColor(bgr, gray, ColorConversionCodes.BGR2GRAY);
+                detector.DetectAndCompute(gray, null, out kps, des);
+            }
+        }
+
+        private static List<DMatch> MatchKnn2(
+            Mat desA,
+            Mat desB,
+            string methodUsed,
+            double ratio,
+            bool allowCloseSecondBest,
+            double closeDiff)
+        {
+            if (desA.Empty() || desB.Empty())
+                return new List<DMatch>();
+
+            var norm = (methodUsed == "sift") ? NormTypes.L2 : NormTypes.Hamming;
+            using (var matcher = new BFMatcher(norm, crossCheck: false))
+            {
+                var knn = matcher.KnnMatch(desA, desB, k: 2);
+                var good = new List<DMatch>(knn.Length);
+
+                foreach (var pair in knn)
+                {
+                    if (pair == null || pair.Length < 2) continue;
+                    var m1 = pair[0];
+                    var m2 = pair[1];
+
+                    var okRatio = m1.Distance <= ratio * m2.Distance;
+                    var okClose = allowCloseSecondBest && (Math.Abs(m1.Distance - m2.Distance) <= closeDiff);
+
+                    if (okRatio || okClose) good.Add(m1);
+                }
+
+                good.Sort((x, y) => x.Distance.CompareTo(y.Distance));
+                return good;
+            }
+        }
+
+        // -------------------------
+        // Homography math
+        // -------------------------
+        private static Mat EnsureMat64F(Mat h)
+        {
+            if (h.Type() == MatType.CV_64FC1) return h.Clone();
+            var dst = new Mat();
+            h.ConvertTo(dst, MatType.CV_64FC1);
+            return dst;
+        }
+
+        private static void NormalizeHomographyInPlace(Mat h64)
+        {
+            var v = h64.At<double>(2, 2);
+            if (Math.Abs(v) > 1e-12) h64 /= v;
+        }
+
+        private static Mat HomographyFullFromScaled(Mat hWork64, double scaleA, double scaleB)
+        {
+            var SaInv = Eye3x3();
+            var Sb = Eye3x3();
+
+            SaInv.Set<double>(0, 0, 1.0 / scaleA);
+            SaInv.Set<double>(1, 1, 1.0 / scaleA);
+
+            Sb.Set<double>(0, 0, scaleB);
+            Sb.Set<double>(1, 1, scaleB);
+
+            using (var tmp = (SaInv * hWork64).ToMat())
+            {
+                var hFull = (tmp * Sb).ToMat();
+                SaInv.Dispose();
+                Sb.Dispose();
+                NormalizeHomographyInPlace(hFull);
+                return hFull;
+            }
+        }
+
+        private static Mat Eye3x3()
+        {
+            var m = new Mat(3, 3, MatType.CV_64FC1);
+            m.Set<double>(0, 0, 1); m.Set<double>(0, 1, 0); m.Set<double>(0, 2, 0);
+            m.Set<double>(1, 0, 0); m.Set<double>(1, 1, 1); m.Set<double>(1, 2, 0);
+            m.Set<double>(2, 0, 0); m.Set<double>(2, 1, 0); m.Set<double>(2, 2, 1);
+            return m;
+        }
+
+        private static int CountInliers(Mat mask)
+        {
+            int n = 0;
+            for (int i = 0; i < mask.Rows; i++)
+                if (mask.At<byte>(i, 0) != 0) n++;
+            return n;
+        }
+
+        private static double ComputeRmse(Point2f[] src, Point2f[] dst, Mat hFull64, Mat mask)
+        {
+            var ok = new List<int>(src.Length);
+            for (int i = 0; i < mask.Rows; i++)
+                if (mask.At<byte>(i, 0) != 0) ok.Add(i);
+
+            if (ok.Count == 0) return double.PositiveInfinity;
+
+            double sum = 0.0;
+            for (int k = 0; k < ok.Count; k++)
+            {
+                int i = ok[k];
+                var x = (double)src[i].X;
+                var y = (double)src[i].Y;
+
+                var X = hFull64.At<double>(0, 0) * x + hFull64.At<double>(0, 1) * y + hFull64.At<double>(0, 2);
+                var Y = hFull64.At<double>(1, 0) * x + hFull64.At<double>(1, 1) * y + hFull64.At<double>(1, 2);
+                var Z = hFull64.At<double>(2, 0) * x + hFull64.At<double>(2, 1) * y + hFull64.At<double>(2, 2);
+                Z = Math.Max(1e-12, Z);
+
+                var px = X / Z;
+                var py = Y / Z;
+
+                var dx = px - dst[i].X;
+                var dy = py - dst[i].Y;
+
+                sum += dx * dx + dy * dy;
+            }
+
+            return Math.Sqrt(sum / ok.Count);
+        }
+
+        private static double OverlapRatio(Size aSize, Size bSize, Mat hFull64)
+        {
+            if (aSize.Width <= 0 || aSize.Height <= 0 || bSize.Width <= 0 || bSize.Height <= 0)
+                return 0.0;
+
+            var wa = aSize.Width;
+            var ha = aSize.Height;
+            var wb = bSize.Width;
+            var hb = bSize.Height;
+
+            var corners = new[]
+            {
+                new Point2d(0, 0),
+                new Point2d(wb, 0),
+                new Point2d(wb, hb),
+                new Point2d(0, hb)
+            };
+
+            var proj = corners.Select(c =>
+            {
+                var x = c.X;
+                var y = c.Y;
+
+                var X = hFull64.At<double>(0, 0) * x + hFull64.At<double>(0, 1) * y + hFull64.At<double>(0, 2);
+                var Y = hFull64.At<double>(1, 0) * x + hFull64.At<double>(1, 1) * y + hFull64.At<double>(1, 2);
+                var Z = hFull64.At<double>(2, 0) * x + hFull64.At<double>(2, 1) * y + hFull64.At<double>(2, 2);
+                Z = Math.Max(1e-12, Z);
+
+                return new Point2d(X / Z, Y / Z);
+            }).ToArray();
+
+            var minx = Math.Max(0.0, proj.Min(p => p.X));
+            var maxx = Math.Min(wa, proj.Max(p => p.X));
+            var miny = Math.Max(0.0, proj.Min(p => p.Y));
+            var maxy = Math.Min(ha, proj.Max(p => p.Y));
+
+            var iw = Math.Max(0.0, maxx - minx);
+            var ih = Math.Max(0.0, maxy - miny);
+
+            return (iw * ih) / Math.Max(1e-12, (double)wa * ha);
+        }
+
+        // -------------------------
+        // Rigid from inliers (SVD) - OpenCvSharp 4.11 safe
+        // -------------------------
+
+        private static (Mat MRigid2x3, double DThetaRad, double Tx, double Ty) RigidFromInliersAnyShape(
+            Point2f[] src, Point2f[] dst, Mat mask)
+        {
+            var srcIn = new List<Point2d>();
+            var dstIn = new List<Point2d>();
+            int n = Math.Min((int)mask.Total(), Math.Min(src.Length, dst.Length));
+
+            for (int i = 0; i < n; i++)
+            {
+                if (!IsInlier(mask, i)) continue;
+                srcIn.Add(new Point2d(src[i].X, src[i].Y));
+                dstIn.Add(new Point2d(dst[i].X, dst[i].Y));
+            }
+
+            // call your existing SVD rigid using srcIn/dstIn (same as python)
+            return RigidFromPointLists(srcIn, dstIn);
+        }
+
+        // Computes rigid transform (rotation + translation) that maps src -> dst
+        // using orthogonal Procrustes (SVD) in 2D.
+        // Returns: 2x3 affine matrix, dtheta(rad), tx, ty.
+        private static (Mat MRigid2x3, double DThetaRad, double Tx, double Ty) RigidFromPointLists(
+            IList<Point2d> srcIn,
+            IList<Point2d> dstIn)
+        {
+            if (srcIn == null) throw new ArgumentNullException(nameof(srcIn));
+            if (dstIn == null) throw new ArgumentNullException(nameof(dstIn));
+            if (srcIn.Count != dstIn.Count) throw new ArgumentException("src/dst size mismatch.");
+
+            if (srcIn.Count < 2)
+            {
+                var m = new Mat(2, 3, MatType.CV_64FC1);
+                m.Set<double>(0, 0, 1); m.Set<double>(0, 1, 0); m.Set<double>(0, 2, 0);
+                m.Set<double>(1, 0, 0); m.Set<double>(1, 1, 1); m.Set<double>(1, 2, 0);
+                return (m, 0.0, 0.0, 0.0);
+            }
+
+            var srcMean = new Point2d(srcIn.Average(p => p.X), srcIn.Average(p => p.Y));
+            var dstMean = new Point2d(dstIn.Average(p => p.X), dstIn.Average(p => p.Y));
+
+            // H = X^T Y (2x2), where X,Y are centered point matrices.
+            double h00 = 0, h01 = 0, h10 = 0, h11 = 0;
+
+            for (int i = 0; i < srcIn.Count; i++)
+            {
+                var xs = srcIn[i].X - srcMean.X;
+                var ys = srcIn[i].Y - srcMean.Y;
+                var xd = dstIn[i].X - dstMean.X;
+                var yd = dstIn[i].Y - dstMean.Y;
+
+                h00 += xs * xd; h01 += xs * yd;
+                h10 += ys * xd; h11 += ys * yd;
+            }
+
+            using (var H = new Mat(2, 2, MatType.CV_64FC1))
+            using (var W = new Mat())
+            using (var U = new Mat())
+            using (var Vt = new Mat())
+            {
+                H.Set<double>(0, 0, h00);
+                H.Set<double>(0, 1, h01);
+                H.Set<double>(1, 0, h10);
+                H.Set<double>(1, 1, h11);
+
+                Cv2.SVDecomp(H, W, U, Vt);
+
+                // R = Vt^T * U^T
+                using (var V = Vt.T().ToMat())
+                using (var Ut = U.T().ToMat())
+                using (var R = (V * Ut).ToMat())
+                {
+                    // Ensure proper rotation (det = +1)
+                    var det = Cv2.Determinant(R);
+                    if (det < 0)
+                    {
+                        // flip last row of Vt then recompute
+                        Vt.Set<double>(1, 0, -Vt.At<double>(1, 0));
+                        Vt.Set<double>(1, 1, -Vt.At<double>(1, 1));
+
+                        using (var V2 = Vt.T().ToMat())
+                        using (var R2 = (V2 * Ut).ToMat())
+                        {
+                            return BuildRigidFromR(R2, srcMean, dstMean);
+                        }
+                    }
+
+                    return BuildRigidFromR(R, srcMean, dstMean);
+                }
+            }
+        }
+
+        private static (Mat MRigid2x3, double DThetaRad, double Tx, double Ty) BuildRigidFromR(
+            Mat R2x2,
+            Point2d srcMean,
+            Point2d dstMean)
+        {
+            var r00 = R2x2.At<double>(0, 0);
+            var r01 = R2x2.At<double>(0, 1);
+            var r10 = R2x2.At<double>(1, 0);
+            var r11 = R2x2.At<double>(1, 1);
+
+            var tx = dstMean.X - (r00 * srcMean.X + r01 * srcMean.Y);
+            var ty = dstMean.Y - (r10 * srcMean.X + r11 * srcMean.Y);
+
+            var m = new Mat(2, 3, MatType.CV_64FC1);
+            m.Set<double>(0, 0, r00); m.Set<double>(0, 1, r01); m.Set<double>(0, 2, tx);
+            m.Set<double>(1, 0, r10); m.Set<double>(1, 1, r11); m.Set<double>(1, 2, ty);
+
+            var dtheta = Math.Atan2(r10, r00);
+            return (m, dtheta, tx, ty);
+        }
+        
+
+        // -------------------------
+        // misc
+        // -------------------------
+        private static PairResult Fail(string reason, int nKpA, int nKpB, int nMatches)
+        {
+            return new PairResult
+            {
+                HFullBToA = new Mat(),
+                MRigidBToA = new Mat(),
+                Eval = new PairEval
+                {
+                    IsMatch = false,
+                    Reason = reason,
+                    NKpA = nKpA,
+                    NKpB = nKpB,
+                    NMatches = nMatches,
+                    NInliers = 0,
+                    InlierRatio = 0,
+                    Rmse = double.PositiveInfinity,
+                    OverlapRatio = 0
+                }
+            };
+        }
+
+        private static Direction DirectionFromRobotDelta(double dy, double dx)
+            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
+
+        private static Mat ResizeByScale(Mat img, double scale)
+        {
+            var nh = Math.Max(1, (int)Math.Round(img.Rows * scale));
+            var nw = Math.Max(1, (int)Math.Round(img.Cols * scale));
+            var dst = new Mat();
+            Cv2.Resize(img, dst, new Size(nw, nh), 0, 0, InterpolationFlags.Area);
+            return dst;
+        }
+
+        private static double DegreesToRadians(double deg) => deg * Math.PI / 180.0;
+
+        private static bool IsInlier(Mat mask, int i)
+        {
+            // mask can be Nx1 or 1xN depending on OpenCV path
+            if (mask.Rows == 1 && mask.Cols > 1)
+                return mask.At<byte>(0, i) != 0;
+
+            return mask.At<byte>(i, 0) != 0;
+        }
+
+        private static int CountInliersAnyShape(Mat mask)
+        {
+            int n = 0;
+            int total = (int)mask.Total();
+            for (int i = 0; i < total; i++)
+                if (IsInlier(mask, i)) n++;
+            return n;
+        }
+    }
+
+    public static class PairTest
+    {
+        public static void TestOneEdge(OrderComponent comp, StitchingConfig cfg)
+        {
+            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            if (comp.Graph == null || comp.Graph.LinksById == null) throw new ArgumentException("Component has no graph.");
+
+            var byId = comp.Points.ToDictionary(p => p.ImageId);
+
+            int fromId = -1, toId = -1;
+
+            foreach (var kv in comp.Graph.LinksById)
+            {
+                if (kv.Value.HNext.HasValue)
+                {
+                    fromId = kv.Key;
+                    toId = kv.Value.HNext.Value;
+                    break;
+                }
+            }
+            if (fromId < 0)
+                throw new InvalidOperationException("No HNext edge found.");
+
+            var a = byId[fromId];
+            var b = byId[toId];
+
+            var dx = b.XRobot - a.XRobot;
+            var dy = b.YRobot - a.YRobot;
+
+            using (var matcher = new PairMatcher(cfg))
+            {
+                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy);
+                try
+                {
+                    var ev = res.Eval;
+                    
+                    System.Diagnostics.Debug.WriteLine(
+                        $"EDGE {fromId}->{toId} ok={ev.IsMatch} reason={ev.Reason} kpA={ev.NKpA} kpB={ev.NKpB} matches={ev.NMatches} inliers={ev.NInliers} rmse={ev.Rmse:0.###} overlap={ev.OverlapRatio:0.###}");
+                }
+                finally
+                {
+                    res.HFullBToA?.Dispose();
+                    res.MRigidBToA?.Dispose();
+                }
+            }
+        }
+    }
+}
