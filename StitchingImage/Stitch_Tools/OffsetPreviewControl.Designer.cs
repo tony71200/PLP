@@ -46,13 +46,24 @@ namespace StitchingImage.Stitch_Tools
             this.label5 = new System.Windows.Forms.Label();
             this.label6 = new System.Windows.Forms.Label();
             this.label7 = new System.Windows.Forms.Label();
-            this.label8 = new System.Windows.Forms.Label();
             this.txtHTx = new System.Windows.Forms.TextBox();
             this.txtHTy = new System.Windows.Forms.TextBox();
             this.txtHTheta = new System.Windows.Forms.TextBox();
             this.txtVTx = new System.Windows.Forms.TextBox();
             this.txtVTy = new System.Windows.Forms.TextBox();
             this.txtVTheta = new System.Windows.Forms.TextBox();
+            this.label9 = new System.Windows.Forms.Label();
+            this.txtHRobotDelta = new System.Windows.Forms.TextBox();
+            this.txtVRobotDelta = new System.Windows.Forms.TextBox();
+            this.label10 = new System.Windows.Forms.Label();
+            this.txtHRobotDist = new System.Windows.Forms.TextBox();
+            this.txtVRobotDist = new System.Windows.Forms.TextBox();
+            this.label11 = new System.Windows.Forms.Label();
+            this.txtHOverlap = new System.Windows.Forms.TextBox();
+            this.txtVOverlap = new System.Windows.Forms.TextBox();
+            this.label12 = new System.Windows.Forms.Label();
+            this.txtHMatchTime = new System.Windows.Forms.TextBox();
+            this.txtVMatchTime = new System.Windows.Forms.TextBox();
             this.splitPreview = new System.Windows.Forms.SplitContainer();
             this.grpHorizontal = new System.Windows.Forms.GroupBox();
             this.previewHorizontal = new StitchingImage.Stitch_Tools.ImagePreviewControl();
@@ -82,7 +93,7 @@ namespace StitchingImage.Stitch_Tools
             this.layoutMain.Location = new System.Drawing.Point(0, 0);
             this.layoutMain.Name = "layoutMain";
             this.layoutMain.RowCount = 2;
-            this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 120F));
+            this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 160F));
             this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.layoutMain.Size = new System.Drawing.Size(740, 400);
             this.layoutMain.TabIndex = 0;
@@ -105,17 +116,28 @@ namespace StitchingImage.Stitch_Tools
             this.panelControls.Controls.Add(this.label5);
             this.panelControls.Controls.Add(this.label6);
             this.panelControls.Controls.Add(this.label7);
-            this.panelControls.Controls.Add(this.label8);
             this.panelControls.Controls.Add(this.txtHTx);
             this.panelControls.Controls.Add(this.txtHTy);
             this.panelControls.Controls.Add(this.txtHTheta);
             this.panelControls.Controls.Add(this.txtVTx);
             this.panelControls.Controls.Add(this.txtVTy);
             this.panelControls.Controls.Add(this.txtVTheta);
+            this.panelControls.Controls.Add(this.label9);
+            this.panelControls.Controls.Add(this.txtHRobotDelta);
+            this.panelControls.Controls.Add(this.txtVRobotDelta);
+            this.panelControls.Controls.Add(this.label10);
+            this.panelControls.Controls.Add(this.txtHRobotDist);
+            this.panelControls.Controls.Add(this.txtVRobotDist);
+            this.panelControls.Controls.Add(this.label11);
+            this.panelControls.Controls.Add(this.txtHOverlap);
+            this.panelControls.Controls.Add(this.txtVOverlap);
+            this.panelControls.Controls.Add(this.label12);
+            this.panelControls.Controls.Add(this.txtHMatchTime);
+            this.panelControls.Controls.Add(this.txtVMatchTime);
             this.panelControls.Dock = System.Windows.Forms.DockStyle.Fill;
             this.panelControls.Location = new System.Drawing.Point(3, 3);
             this.panelControls.Name = "panelControls";
-            this.panelControls.Size = new System.Drawing.Size(734, 114);
+            this.panelControls.Size = new System.Drawing.Size(734, 154);
             this.panelControls.TabIndex = 0;
             // 
             // lblStatus
@@ -303,14 +325,6 @@ namespace StitchingImage.Stitch_Tools
             this.label7.TabIndex = 13;
             this.label7.Text = "Vertical";
             // 
-            // label8
-            // 
-            this.label8.AutoSize = true;
-            this.label8.Location = new System.Drawing.Point(270, 86);
-            this.label8.Name = "label8";
-            this.label8.Size = new System.Drawing.Size(96, 12);
-            this.label8.TabIndex = 14;
-            this.label8.Text = "(Tx, Ty)";
             // 
             // txtHTx
             // 
@@ -360,10 +374,110 @@ namespace StitchingImage.Stitch_Tools
             this.txtVTheta.Size = new System.Drawing.Size(60, 22);
             this.txtVTheta.TabIndex = 20;
             // 
+            // label9
+            // 
+            this.label9.AutoSize = true;
+            this.label9.Location = new System.Drawing.Point(6, 90);
+            this.label9.Name = "label9";
+            this.label9.Size = new System.Drawing.Size(96, 12);
+            this.label9.TabIndex = 23;
+            this.label9.Text = "Robot Δ (dx, dy)";
+            // 
+            // txtHRobotDelta
+            // 
+            this.txtHRobotDelta.Location = new System.Drawing.Point(120, 86);
+            this.txtHRobotDelta.Name = "txtHRobotDelta";
+            this.txtHRobotDelta.ReadOnly = true;
+            this.txtHRobotDelta.Size = new System.Drawing.Size(170, 22);
+            this.txtHRobotDelta.TabIndex = 24;
+            // 
+            // txtVRobotDelta
+            // 
+            this.txtVRobotDelta.Location = new System.Drawing.Point(120, 108);
+            this.txtVRobotDelta.Name = "txtVRobotDelta";
+            this.txtVRobotDelta.ReadOnly = true;
+            this.txtVRobotDelta.Size = new System.Drawing.Size(170, 22);
+            this.txtVRobotDelta.TabIndex = 25;
+            // 
+            // label10
+            // 
+            this.label10.AutoSize = true;
+            this.label10.Location = new System.Drawing.Point(310, 90);
+            this.label10.Name = "label10";
+            this.label10.Size = new System.Drawing.Size(84, 12);
+            this.label10.TabIndex = 26;
+            this.label10.Text = "Robot Distance";
+            // 
+            // txtHRobotDist
+            // 
+            this.txtHRobotDist.Location = new System.Drawing.Point(404, 86);
+            this.txtHRobotDist.Name = "txtHRobotDist";
+            this.txtHRobotDist.ReadOnly = true;
+            this.txtHRobotDist.Size = new System.Drawing.Size(70, 22);
+            this.txtHRobotDist.TabIndex = 27;
+            // 
+            // txtVRobotDist
+            // 
+            this.txtVRobotDist.Location = new System.Drawing.Point(404, 108);
+            this.txtVRobotDist.Name = "txtVRobotDist";
+            this.txtVRobotDist.ReadOnly = true;
+            this.txtVRobotDist.Size = new System.Drawing.Size(70, 22);
+            this.txtVRobotDist.TabIndex = 28;
+            // 
+            // label11
+            // 
+            this.label11.AutoSize = true;
+            this.label11.Location = new System.Drawing.Point(494, 90);
+            this.label11.Name = "label11";
+            this.label11.Size = new System.Drawing.Size(64, 12);
+            this.label11.TabIndex = 29;
+            this.label11.Text = "Overlap (%)";
+            // 
+            // txtHOverlap
+            // 
+            this.txtHOverlap.Location = new System.Drawing.Point(570, 86);
+            this.txtHOverlap.Name = "txtHOverlap";
+            this.txtHOverlap.ReadOnly = true;
+            this.txtHOverlap.Size = new System.Drawing.Size(60, 22);
+            this.txtHOverlap.TabIndex = 30;
+            // 
+            // txtVOverlap
+            // 
+            this.txtVOverlap.Location = new System.Drawing.Point(570, 108);
+            this.txtVOverlap.Name = "txtVOverlap";
+            this.txtVOverlap.ReadOnly = true;
+            this.txtVOverlap.Size = new System.Drawing.Size(60, 22);
+            this.txtVOverlap.TabIndex = 31;
+            // 
+            // label12
+            // 
+            this.label12.AutoSize = true;
+            this.label12.Location = new System.Drawing.Point(640, 90);
+            this.label12.Name = "label12";
+            this.label12.Size = new System.Drawing.Size(73, 12);
+            this.label12.TabIndex = 32;
+            this.label12.Text = "Match Time (s)";
+            // 
+            // txtHMatchTime
+            // 
+            this.txtHMatchTime.Location = new System.Drawing.Point(640, 86);
+            this.txtHMatchTime.Name = "txtHMatchTime";
+            this.txtHMatchTime.ReadOnly = true;
+            this.txtHMatchTime.Size = new System.Drawing.Size(82, 22);
+            this.txtHMatchTime.TabIndex = 33;
+            // 
+            // txtVMatchTime
+            // 
+            this.txtVMatchTime.Location = new System.Drawing.Point(640, 108);
+            this.txtVMatchTime.Name = "txtVMatchTime";
+            this.txtVMatchTime.ReadOnly = true;
+            this.txtVMatchTime.Size = new System.Drawing.Size(82, 22);
+            this.txtVMatchTime.TabIndex = 34;
+            // 
             // splitPreview
             // 
             this.splitPreview.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.splitPreview.Location = new System.Drawing.Point(3, 123);
+            this.splitPreview.Location = new System.Drawing.Point(3, 163);
             this.splitPreview.Name = "splitPreview";
             this.splitPreview.Orientation = System.Windows.Forms.Orientation.Horizontal;
             // 
@@ -374,8 +488,8 @@ namespace StitchingImage.Stitch_Tools
             // splitPreview.Panel2
             // 
             this.splitPreview.Panel2.Controls.Add(this.grpVertical);
-            this.splitPreview.Size = new System.Drawing.Size(734, 274);
-            this.splitPreview.SplitterDistance = 135;
+            this.splitPreview.Size = new System.Drawing.Size(734, 234);
+            this.splitPreview.SplitterDistance = 116;
             this.splitPreview.TabIndex = 1;
             // 
             // grpHorizontal
@@ -384,7 +498,7 @@ namespace StitchingImage.Stitch_Tools
             this.grpHorizontal.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpHorizontal.Location = new System.Drawing.Point(0, 0);
             this.grpHorizontal.Name = "grpHorizontal";
-            this.grpHorizontal.Size = new System.Drawing.Size(734, 135);
+            this.grpHorizontal.Size = new System.Drawing.Size(734, 116);
             this.grpHorizontal.TabIndex = 0;
             this.grpHorizontal.TabStop = false;
             this.grpHorizontal.Text = "Horizontal Preview";
@@ -403,7 +517,7 @@ namespace StitchingImage.Stitch_Tools
             this.grpVertical.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpVertical.Location = new System.Drawing.Point(0, 0);
             this.grpVertical.Name = "grpVertical";
-            this.grpVertical.Size = new System.Drawing.Size(734, 135);
+            this.grpVertical.Size = new System.Drawing.Size(734, 114);
             this.grpVertical.TabIndex = 1;
             this.grpVertical.TabStop = false;
             this.grpVertical.Text = "Vertical Preview";
@@ -460,13 +574,24 @@ namespace StitchingImage.Stitch_Tools
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.Label label7;
-        private System.Windows.Forms.Label label8;
         private System.Windows.Forms.TextBox txtHTx;
         private System.Windows.Forms.TextBox txtHTy;
         private System.Windows.Forms.TextBox txtHTheta;
         private System.Windows.Forms.TextBox txtVTx;
         private System.Windows.Forms.TextBox txtVTy;
         private System.Windows.Forms.TextBox txtVTheta;
+        private System.Windows.Forms.Label label9;
+        private System.Windows.Forms.TextBox txtHRobotDelta;
+        private System.Windows.Forms.TextBox txtVRobotDelta;
+        private System.Windows.Forms.Label label10;
+        private System.Windows.Forms.TextBox txtHRobotDist;
+        private System.Windows.Forms.TextBox txtVRobotDist;
+        private System.Windows.Forms.Label label11;
+        private System.Windows.Forms.TextBox txtHOverlap;
+        private System.Windows.Forms.TextBox txtVOverlap;
+        private System.Windows.Forms.Label label12;
+        private System.Windows.Forms.TextBox txtHMatchTime;
+        private System.Windows.Forms.TextBox txtVMatchTime;
         private System.Windows.Forms.SplitContainer splitPreview;
         private System.Windows.Forms.GroupBox grpHorizontal;
         private ImagePreviewControl previewHorizontal;

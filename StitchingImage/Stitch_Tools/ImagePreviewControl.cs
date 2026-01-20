@@ -17,12 +17,21 @@ namespace StitchingImage.Stitch_Tools
         {
             DoubleBuffered = true;
             BackColor = Color.Black;
+            TabStop = true;
         }
 
-        public void SetImage(Bitmap image)
+        public void SetImage(Bitmap image, bool preserveView = true)
         {
+            var hadImage = _image != null;
             _image?.Dispose();
             _image = image;
+            if (!preserveView || !hadImage)
+                FitToWindow();
+            Invalidate();
+        }
+
+        public void ResetView()
+        {
             FitToWindow();
             Invalidate();
         }
@@ -75,6 +84,7 @@ namespace StitchingImage.Stitch_Tools
             {
                 _panning = true;
                 _lastMouse = e.Location;
+                Focus();
             }
         }
 
@@ -101,6 +111,16 @@ namespace StitchingImage.Stitch_Tools
         {
             base.OnResize(e);
             FitToWindow();
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.R)
+            {
+                ResetView();
+                e.Handled = true;
+            }
         }
 
         private void FitToWindow()

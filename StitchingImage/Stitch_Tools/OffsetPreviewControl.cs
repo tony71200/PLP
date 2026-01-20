@@ -23,14 +23,22 @@ namespace StitchingImage.Stitch_Tools
         {
             InitializeComponent();
             cmbMode.SelectedIndex = 0;
-            cmbHorizontal.SelectedIndexChanged += (s, e) => _selectedHorizontal = cmbHorizontal.SelectedItem as EdgeInfo;
-            cmbVertical.SelectedIndexChanged += (s, e) => _selectedVertical = cmbVertical.SelectedItem as EdgeInfo;
+            cmbHorizontal.SelectedIndexChanged += (s, e) =>
+            {
+                _selectedHorizontal = cmbHorizontal.SelectedItem as EdgeInfo;
+                UpdateRobotInfo(_selectedHorizontal, txtHRobotDelta, txtHRobotDist);
+            };
+            cmbVertical.SelectedIndexChanged += (s, e) =>
+            {
+                _selectedVertical = cmbVertical.SelectedItem as EdgeInfo;
+                UpdateRobotInfo(_selectedVertical, txtVRobotDelta, txtVRobotDist);
+            };
             cmbMode.SelectedIndexChanged += (s, e) => UpdateModeUi();
             btnRun.Click += async (s, e) => await RunPreviewAsync();
-            nudHTx.ValueChanged += (s, e) => OnManualInputChanged();
-            nudHTy.ValueChanged += (s, e) => OnManualInputChanged();
-            nudVTx.ValueChanged += (s, e) => OnManualInputChanged();
-            nudVTy.ValueChanged += (s, e) => OnManualInputChanged();
+            nudHTx.KeyDown += ManualKeyDown;
+            nudHTy.KeyDown += ManualKeyDown;
+            nudVTx.KeyDown += ManualKeyDown;
+            nudVTy.KeyDown += ManualKeyDown;
             UpdateModeUi();
         }
 
@@ -89,6 +97,8 @@ namespace StitchingImage.Stitch_Tools
 
             _selectedHorizontal = cmbHorizontal.SelectedItem as EdgeInfo;
             _selectedVertical = cmbVertical.SelectedItem as EdgeInfo;
+            UpdateRobotInfo(_selectedHorizontal, txtHRobotDelta, txtHRobotDist);
+            UpdateRobotInfo(_selectedVertical, txtVRobotDelta, txtVRobotDist);
         }
 
         private void UpdateModeUi()
@@ -100,20 +110,12 @@ namespace StitchingImage.Stitch_Tools
             nudVTy.Enabled = isManual;
             btnRun.Text = isManual ? "Apply" : "Run Auto";
 
-            txtHTheta.Text = isManual ? "0" : txtHTheta.Text;
-            txtVTheta.Text = isManual ? "0" : txtVTheta.Text;
-
             if (isManual)
-                _ = RunPreviewAsync();
-        }
-
-        private void OnManualInputChanged()
-        {
-            if (cmbMode.SelectedIndex == 1)
             {
                 txtHTheta.Text = "0";
                 txtVTheta.Text = "0";
-                _ = RunPreviewAsync();
+                txtHMatchTime.Text = "";
+                txtVMatchTime.Text = "";
             }
         }
 
@@ -160,10 +162,21 @@ namespace StitchingImage.Stitch_Tools
             if (result == null)
                 return;
 
-            target.SetImage(result.Image);
+            target.SetImage(result.Image, preserveView: true);
             txBox.Text = result.Tx.ToString("0.###");
             tyBox.Text = result.Ty.ToString("0.###");
             thetaBox.Text = result.ThetaDeg.ToString("0.###");
+
+            if (target == previewHorizontal)
+            {
+                txtHOverlap.Text = result.OverlapPercent.ToString("0.##");
+                txtHMatchTime.Text = result.MatchSeconds > 0 ? result.MatchSeconds.ToString("0.###") : "";
+            }
+            else
+            {
+                txtVOverlap.Text = result.OverlapPercent.ToString("0.##");
+                txtVMatchTime.Text = result.MatchSeconds > 0 ? result.MatchSeconds.ToString("0.###") : "";
+            }
         }
 
         private PreviewResult BuildPreview(EdgeInfo edge, PreviewMode mode, double manualTx, double manualTy)
@@ -181,16 +194,21 @@ namespace StitchingImage.Stitch_Tools
                 double tx = 0;
                 double ty = 0;
                 double thetaRad = 0;
+                double overlapPercent = 0;
+                double matchSeconds = 0;
 
                 if (mode == PreviewMode.Auto)
                 {
                     using (var matcher = new PairMatcher(new StitchingConfig()))
                     {
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
                         var dx = edge.To.XRobot - edge.From.XRobot;
                         var dy = edge.To.YRobot - edge.From.YRobot;
                         var direction = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
 
                         var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, direction);
+                        sw.Stop();
+                        matchSeconds = sw.Elapsed.TotalSeconds;
                         if (pr?.Eval == null || !pr.Eval.IsMatch || pr.MRigidBToA == null)
                         {
                             SetStatus($"PairMatch failed: {pr?.Eval?.Reason ?? "unknown"}");
@@ -202,6 +220,7 @@ namespace StitchingImage.Stitch_Tools
                             tx = pr.Tx;
                             ty = pr.Ty;
                             thetaRad = pr.DThetaRad;
+                            overlapPercent = (pr.Eval?.OverlapRatio ?? 0) * 100.0;
                         }
 
                         pr?.HFullBToA?.Dispose();
@@ -221,7 +240,9 @@ namespace StitchingImage.Stitch_Tools
                 using (var composed = ComposePreview(imgA, imgB, rigidPreview))
                 {
                     var bmp = BitmapConverter.ToBitmap(composed);
-                    return new PreviewResult(bmp, tx, ty, thetaRad * 180.0 / Math.PI);
+                    if (overlapPercent <= 0)
+                        overlapPercent = EstimateOverlapPercent(imgA, imgB, rigidPreview);
+                    return new PreviewResult(bmp, tx, ty, thetaRad * 180.0 / Math.PI, overlapPercent, matchSeconds);
                 }
             }
         }
@@ -373,6 +394,42 @@ namespace StitchingImage.Stitch_Tools
             return new Point2f((float)x, (float)y);
         }
 
+        private static double EstimateOverlapPercent(Mat imgA, Mat imgB, Mat rigidPreview)
+        {
+            var cornersB = new[]
+            {
+                new Point2f(0, 0),
+                new Point2f(imgB.Width, 0),
+                new Point2f(imgB.Width, imgB.Height),
+                new Point2f(0, imgB.Height)
+            };
+
+            var cornersBTrans = cornersB.Select(p => ApplyTransform(rigidPreview, p)).ToArray();
+            var minBx = cornersBTrans.Min(p => p.X);
+            var maxBx = cornersBTrans.Max(p => p.X);
+            var minBy = cornersBTrans.Min(p => p.Y);
+            var maxBy = cornersBTrans.Max(p => p.Y);
+
+            var minAx = 0f;
+            var maxAx = imgA.Width;
+            var minAy = 0f;
+            var maxAy = imgA.Height;
+
+            var interLeft = Math.Max(minAx, minBx);
+            var interRight = Math.Min(maxAx, maxBx);
+            var interTop = Math.Max(minAy, minBy);
+            var interBottom = Math.Min(maxAy, maxBy);
+
+            var interW = Math.Max(0, interRight - interLeft);
+            var interH = Math.Max(0, interBottom - interTop);
+            var interArea = interW * interH;
+            var baseArea = imgA.Width * imgA.Height;
+            if (baseArea <= 0)
+                return 0;
+
+            return interArea / baseArea * 100.0;
+        }
+
         private void SetStatus(string message)
         {
             if (!IsHandleCreated)
@@ -401,20 +458,49 @@ namespace StitchingImage.Stitch_Tools
             public string Label => $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId}";
         }
 
+        private void UpdateRobotInfo(EdgeInfo edge, TextBox deltaBox, TextBox distBox)
+        {
+            if (edge == null)
+            {
+                deltaBox.Text = "";
+                distBox.Text = "";
+                return;
+            }
+
+            var dx = edge.To.XRobot - edge.From.XRobot;
+            var dy = edge.To.YRobot - edge.From.YRobot;
+            var dist = Math.Sqrt(dx * dx + dy * dy);
+            deltaBox.Text = $"dx={dx:0.###}, dy={dy:0.###}";
+            distBox.Text = dist.ToString("0.###");
+        }
+
+        private void ManualKeyDown(object sender, KeyEventArgs e)
+        {
+            if (cmbMode.SelectedIndex == 1 && e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                _ = RunPreviewAsync();
+            }
+        }
+
         private sealed class PreviewResult
         {
-            public PreviewResult(Bitmap image, double tx, double ty, double thetaDeg)
+            public PreviewResult(Bitmap image, double tx, double ty, double thetaDeg, double overlapPercent, double matchSeconds)
             {
                 Image = image;
                 Tx = tx;
                 Ty = ty;
                 ThetaDeg = thetaDeg;
+                OverlapPercent = overlapPercent;
+                MatchSeconds = matchSeconds;
             }
 
             public Bitmap Image { get; }
             public double Tx { get; }
             public double Ty { get; }
             public double ThetaDeg { get; }
+            public double OverlapPercent { get; }
+            public double MatchSeconds { get; }
         }
 
         private enum PreviewMode
