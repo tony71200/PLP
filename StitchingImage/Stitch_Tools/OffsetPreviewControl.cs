@@ -1,0 +1,512 @@
+using OpenCvSharp;
+using OpenCvSharp.Extensions;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace StitchingImage.Stitch_Tools
+{
+    public partial class OffsetPreviewControl : UserControl
+    {
+        private const double PreviewMegapix = 2.0;
+        private OrderedGroupResult _data;
+        private List<EdgeInfo> _horizontalEdges = new List<EdgeInfo>();
+        private List<EdgeInfo> _verticalEdges = new List<EdgeInfo>();
+        private EdgeInfo _selectedHorizontal;
+        private EdgeInfo _selectedVertical;
+        private bool _isBusy;
+
+        public OffsetPreviewControl()
+        {
+            InitializeComponent();
+            cmbMode.SelectedIndex = 0;
+            cmbHorizontal.SelectedIndexChanged += (s, e) =>
+            {
+                _selectedHorizontal = cmbHorizontal.SelectedItem as EdgeInfo;
+                UpdateRobotInfo(_selectedHorizontal, txtHRobotDelta, txtHRobotDist);
+            };
+            cmbVertical.SelectedIndexChanged += (s, e) =>
+            {
+                _selectedVertical = cmbVertical.SelectedItem as EdgeInfo;
+                UpdateRobotInfo(_selectedVertical, txtVRobotDelta, txtVRobotDist);
+            };
+            cmbMode.SelectedIndexChanged += (s, e) => UpdateModeUi();
+            btnRun.Click += async (s, e) => await RunPreviewAsync();
+            nudHTx.KeyDown += ManualKeyDown;
+            nudHTy.KeyDown += ManualKeyDown;
+            nudVTx.KeyDown += ManualKeyDown;
+            nudVTy.KeyDown += ManualKeyDown;
+            UpdateModeUi();
+        }
+
+        public void SetData(OrderedGroupResult data)
+        {
+            _data = data;
+            BuildEdgeLists();
+            BindEdgeCombos();
+            UpdateModeUi();
+        }
+
+        private void BuildEdgeLists()
+        {
+            _horizontalEdges = new List<EdgeInfo>();
+            _verticalEdges = new List<EdgeInfo>();
+
+            if (_data?.Components == null)
+                return;
+
+            foreach (var comp in _data.Components)
+            {
+                if (comp.Graph?.LinksById == null || comp.Points == null)
+                    continue;
+
+                var byId = comp.Points.ToDictionary(p => p.ImageId);
+                foreach (var kv in comp.Graph.LinksById)
+                {
+                    var fromId = kv.Key;
+                    var link = kv.Value;
+                    if (!byId.TryGetValue(fromId, out var from))
+                        continue;
+
+                    if (link.HNext.HasValue && byId.TryGetValue(link.HNext.Value, out var toH))
+                    {
+                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, toH));
+                    }
+
+                    if (link.VNext.HasValue && byId.TryGetValue(link.VNext.Value, out var toV))
+                    {
+                        _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV));
+                    }
+                }
+            }
+        }
+
+        private void BindEdgeCombos()
+        {
+            cmbHorizontal.DataSource = null;
+            cmbVertical.DataSource = null;
+
+            cmbHorizontal.DisplayMember = nameof(EdgeInfo.Label);
+            cmbVertical.DisplayMember = nameof(EdgeInfo.Label);
+
+            cmbHorizontal.DataSource = _horizontalEdges;
+            cmbVertical.DataSource = _verticalEdges;
+
+            _selectedHorizontal = cmbHorizontal.SelectedItem as EdgeInfo;
+            _selectedVertical = cmbVertical.SelectedItem as EdgeInfo;
+            UpdateRobotInfo(_selectedHorizontal, txtHRobotDelta, txtHRobotDist);
+            UpdateRobotInfo(_selectedVertical, txtVRobotDelta, txtVRobotDist);
+        }
+
+        private void UpdateModeUi()
+        {
+            var isManual = cmbMode.SelectedIndex == 1;
+            nudHTx.Enabled = isManual;
+            nudHTy.Enabled = isManual;
+            nudVTx.Enabled = isManual;
+            nudVTy.Enabled = isManual;
+            btnRun.Text = isManual ? "Apply" : "Run Auto";
+
+            if (isManual)
+            {
+                txtHTheta.Text = "0";
+                txtVTheta.Text = "0";
+                txtHMatchTime.Text = "";
+                txtVMatchTime.Text = "";
+            }
+        }
+
+        private async Task RunPreviewAsync()
+        {
+            if (_isBusy)
+                return;
+
+            if (_selectedHorizontal == null && _selectedVertical == null)
+                return;
+
+            _isBusy = true;
+            btnRun.Enabled = false;
+            SetStatus("Processing...");
+
+            var mode = cmbMode.SelectedIndex == 0 ? PreviewMode.Auto : PreviewMode.Manual;
+            var manualH = (double)nudHTx.Value;
+            var manualHy = (double)nudHTy.Value;
+            var manualV = (double)nudVTx.Value;
+            var manualVy = (double)nudVTy.Value;
+
+            var horizontalEdge = _selectedHorizontal;
+            var verticalEdge = _selectedVertical;
+
+            var result = await Task.Run(() =>
+            {
+                var horizontal = BuildPreview(horizontalEdge, mode, manualH, manualHy);
+                var vertical = BuildPreview(verticalEdge, mode, manualV, manualVy);
+                return (horizontal, vertical);
+            });
+
+            if (horizontalEdge != null)
+                UpdatePreviewResult(result.horizontal, previewHorizontal, txtHTx, txtHTy, txtHTheta);
+            if (verticalEdge != null)
+                UpdatePreviewResult(result.vertical, previewVertical, txtVTx, txtVTy, txtVTheta);
+
+            SetStatus("Ready");
+            btnRun.Enabled = true;
+            _isBusy = false;
+        }
+
+        private void UpdatePreviewResult(PreviewResult result, ImagePreviewControl target, TextBox txBox, TextBox tyBox, TextBox thetaBox)
+        {
+            if (result == null)
+                return;
+
+            target.SetImage(result.Image, preserveView: true);
+            txBox.Text = result.Tx.ToString("0.###");
+            tyBox.Text = result.Ty.ToString("0.###");
+            thetaBox.Text = result.ThetaDeg.ToString("0.###");
+
+            if (target == previewHorizontal)
+            {
+                txtHOverlap.Text = result.OverlapPercent.ToString("0.##");
+                txtHMatchTime.Text = result.MatchSeconds > 0 ? result.MatchSeconds.ToString("0.###") : "";
+            }
+            else
+            {
+                txtVOverlap.Text = result.OverlapPercent.ToString("0.##");
+                txtVMatchTime.Text = result.MatchSeconds > 0 ? result.MatchSeconds.ToString("0.###") : "";
+            }
+        }
+
+        private PreviewResult BuildPreview(EdgeInfo edge, PreviewMode mode, double manualTx, double manualTy)
+        {
+            if (edge == null)
+                return null;
+
+            using (var imgA = LoadPreviewMat(edge.From.FilePath, PreviewMegapix, out var scaleA))
+            using (var imgB = LoadPreviewMat(edge.To.FilePath, PreviewMegapix, out var scaleB))
+            {
+                if (imgA.Empty() || imgB.Empty())
+                    return null;
+
+                Mat rigidFull = null;
+                double tx = 0;
+                double ty = 0;
+                double thetaRad = 0;
+                double overlapPercent = 0;
+                double matchSeconds = 0;
+
+                if (mode == PreviewMode.Auto)
+                {
+                    using (var matcher = new PairMatcher(new StitchingConfig()))
+                    {
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
+                        var dx = edge.To.XRobot - edge.From.XRobot;
+                        var dy = edge.To.YRobot - edge.From.YRobot;
+                        var direction = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
+
+                        var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, direction);
+                        sw.Stop();
+                        matchSeconds = sw.Elapsed.TotalSeconds;
+                        if (pr?.Eval == null || !pr.Eval.IsMatch || pr.MRigidBToA == null)
+                        {
+                            SetStatus($"PairMatch failed: {pr?.Eval?.Reason ?? "unknown"}");
+                            rigidFull = CreateTranslationMat(0, 0, 0);
+                        }
+                        else
+                        {
+                            rigidFull = pr.MRigidBToA.Clone();
+                            tx = pr.Tx;
+                            ty = pr.Ty;
+                            thetaRad = pr.DThetaRad;
+                            overlapPercent = (pr.Eval?.OverlapRatio ?? 0) * 100.0;
+                        }
+
+                        pr?.HFullBToA?.Dispose();
+                        pr?.MRigidBToA?.Dispose();
+                    }
+                }
+                else
+                {
+                    rigidFull = CreateTranslationMat(manualTx, manualTy, 0);
+                    tx = manualTx;
+                    ty = manualTy;
+                    thetaRad = 0;
+                }
+
+                using (rigidFull)
+                using (var rigidPreview = ScaleRigidTransform(rigidFull, scaleA, scaleB))
+                using (var composed = ComposePreview(imgA, imgB, rigidPreview))
+                {
+                    var bmp = BitmapConverter.ToBitmap(composed);
+                    if (overlapPercent <= 0)
+                        overlapPercent = EstimateOverlapPercent(imgA, imgB, rigidPreview);
+                    return new PreviewResult(bmp, tx, ty, thetaRad * 180.0 / Math.PI, overlapPercent, matchSeconds);
+                }
+            }
+        }
+
+        private static Mat LoadPreviewMat(string path, double maxMegapix, out double scale)
+        {
+            var img = Cv2.ImRead(path, ImreadModes.Color);
+            if (img.Empty())
+            {
+                scale = 1;
+                return img;
+            }
+
+            double megapix = img.Width * img.Height / 1_000_000.0;
+            if (megapix <= maxMegapix)
+            {
+                scale = 1;
+                return img;
+            }
+
+            scale = Math.Sqrt(maxMegapix / Math.Max(1e-9, megapix));
+            var newSize = new OpenCvSharp.Size(
+                Math.Max(1, (int)(img.Width * scale)),
+                Math.Max(1, (int)(img.Height * scale)));
+
+            var resized = new Mat();
+            Cv2.Resize(img, resized, newSize, 0, 0, InterpolationFlags.Area);
+            img.Dispose();
+            return resized;
+        }
+
+        private static Mat CreateTranslationMat(double tx, double ty, double thetaRad)
+        {
+            var cos = Math.Cos(thetaRad);
+            var sin = Math.Sin(thetaRad);
+            var mat = new Mat(2, 3, MatType.CV_64F);
+            mat.Set(0, 0, cos);
+            mat.Set(0, 1, -sin);
+            mat.Set(1, 0, sin);
+            mat.Set(1, 1, cos);
+            mat.Set(0, 2, tx);
+            mat.Set(1, 2, ty);
+            return mat;
+        }
+
+        private static Mat ScaleRigidTransform(Mat rigidFull, double scaleA, double scaleB)
+        {
+            var rigid3 = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
+            for (int r = 0; r < 2; r++)
+            {
+                for (int c = 0; c < 3; c++)
+                {
+                    rigid3.Set(r, c, rigidFull.At<double>(r, c));
+                }
+            }
+
+            var sA = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
+            sA.Set(0, 0, scaleA);
+            sA.Set(1, 1, scaleA);
+
+            var sBInv = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
+            sBInv.Set(0, 0, 1.0 / Math.Max(1e-9, scaleB));
+            sBInv.Set(1, 1, 1.0 / Math.Max(1e-9, scaleB));
+
+            using (var temp = sA * rigid3)
+            using (var scaled = temp * sBInv)
+            {
+                var outMat = new Mat(2, 3, MatType.CV_64F);
+                for (int r = 0; r < 2; r++)
+                {
+                    for (int c = 0; c < 3; c++)
+                    {
+                        outMat.Set(r, c, scaled.ToMat().At<double>(r, c));
+                    }
+                }
+                return outMat;
+            }
+        }
+
+        private static Mat ComposePreview(Mat imgA, Mat imgB, Mat rigidPreview)
+        {
+            var wA = imgA.Width;
+            var hA = imgA.Height;
+            var wB = imgB.Width;
+            var hB = imgB.Height;
+
+            var cornersB = new[]
+            {
+                new Point2f(0, 0),
+                new Point2f(wB, 0),
+                new Point2f(wB, hB),
+                new Point2f(0, hB)
+            };
+
+            var cornersBTrans = cornersB.Select(p => ApplyTransform(rigidPreview, p)).ToArray();
+            var cornersA = new[]
+            {
+                new Point2f(0, 0),
+                new Point2f(wA, 0),
+                new Point2f(wA, hA),
+                new Point2f(0, hA)
+            };
+
+            var allX = cornersBTrans.Select(p => p.X).Concat(cornersA.Select(p => p.X));
+            var allY = cornersBTrans.Select(p => p.Y).Concat(cornersA.Select(p => p.Y));
+
+            var minX = allX.Min();
+            var minY = allY.Min();
+            var maxX = allX.Max();
+            var maxY = allY.Max();
+
+            var shiftX = minX < 0 ? -minX : 0;
+            var shiftY = minY < 0 ? -minY : 0;
+
+            var canvasW = (int)Math.Ceiling(maxX + shiftX);
+            var canvasH = (int)Math.Ceiling(maxY + shiftY);
+
+            canvasW = Math.Max(canvasW, wA + (int)shiftX);
+            canvasH = Math.Max(canvasH, hA + (int)shiftY);
+
+            var shiftMat = rigidPreview.Clone();
+            shiftMat.Set(0, 2, shiftMat.At<double>(0, 2) + shiftX);
+            shiftMat.Set(1, 2, shiftMat.At<double>(1, 2) + shiftY);
+
+            var canvasB = new Mat(new OpenCvSharp.Size(canvasW, canvasH), MatType.CV_8UC3, Scalar.Black);
+            Cv2.WarpAffine(imgB, canvasB, shiftMat, new OpenCvSharp.Size(canvasW, canvasH),
+                InterpolationFlags.Linear, BorderTypes.Constant, Scalar.Black);
+
+            var canvasA = new Mat(new OpenCvSharp.Size(canvasW, canvasH), MatType.CV_8UC3, Scalar.Black);
+            var roiA = new OpenCvSharp.Rect((int)Math.Round(shiftX), (int)Math.Round(shiftY), wA, hA);
+            using (var target = new Mat(canvasA, roiA))
+            {
+                imgA.CopyTo(target);
+            }
+
+            var blended = new Mat();
+            Cv2.AddWeighted(canvasA, 0.5, canvasB, 0.5, 0, blended);
+            canvasA.Dispose();
+            canvasB.Dispose();
+            shiftMat.Dispose();
+
+            return blended;
+        }
+
+        private static Point2f ApplyTransform(Mat mat, Point2f pt)
+        {
+            var x = mat.At<double>(0, 0) * pt.X + mat.At<double>(0, 1) * pt.Y + mat.At<double>(0, 2);
+            var y = mat.At<double>(1, 0) * pt.X + mat.At<double>(1, 1) * pt.Y + mat.At<double>(1, 2);
+            return new Point2f((float)x, (float)y);
+        }
+
+        private static double EstimateOverlapPercent(Mat imgA, Mat imgB, Mat rigidPreview)
+        {
+            var cornersB = new[]
+            {
+                new Point2f(0, 0),
+                new Point2f(imgB.Width, 0),
+                new Point2f(imgB.Width, imgB.Height),
+                new Point2f(0, imgB.Height)
+            };
+
+            var cornersBTrans = cornersB.Select(p => ApplyTransform(rigidPreview, p)).ToArray();
+            var minBx = cornersBTrans.Min(p => p.X);
+            var maxBx = cornersBTrans.Max(p => p.X);
+            var minBy = cornersBTrans.Min(p => p.Y);
+            var maxBy = cornersBTrans.Max(p => p.Y);
+
+            var minAx = 0f;
+            var maxAx = imgA.Width;
+            var minAy = 0f;
+            var maxAy = imgA.Height;
+
+            var interLeft = Math.Max(minAx, minBx);
+            var interRight = Math.Min(maxAx, maxBx);
+            var interTop = Math.Max(minAy, minBy);
+            var interBottom = Math.Min(maxAy, maxBy);
+
+            var interW = Math.Max(0, interRight - interLeft);
+            var interH = Math.Max(0, interBottom - interTop);
+            var interArea = interW * interH;
+            var baseArea = imgA.Width * imgA.Height;
+            if (baseArea <= 0)
+                return 0;
+
+            return interArea / baseArea * 100.0;
+        }
+
+        private void SetStatus(string message)
+        {
+            if (!IsHandleCreated)
+                return;
+
+            if (InvokeRequired)
+                BeginInvoke(new Action(() => lblStatus.Text = message));
+            else
+                lblStatus.Text = message;
+        }
+
+        private sealed class EdgeInfo
+        {
+            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to)
+            {
+                ComponentIndex = componentIndex;
+                Direction = direction;
+                From = from;
+                To = to;
+            }
+
+            public int ComponentIndex { get; }
+            public EdgeDir Direction { get; }
+            public ImageInfo From { get; }
+            public ImageInfo To { get; }
+            public string Label => $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId}";
+        }
+
+        private void UpdateRobotInfo(EdgeInfo edge, TextBox deltaBox, TextBox distBox)
+        {
+            if (edge == null)
+            {
+                deltaBox.Text = "";
+                distBox.Text = "";
+                return;
+            }
+
+            var dx = edge.To.XRobot - edge.From.XRobot;
+            var dy = edge.To.YRobot - edge.From.YRobot;
+            var dist = Math.Sqrt(dx * dx + dy * dy);
+            deltaBox.Text = $"dx={dx:0.###}, dy={dy:0.###}";
+            distBox.Text = dist.ToString("0.###");
+        }
+
+        private void ManualKeyDown(object sender, KeyEventArgs e)
+        {
+            if (cmbMode.SelectedIndex == 1 && e.KeyCode == Keys.Enter)
+            {
+                e.Handled = true;
+                _ = RunPreviewAsync();
+            }
+        }
+
+        private sealed class PreviewResult
+        {
+            public PreviewResult(Bitmap image, double tx, double ty, double thetaDeg, double overlapPercent, double matchSeconds)
+            {
+                Image = image;
+                Tx = tx;
+                Ty = ty;
+                ThetaDeg = thetaDeg;
+                OverlapPercent = overlapPercent;
+                MatchSeconds = matchSeconds;
+            }
+
+            public Bitmap Image { get; }
+            public double Tx { get; }
+            public double Ty { get; }
+            public double ThetaDeg { get; }
+            public double OverlapPercent { get; }
+            public double MatchSeconds { get; }
+        }
+
+        private enum PreviewMode
+        {
+            Auto,
+            Manual
+        }
+    }
+}

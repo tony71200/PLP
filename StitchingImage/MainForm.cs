@@ -105,7 +105,10 @@ namespace StitchingImage
             if (_lstGroups.Items.Count > 0)
                 _lstGroups.SelectedIndex = 0;
             else
+            {
                 _canvas.SetData(null);
+                _offsetPreview.SetData(null);
+            }
         }
 
         private void RecomputeCurrent()
@@ -130,6 +133,7 @@ namespace StitchingImage
             var graph = _current.Components[0].Graph;
             //var (from, to) = OrderFlattener.Flatten(graph);
             _canvas.SetData(_current);
+            _offsetPreview.SetData(_current);
         }
 
         private void SelectFolderAndLoad(object sender, EventArgs e)
