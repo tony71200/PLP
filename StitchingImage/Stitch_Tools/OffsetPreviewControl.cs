@@ -290,7 +290,7 @@ namespace StitchingImage.Stitch_Tools
 
         private static Mat ScaleRigidTransform(Mat rigidFull, double scaleA, double scaleB)
         {
-            var rigid3 = Mat.Eye(3, 3, MatType.CV_64F);
+            var rigid3 = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
             for (int r = 0; r < 2; r++)
             {
                 for (int c = 0; c < 3; c++)
@@ -299,11 +299,11 @@ namespace StitchingImage.Stitch_Tools
                 }
             }
 
-            var sA = Mat.Eye(3, 3, MatType.CV_64F);
+            var sA = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
             sA.Set(0, 0, scaleA);
             sA.Set(1, 1, scaleA);
 
-            var sBInv = Mat.Eye(3, 3, MatType.CV_64F);
+            var sBInv = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
             sBInv.Set(0, 0, 1.0 / Math.Max(1e-9, scaleB));
             sBInv.Set(1, 1, 1.0 / Math.Max(1e-9, scaleB));
 
@@ -315,7 +315,7 @@ namespace StitchingImage.Stitch_Tools
                 {
                     for (int c = 0; c < 3; c++)
                     {
-                        outMat.Set(r, c, scaled.At<double>(r, c));
+                        outMat.Set(r, c, scaled.ToMat().At<double>(r, c));
                     }
                 }
                 return outMat;
