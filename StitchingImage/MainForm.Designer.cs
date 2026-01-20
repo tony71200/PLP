@@ -56,6 +56,7 @@
             this._canvas = new StitchingImage.Stitch_Tools.PathCanvasControl();
             this._lstGroups = new System.Windows.Forms.ListBox();
             this.tabPage2 = new System.Windows.Forms.TabPage();
+            this._offsetPreview = new StitchingImage.Stitch_Tools.OffsetPreviewControl();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -71,6 +72,7 @@
             this.splitOrderPrev.Panel1.SuspendLayout();
             this.splitOrderPrev.Panel2.SuspendLayout();
             this.splitOrderPrev.SuspendLayout();
+            this.tabPage2.SuspendLayout();
             this.SuspendLayout();
             // 
             // splitMain
@@ -458,14 +460,23 @@
             // 
             // tabPage2
             // 
+            this.tabPage2.Controls.Add(this._offsetPreview);
             this.tabPage2.Location = new System.Drawing.Point(4, 22);
             this.tabPage2.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tabPage2.Name = "tabPage2";
             this.tabPage2.Padding = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tabPage2.Size = new System.Drawing.Size(743, 232);
             this.tabPage2.TabIndex = 1;
-            this.tabPage2.Text = "tabPage2";
+            this.tabPage2.Text = "Settup offset";
             this.tabPage2.UseVisualStyleBackColor = true;
+            // 
+            // _offsetPreview
+            // 
+            this._offsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._offsetPreview.Location = new System.Drawing.Point(2, 1);
+            this._offsetPreview.Name = "_offsetPreview";
+            this._offsetPreview.Size = new System.Drawing.Size(739, 230);
+            this._offsetPreview.TabIndex = 0;
             // 
             // MainForm
             // 
@@ -496,6 +507,7 @@
             this.splitOrderPrev.Panel2.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.splitOrderPrev)).EndInit();
             this.splitOrderPrev.ResumeLayout(false);
+            this.tabPage2.ResumeLayout(false);
             this.ResumeLayout(false);
 
         }
@@ -530,6 +542,6 @@
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button run_btn;
+        private Stitch_Tools.OffsetPreviewControl _offsetPreview;
     }
 }
-

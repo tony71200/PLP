@@ -118,6 +118,13 @@
     <Compile Include="Stitch_Tools\Domain.cs" />
     <Compile Include="Stitch_Tools\FilenameParser.cs" />
     <Compile Include="Stitch_Tools\ImageStore.cs" />
+    <Compile Include="Stitch_Tools\ImagePreviewControl.cs" />
+    <Compile Include="Stitch_Tools\OffsetPreviewControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Stitch_Tools\OffsetPreviewControl.Designer.cs">
+      <DependentUpon>OffsetPreviewControl.cs</DependentUpon>
+    </Compile>
     <Compile Include="Stitch_Tools\OrderStitchRunner.cs" />
     <Compile Include="Stitch_Tools\PairMatcher.cs" />
     <Compile Include="Stitch_Tools\PathCanvasControl.cs">
