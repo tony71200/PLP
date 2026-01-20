@@ -31,6 +31,13 @@
             this.splitMain = new System.Windows.Forms.SplitContainer();
             this.tool_layout = new System.Windows.Forms.TableLayoutPanel();
             this.manual_panel = new System.Windows.Forms.Panel();
+            this._lblPreviewMp = new System.Windows.Forms.Label();
+            this._nudPreviewMp = new System.Windows.Forms.NumericUpDown();
+            this._lblSaveMode = new System.Windows.Forms.Label();
+            this._cmbSaveMode = new System.Windows.Forms.ComboBox();
+            this._btnOutputBrowse = new System.Windows.Forms.Button();
+            this._txtOutput = new System.Windows.Forms.TextBox();
+            this._lblOutput = new System.Windows.Forms.Label();
             this.label5 = new System.Windows.Forms.Label();
             this.label4 = new System.Windows.Forms.Label();
             this._cmbRobotDir = new System.Windows.Forms.ComboBox();
@@ -63,6 +70,7 @@
             this.splitMain.SuspendLayout();
             this.tool_layout.SuspendLayout();
             this.manual_panel.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this._nudPreviewMp)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudRow)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudGap)).BeginInit();
             this.IP_panel.SuspendLayout();
@@ -114,6 +122,13 @@
             // manual_panel
             // 
             this.manual_panel.AutoScroll = true;
+            this.manual_panel.Controls.Add(this._lblPreviewMp);
+            this.manual_panel.Controls.Add(this._nudPreviewMp);
+            this.manual_panel.Controls.Add(this._lblSaveMode);
+            this.manual_panel.Controls.Add(this._cmbSaveMode);
+            this.manual_panel.Controls.Add(this._btnOutputBrowse);
+            this.manual_panel.Controls.Add(this._txtOutput);
+            this.manual_panel.Controls.Add(this._lblOutput);
             this.manual_panel.Controls.Add(this.label5);
             this.manual_panel.Controls.Add(this.label4);
             this.manual_panel.Controls.Add(this._cmbRobotDir);
@@ -131,11 +146,106 @@
             this.manual_panel.Size = new System.Drawing.Size(739, 163);
             this.manual_panel.TabIndex = 0;
             // 
+            // _lblPreviewMp
+            // 
+            this._lblPreviewMp.AutoSize = true;
+            this._lblPreviewMp.Location = new System.Drawing.Point(4, 192);
+            this._lblPreviewMp.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this._lblPreviewMp.Name = "_lblPreviewMp";
+            this._lblPreviewMp.Size = new System.Drawing.Size(123, 25);
+            this._lblPreviewMp.TabIndex = 16;
+            this._lblPreviewMp.Text = "preview_mp";
+            // 
+            // _nudPreviewMp
+            // 
+            this._nudPreviewMp.DecimalPlaces = 1;
+            this._nudPreviewMp.Increment = new decimal(new int[] {
+            5,
+            0,
+            0,
+            65536});
+            this._nudPreviewMp.Location = new System.Drawing.Point(168, 188);
+            this._nudPreviewMp.Margin = new System.Windows.Forms.Padding(4, 2, 4, 2);
+            this._nudPreviewMp.Maximum = new decimal(new int[] {
+            500,
+            0,
+            0,
+            0});
+            this._nudPreviewMp.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            65536});
+            this._nudPreviewMp.Name = "_nudPreviewMp";
+            this._nudPreviewMp.Size = new System.Drawing.Size(100, 31);
+            this._nudPreviewMp.TabIndex = 15;
+            this._nudPreviewMp.Value = new decimal(new int[] {
+            100,
+            0,
+            0,
+            65536});
+            // 
+            // _lblSaveMode
+            // 
+            this._lblSaveMode.AutoSize = true;
+            this._lblSaveMode.Location = new System.Drawing.Point(4, 154);
+            this._lblSaveMode.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this._lblSaveMode.Name = "_lblSaveMode";
+            this._lblSaveMode.Size = new System.Drawing.Size(104, 25);
+            this._lblSaveMode.TabIndex = 14;
+            this._lblSaveMode.Text = "save_mode";
+            // 
+            // _cmbSaveMode
+            // 
+            this._cmbSaveMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._cmbSaveMode.FormattingEnabled = true;
+            this._cmbSaveMode.Items.AddRange(new object[] {
+            "Preview",
+            "Full"});
+            this._cmbSaveMode.Location = new System.Drawing.Point(168, 148);
+            this._cmbSaveMode.Margin = new System.Windows.Forms.Padding(6);
+            this._cmbSaveMode.Name = "_cmbSaveMode";
+            this._cmbSaveMode.Size = new System.Drawing.Size(238, 33);
+            this._cmbSaveMode.TabIndex = 13;
+            this._cmbSaveMode.SelectedIndexChanged += new System.EventHandler(this.SaveModeChanged);
+            // 
+            // _btnOutputBrowse
+            // 
+            this._btnOutputBrowse.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this._btnOutputBrowse.Location = new System.Drawing.Point(604, 38);
+            this._btnOutputBrowse.Margin = new System.Windows.Forms.Padding(4, 2, 4, 2);
+            this._btnOutputBrowse.Name = "_btnOutputBrowse";
+            this._btnOutputBrowse.Size = new System.Drawing.Size(125, 31);
+            this._btnOutputBrowse.TabIndex = 12;
+            this._btnOutputBrowse.Text = "Browse";
+            this._btnOutputBrowse.UseVisualStyleBackColor = true;
+            this._btnOutputBrowse.Click += new System.EventHandler(this.SelectOutputFolder);
+            // 
+            // _txtOutput
+            // 
+            this._txtOutput.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this._txtOutput.Location = new System.Drawing.Point(168, 40);
+            this._txtOutput.Margin = new System.Windows.Forms.Padding(4, 2, 4, 2);
+            this._txtOutput.Name = "_txtOutput";
+            this._txtOutput.Size = new System.Drawing.Size(426, 31);
+            this._txtOutput.TabIndex = 11;
+            // 
+            // _lblOutput
+            // 
+            this._lblOutput.AutoSize = true;
+            this._lblOutput.Location = new System.Drawing.Point(4, 44);
+            this._lblOutput.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
+            this._lblOutput.Name = "_lblOutput";
+            this._lblOutput.Size = new System.Drawing.Size(67, 25);
+            this._lblOutput.TabIndex = 10;
+            this._lblOutput.Text = "Output";
+            // 
             // label5
             // 
             this.label5.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(345, 112);
+            this.label5.Location = new System.Drawing.Point(345, 124);
             this.label5.Margin = new System.Windows.Forms.Padding(6, 0, 6, 0);
             this.label5.Name = "label5";
             this.label5.Size = new System.Drawing.Size(102, 25);
@@ -146,7 +256,7 @@
             // 
             this.label4.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(341, 67);
+            this.label4.Location = new System.Drawing.Point(341, 86);
             this.label4.Margin = new System.Windows.Forms.Padding(6, 0, 6, 0);
             this.label4.Name = "label4";
             this.label4.Size = new System.Drawing.Size(128, 25);
@@ -163,7 +273,7 @@
             "Right",
             "Up",
             "Down"});
-            this._cmbRobotDir.Location = new System.Drawing.Point(491, 106);
+            this._cmbRobotDir.Location = new System.Drawing.Point(491, 118);
             this._cmbRobotDir.Margin = new System.Windows.Forms.Padding(6);
             this._cmbRobotDir.Name = "_cmbRobotDir";
             this._cmbRobotDir.Size = new System.Drawing.Size(238, 33);
@@ -179,7 +289,7 @@
             "TopRight",
             "BottomLeft",
             "BottomRight"});
-            this._cmbCorner.Location = new System.Drawing.Point(491, 58);
+            this._cmbCorner.Location = new System.Drawing.Point(491, 78);
             this._cmbCorner.Margin = new System.Windows.Forms.Padding(6);
             this._cmbCorner.Name = "_cmbCorner";
             this._cmbCorner.Size = new System.Drawing.Size(238, 33);
@@ -194,7 +304,7 @@
             0,
             0,
             65536});
-            this._nudRow.Location = new System.Drawing.Point(168, 108);
+            this._nudRow.Location = new System.Drawing.Point(168, 114);
             this._nudRow.Margin = new System.Windows.Forms.Padding(4, 2, 4, 2);
             this._nudRow.Maximum = new decimal(new int[] {
             10,
@@ -221,7 +331,7 @@
             this._btnSelectFolder.Location = new System.Drawing.Point(4, 2);
             this._btnSelectFolder.Margin = new System.Windows.Forms.Padding(4, 2, 4, 2);
             this._btnSelectFolder.Name = "_btnSelectFolder";
-            this._btnSelectFolder.Size = new System.Drawing.Size(156, 48);
+            this._btnSelectFolder.Size = new System.Drawing.Size(156, 31);
             this._btnSelectFolder.TabIndex = 0;
             this._btnSelectFolder.Text = "open Folder";
             this._btnSelectFolder.UseVisualStyleBackColor = true;
@@ -235,7 +345,7 @@
             0,
             0,
             131072});
-            this._nudGap.Location = new System.Drawing.Point(168, 54);
+            this._nudGap.Location = new System.Drawing.Point(168, 78);
             this._nudGap.Margin = new System.Windows.Forms.Padding(4, 2, 4, 2);
             this._nudGap.Maximum = new decimal(new int[] {
             10,
@@ -271,7 +381,7 @@
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(4, 112);
+            this.label2.Location = new System.Drawing.Point(4, 118);
             this.label2.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(112, 25);
@@ -281,7 +391,7 @@
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(4, 58);
+            this.label1.Location = new System.Drawing.Point(4, 84);
             this.label1.Margin = new System.Windows.Forms.Padding(4, 0, 4, 0);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(114, 25);
@@ -505,6 +615,7 @@
             this.tool_layout.ResumeLayout(false);
             this.manual_panel.ResumeLayout(false);
             this.manual_panel.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this._nudPreviewMp)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudRow)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudGap)).EndInit();
             this.IP_panel.ResumeLayout(false);
@@ -552,5 +663,12 @@
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button run_btn;
         private Stitch_Tools.OffsetPreviewControl _offsetPreview;
+        private System.Windows.Forms.Label _lblPreviewMp;
+        private System.Windows.Forms.NumericUpDown _nudPreviewMp;
+        private System.Windows.Forms.Label _lblSaveMode;
+        private System.Windows.Forms.ComboBox _cmbSaveMode;
+        private System.Windows.Forms.Button _btnOutputBrowse;
+        private System.Windows.Forms.TextBox _txtOutput;
+        private System.Windows.Forms.Label _lblOutput;
     }
 }
