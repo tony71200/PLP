@@ -3,11 +3,13 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows.Controls;
 using System.Windows.Forms;
 
 namespace StitchingImage
@@ -187,9 +189,32 @@ namespace StitchingImage
 
         private void run_btn_Click(object sender, EventArgs e)
         {
-            var cmp = _current.Components;
-            var stitch_cfg = new StitchingConfig();
-            PairTest.TestOneEdge(cmp[0], stitch_cfg);
+            var comp = _current.Components;
+            //var stitch_cfg = new StitchingConfig();
+            //PairTest.TestOneEdge(cmp[0], stitch_cfg);
+            
+            var cfg = new StitchRunConfig
+            {
+                MatchCfg = new StitchingConfig
+                {
+                    WorkMegapix = 10,
+                    RoiMatchFraction = 0.35,
+                    RansacThresh = 5
+                },
+                UseRigidForGlobal = true,
+                ComposeMegapix = 10,
+                MaxCanvasMegapix = 250,
+                FallbackOffsetHorizontal = (-15, -339),
+                FallbackOffsetVertical = (-311, -13)
+            };
+            using (var res = OrderStitchRunner.TestOneComponentAndStitch(comp[0], cfg, @"D:\order0_1.jpg"))
+            {
+                Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, out={res.OutputPath}");
+                
+
+                var bad = res.EdgeTransforms.Count(er => !er.Ok);
+                Debug.WriteLine($"Edges total={res.EdgeTransforms.Count}, bad={bad}, fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
+            }
         }
     }
 }

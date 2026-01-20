@@ -42,6 +42,7 @@
             this.label2 = new System.Windows.Forms.Label();
             this.label1 = new System.Windows.Forms.Label();
             this.IP_panel = new System.Windows.Forms.Panel();
+            this.run_btn = new System.Windows.Forms.Button();
             this.label3 = new System.Windows.Forms.Label();
             this._cmbMode = new System.Windows.Forms.ComboBox();
             this._chkStartRTL = new System.Windows.Forms.CheckBox();
@@ -52,10 +53,9 @@
             this.tabPage1 = new System.Windows.Forms.TabPage();
             this._lblStatus = new System.Windows.Forms.Label();
             this.splitOrderPrev = new System.Windows.Forms.SplitContainer();
+            this._canvas = new StitchingImage.Stitch_Tools.PathCanvasControl();
             this._lstGroups = new System.Windows.Forms.ListBox();
             this.tabPage2 = new System.Windows.Forms.TabPage();
-            this.run_btn = new System.Windows.Forms.Button();
-            this._canvas = new StitchingImage.Stitch_Tools.PathCanvasControl();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -297,6 +297,17 @@
             this.IP_panel.Size = new System.Drawing.Size(369, 94);
             this.IP_panel.TabIndex = 1;
             // 
+            // run_btn
+            // 
+            this.run_btn.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.run_btn.Location = new System.Drawing.Point(291, 48);
+            this.run_btn.Name = "run_btn";
+            this.run_btn.Size = new System.Drawing.Size(75, 23);
+            this.run_btn.TabIndex = 8;
+            this.run_btn.Text = "Run";
+            this.run_btn.UseVisualStyleBackColor = true;
+            this.run_btn.Click += new System.EventHandler(this.run_btn_Click);
+            // 
             // label3
             // 
             this.label3.AutoSize = true;
@@ -423,6 +434,16 @@
             this.splitOrderPrev.SplitterWidth = 2;
             this.splitOrderPrev.TabIndex = 0;
             // 
+            // _canvas
+            // 
+            this._canvas.BackColor = System.Drawing.SystemColors.ControlLightLight;
+            this._canvas.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._canvas.Location = new System.Drawing.Point(0, 0);
+            this._canvas.Margin = new System.Windows.Forms.Padding(1, 0, 1, 0);
+            this._canvas.Name = "_canvas";
+            this._canvas.Size = new System.Drawing.Size(580, 230);
+            this._canvas.TabIndex = 0;
+            // 
             // _lstGroups
             // 
             this._lstGroups.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -445,27 +466,6 @@
             this.tabPage2.TabIndex = 1;
             this.tabPage2.Text = "tabPage2";
             this.tabPage2.UseVisualStyleBackColor = true;
-            // 
-            // run_btn
-            // 
-            this.run_btn.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.run_btn.Location = new System.Drawing.Point(291, 48);
-            this.run_btn.Name = "run_btn";
-            this.run_btn.Size = new System.Drawing.Size(75, 23);
-            this.run_btn.TabIndex = 8;
-            this.run_btn.Text = "Run";
-            this.run_btn.UseVisualStyleBackColor = true;
-            this.run_btn.Click += new System.EventHandler(this.run_btn_Click);
-            // 
-            // _canvas
-            // 
-            this._canvas.BackColor = System.Drawing.SystemColors.ControlLightLight;
-            this._canvas.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._canvas.Location = new System.Drawing.Point(0, 0);
-            this._canvas.Margin = new System.Windows.Forms.Padding(1, 0, 1, 0);
-            this._canvas.Name = "_canvas";
-            this._canvas.Size = new System.Drawing.Size(580, 230);
-            this._canvas.TabIndex = 0;
             // 
             // MainForm
             // 
