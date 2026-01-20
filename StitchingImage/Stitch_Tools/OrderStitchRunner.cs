@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Windows.Controls;
 using OpenCvSharp;
 
 namespace StitchingImage.Stitch_Tools
@@ -55,8 +54,8 @@ namespace StitchingImage.Stitch_Tools
         public bool UseRigidForGlobal { get; set; } = true; // true => use MRigidBToA if Ok else H
 
         // Python-like fallback offsets (dy_off, dx_off)
-        public (double DyOff, double DxOff) FallbackOffsetHorizontal { get; set; } = (-15.0, -339.0);
-        public (double DyOff, double DxOff) FallbackOffsetVertical { get; set; } = (-311.0, -13.0);
+        public (double DyOff, double DxOff) FallbackOffsetHorizontal { get; set; } = (9.5, -339.0);
+        public (double DyOff, double DxOff) FallbackOffsetVertical { get; set; } = (-306.0, -58.0);
     }
 
     public sealed class OrderRunResult : IDisposable
@@ -86,6 +85,8 @@ namespace StitchingImage.Stitch_Tools
             if (string.IsNullOrWhiteSpace(outputPath)) throw new ArgumentNullException(nameof(outputPath));
 
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
+
+            //var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
             var edges = EnumerateEdges(comp.Graph).ToList();
             if (edges.Count == 0) throw new InvalidOperationException("Graph has no edges (HNext/VNext).");
 
@@ -177,6 +178,83 @@ namespace StitchingImage.Stitch_Tools
         // - if edge not ok -> fallback offset (python-like)
         // - matching time NOT included here
         // ---------------------------
+        private static bool IsFinite(double v) => !(double.IsNaN(v) || double.IsInfinity(v));
+
+        private static (double Tx, double Ty) MeanXY(List<(double Tx, double Ty)> samples)
+        {
+            if (samples == null || samples.Count == 0) return (0.0, 0.0);
+            double sx = 0.0, sy = 0.0;
+            for (int i = 0; i < samples.Count; i++)
+            {
+                sx += samples[i].Tx;
+                sy += samples[i].Ty;
+            }
+            return (sx / samples.Count, sy / samples.Count);
+        }
+
+        /// <summary>
+        /// Python v8 cache fallback:
+        /// - Vertical: mean of all vertical samples
+        /// - Horizontal: mean by bucket key = int(a.YRobot//1000), else global mean of all buckets
+        /// Returns true if cache exists and sets HBToA (3x3).
+        /// </summary>
+        /// 
+        private static bool TryGetCachedFallback(
+            ImageInfo a,
+            EdgeDir direction,
+            double thetaUse,
+            List<(double Tx, double Ty)> verticalSamples,
+            Dictionary<int, List<(double Tx, double Ty)>> horizontalBuckets,
+            out Mat HBToA,
+            out string source)
+        {
+            HBToA = null;
+            source = "cache_empty";
+
+            if (direction == EdgeDir.Vertical)
+            {
+                if (verticalSamples != null && verticalSamples.Count > 0)
+                {
+                    var (tx, ty) = MeanXY(verticalSamples);
+                    using (var M = RigidFromThetaTxTy(thetaUse, tx, ty))
+                        HBToA = ToHomography(M);
+                    source = "cache_vertical_mean";
+                    return true;
+                }
+                source = "cache_vertical_empty";
+                return false;
+            }
+
+            var key = (int)Math.Floor(a.YRobot / 1000.0);
+            if (horizontalBuckets != null && horizontalBuckets.TryGetValue(key, out var bucket) && bucket != null && bucket.Count > 0)
+            {
+                var (tx, ty) = MeanXY(bucket);
+                using (var M = RigidFromThetaTxTy(thetaUse, tx, ty))
+                    HBToA = ToHomography(M);
+                source = $"cache_horizontal_mean[key={key}]";
+                return true;
+            }
+
+            if (horizontalBuckets != null && horizontalBuckets.Count > 0)
+            {
+                var all = new List<(double Tx, double Ty)>();
+                foreach (var v in horizontalBuckets.Values)
+                {
+                    if (v != null && v.Count > 0) all.AddRange(v);
+                }
+                if (all.Count > 0)
+                {
+                    var (tx, ty) = MeanXY(all);
+                    using (var M = RigidFromThetaTxTy(thetaUse, tx, ty))
+                        HBToA = ToHomography(M);
+                    source = "cache_horizontal_global_mean";
+                    return true;
+                }
+            }
+
+            source = "cache_horizontal_empty";
+            return false;
+        }
 
         public static void StitchingImage(OrderComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
@@ -190,7 +268,7 @@ namespace StitchingImage.Stitch_Tools
             Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? ".");
 
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
-
+            var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
             var rootId = GuessRootId(comp.Graph, nodes);
             if (!nodes.ContainsKey(rootId)) rootId = nodes.Keys.Min();
 
@@ -206,7 +284,10 @@ namespace StitchingImage.Stitch_Tools
             var q = new Queue<int>();
             q.Enqueue(rootId);
 
-            double prevTheta = 0.0;
+            // Caches (python v8): meanVertical + meanHorizontal(by y_robot//1000)
+            var verticalSamples = new List<(double Tx, double Ty)>();
+            var horizontalBuckets = new Dictionary<int, List<(double Tx, double Ty)>>();
+            double prevGoodTheta = 0.0;
 
             while (q.Count > 0)
             {
@@ -217,7 +298,7 @@ namespace StitchingImage.Stitch_Tools
 
                 var Ha = poseFull[aId];
                 var thetaA = ThetaFromH(Ha);
-                if (Math.Abs(thetaA) > 1e-9) prevTheta = thetaA;
+                var thetaUse = (Math.Abs(thetaA) > 1e-9) ? thetaA : prevGoodTheta;
 
                 foreach (var e in outs)
                 {
@@ -233,32 +314,51 @@ namespace StitchingImage.Stitch_Tools
 
                     if (tfByEdge.TryGetValue((aId, bId), out var t) && t.Ok)
                     {
+                        prevGoodTheta = t.ThetaRad;
+
+                        // store tx/ty samples for cache mean (python)
+                        if (e.Direction == EdgeDir.Vertical)
+                        {
+                            verticalSamples.Add((t.Tx, t.Ty));
+                        }
+                        else
+                        {
+                            var key = (int)Math.Floor(aInfo.YRobot / 1000.0);
+                            if (!horizontalBuckets.TryGetValue(key, out var bucket))
+                                horizontalBuckets[key] = bucket = new List<(double Tx, double Ty)>();
+                            bucket.Add((t.Tx, t.Ty));
+                        }
                         if (cfg.UseRigidForGlobal && t.MRigidBToA != null && !t.MRigidBToA.Empty())
                             HBToA = ToHomography(t.MRigidBToA);
                         else
                             HBToA = t.HBToA_Full.Clone();
-
-                        prevTheta = t.ThetaRad;
                     }
                     else
                     {
-                        usedFallback = true;
-                        var aSize = EstimateOriginalSize(aInfo.FilePath);
-                        HBToA = FallbackBToA(e.Direction, aSize, prevTheta, dx, dy, cfg);
+                        // try cached mean first (python v8)
+                        if (!TryGetCachedFallback(aInfo, e.Direction, thetaUse, verticalSamples, horizontalBuckets, out HBToA, out var src))
+                        {
+                            var aSize = EstimateOriginalSize(aInfo.FilePath);
+                            HBToA = FallbackBToA(e.Direction, aSize, thetaUse, dx, dy, cfg);
+                            src = "cfg_fallback";
+                        }
+
+                        if (tfByEdge.TryGetValue((aId, bId), out var t2))
+                        {
+                            t2.UsedFallback = true;
+                            t2.Reason = src;
+                        }
                     }
 
                     poseFull[bId] = (Ha * HBToA).ToMat();
                     HBToA.Dispose();
-
-                    if (usedFallback && tfByEdge.TryGetValue((aId, bId), out var t2))
-                        t2.UsedFallback = true;
 
                     q.Enqueue(bId);
                 }
             }
 
             // Compose scale
-            var rootSize = EstimateOriginalSize(nodes[rootId].FilePath);
+            var rootSize = sizesFull[rootId];
             var composeScale = TargetMegapixScale(rootSize, cfg.ComposeMegapix);
             composeScale = Clamp01(composeScale);
 
@@ -269,8 +369,13 @@ namespace StitchingImage.Stitch_Tools
                 var pose = new Dictionary<int, Mat>(poseFull.Count);
                 foreach (var kv in poseFull)
                 {
+                    
                     using (var tmp = (S * kv.Value).ToMat())
+                    {
+                        var check_v_tx = tmp.At<double>(0, 2);
+                        var check_v_ty = tmp.At<double>(1, 2);
                         pose[kv.Key] = (tmp * SInv).ToMat();
+                    }  
                 }
 
                 // Canvas bounds
@@ -280,7 +385,7 @@ namespace StitchingImage.Stitch_Tools
                 foreach (var kv in pose)
                 {
                     var id = kv.Key;
-                    var sizeFull = EstimateOriginalSize(nodes[id].FilePath);
+                    var sizeFull = sizesFull[id];
 
                     var w = sizeFull.Width * composeScale;
                     var h = sizeFull.Height * composeScale;
@@ -302,12 +407,8 @@ namespace StitchingImage.Stitch_Tools
                         if (p.Y > maxy) maxy = p.Y;
                     }
                 }
-                var check1 = double.IsInfinity(minx);
-                var check2 = double.IsInfinity(maxx);
-                var check3 = double.IsInfinity(miny);
-                var check4 = double.IsInfinity(maxy);
-                //if (!double.IsInfinity(minx) || !double.IsInfinity(miny) || !double.IsInfinity(maxx) || !double.IsInfinity(maxy))
-                //    throw new InvalidOperationException("Invalid canvas bounds.");
+                if (!IsFinite(minx) || !IsFinite(miny) || !IsFinite(maxx) || !IsFinite(maxy))
+                   throw new InvalidOperationException("Invalid canvas bounds.");
 
                 var pad = 0;
                 minx -= pad; miny -= pad;
@@ -323,28 +424,34 @@ namespace StitchingImage.Stitch_Tools
                 var canvasH = Math.Max(1, (int)Math.Round(canvasH0 * scaleCanvas));
 
                 using (var T = Eye3x3())
+                using (var Sc = ScaleMat(scaleCanvas))
                 using (var canvas = new Mat(canvasH, canvasW, MatType.CV_8UC3, Scalar.All(0)))
                 {
-                    T.Set<double>(0, 2, -minx * scaleCanvas);
-                    T.Set<double>(1, 2, -miny * scaleCanvas);
+                    T.Set<double>(0, 2, -minx);
+                    T.Set<double>(1, 2, -miny);
 
-                    var readScale = composeScale * scaleCanvas;
+                    var readScale = composeScale;
 
                     foreach (var kv in pose)
                     {
                         var id = kv.Key;
                         var path = nodes[id].FilePath;
 
-                        using (var img = ReadForScale(path, readScale))
-                        using (var H = (T * kv.Value).ToMat())
+                        using (var img = ReadForScale(path, sizesFull[id], readScale))
+                        using (var Ht = (T * kv.Value).ToMat())
+                        using (var Hc = (Sc * Ht).ToMat())
                         using (var warped = new Mat())
                         using (var mask = new Mat(img.Rows, img.Cols, MatType.CV_8UC1, Scalar.All(255)))
                         using (var maskWarped = new Mat())
                         {
-                            Cv2.WarpPerspective(img, warped, H, new Size(canvasW, canvasH),
+                            var tx_check = Hc.At<double>(0, 2);
+                            var ty_check = Hc.At<double>(1, 2);
+                            var tx_check2 = Ht.At<double>(0, 2);
+                            var ty_check2 = Ht.At<double>(1, 2);
+                            Cv2.WarpPerspective(img, warped, Hc, new Size(canvasW, canvasH),
                                 InterpolationFlags.Linear, BorderTypes.Constant, Scalar.All(0));
 
-                            Cv2.WarpPerspective(mask, maskWarped, H, new Size(canvasW, canvasH),
+                            Cv2.WarpPerspective(mask, maskWarped, Hc, new Size(canvasW, canvasH),
                                 InterpolationFlags.Nearest, BorderTypes.Constant, Scalar.All(0));
 
                             warped.CopyTo(canvas, maskWarped);
@@ -405,7 +512,7 @@ namespace StitchingImage.Stitch_Tools
                 var stepX = w + dxOff;
                 var stepY = dyOff;
 
-                tx = (dx > 0) ? stepX : -stepX;
+                tx = (dx > 0) ? -stepX : stepX;
                 ty = stepY;
             }
             else
@@ -425,25 +532,25 @@ namespace StitchingImage.Stitch_Tools
         // -------------------------------------------------------
         // Low-RAM IO: read reduced + residual resize to scale
         // -------------------------------------------------------
-        private static Mat ReadForScale(string path, double desiredScale)
+        private static Mat ReadForScale(string path, Size originalSize, double desiredScale)
         {
             desiredScale = Clamp01(desiredScale);
+
+            var targetW = Math.Max(1, (int)Math.Round(originalSize.Width * desiredScale));
+            var targetH = Math.Max(1, (int)Math.Round(originalSize.Height * desiredScale));
+
             var (mode, factor) = SelectReducedMode(desiredScale);
 
             using (var tmp = Cv2.ImRead(path, mode))
             {
                 if (tmp.Empty()) throw new FileNotFoundException("Cannot read image", path);
 
-                var eff = 1.0 / factor;
-                var residual = Clamp01(desiredScale / eff);
-
-                if (Math.Abs(residual - 1.0) < 1e-9)
+                if (tmp.Cols == targetW && tmp.Rows == targetH)
                     return tmp.Clone();
 
                 var dst = new Mat();
                 Cv2.Resize(tmp, dst,
-                    new Size(Math.Max(1, (int)Math.Round(tmp.Cols * residual)),
-                             Math.Max(1, (int)Math.Round(tmp.Rows * residual))),
+                    new Size(targetW, targetH),
                     0, 0, InterpolationFlags.Area);
                 return dst;
             }
@@ -451,9 +558,11 @@ namespace StitchingImage.Stitch_Tools
 
         private static (ImreadModes mode, int reductionFactor) SelectReducedMode(double desiredScale)
         {
-            if (desiredScale <= 0.18) return (ImreadModes.ReducedColor8, 8);
-            if (desiredScale <= 0.35) return (ImreadModes.ReducedColor4, 4);
-            if (desiredScale <= 0.70) return (ImreadModes.ReducedColor2, 2);
+            // Choose a reduction factor such that effectiveScale = 1/factor >= desiredScale,
+            // avoiding upscaling (which causes inconsistent geometry vs. transforms).
+            if (desiredScale <= 0.125) return (ImreadModes.ReducedColor8, 8);
+            if (desiredScale <= 0.25) return (ImreadModes.ReducedColor4, 4);
+            if (desiredScale <= 0.5) return (ImreadModes.ReducedColor2, 2);
             return (ImreadModes.Color, 1);
         }
 
