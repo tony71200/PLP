@@ -40,7 +40,7 @@ namespace StitchingImage.Stitch_Tools
         public double MinInlierRatio { get; set; } = 0.25;
         public double MaxRmse { get; set; } = 10.0;
         public double MinOverlapRatio { get; set; } = 0.02;
-        public double MaxAbsRotationDeg { get; set; } = 45.0;
+        public double MaxAbsRotationDeg { get; set; } = 8.0;
 
         public double ConvertAlpha { get; set; } = 1.0;
         public double ConvertBeta { get; set; } = -15.0;

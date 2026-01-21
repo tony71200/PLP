@@ -62,7 +62,7 @@ namespace StitchingImage.Stitch_Tools
             {
                 if (comp.Graph?.LinksById == null || comp.Points == null)
                     continue;
-
+                var distance = _data.EstimateDistance;
                 var byId = comp.Points.ToDictionary(p => p.ImageId);
                 foreach (var kv in comp.Graph.LinksById)
                 {
@@ -73,12 +73,12 @@ namespace StitchingImage.Stitch_Tools
 
                     if (link.HNext.HasValue && byId.TryGetValue(link.HNext.Value, out var toH))
                     {
-                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, toH));
+                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, toH, distance));
                     }
 
                     if (link.VNext.HasValue && byId.TryGetValue(link.VNext.Value, out var toV))
                     {
-                        _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV));
+                        _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV, distance));
                     }
                 }
             }
@@ -211,8 +211,24 @@ namespace StitchingImage.Stitch_Tools
                         matchSeconds = sw.Elapsed.TotalSeconds;
                         if (pr?.Eval == null || !pr.Eval.IsMatch || pr.MRigidBToA == null)
                         {
+                            var fail_tx = 0.0;
+                            var fail_ty = 0.0;
                             SetStatus($"PairMatch failed: {pr?.Eval?.Reason ?? "unknown"}");
-                            rigidFull = CreateTranslationMat(0, 0, 0);
+                            if (direction == Direction.Horizontal)
+                            {
+                                fail_tx = imgA.Width / scaleA;
+                                fail_ty = 0.0;
+                            }
+                            else
+                            {
+                                fail_ty = imgA.Height / scaleA;
+                                fail_tx = 0.0;
+                            }
+                            rigidFull = CreateTranslationMat((double)fail_tx, (double)fail_ty, 0);
+                            tx = fail_tx;
+                            ty = fail_ty;
+                            thetaRad = 0.0;
+                            overlapPercent = 0.0;
                         }
                         else
                         {
@@ -315,6 +331,7 @@ namespace StitchingImage.Stitch_Tools
                 {
                     for (int c = 0; c < 3; c++)
                     {
+                        var t = scaled.ToMat().At<double>(r, c);
                         outMat.Set(r, c, scaled.ToMat().At<double>(r, c));
                     }
                 }
@@ -443,12 +460,13 @@ namespace StitchingImage.Stitch_Tools
 
         private sealed class EdgeInfo
         {
-            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to)
+            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistance)
             {
                 ComponentIndex = componentIndex;
                 Direction = direction;
                 From = from;
                 To = to;
+                EstimateDistance = estimateDistance;
             }
 
             public int ComponentIndex { get; }
@@ -456,6 +474,7 @@ namespace StitchingImage.Stitch_Tools
             public ImageInfo From { get; }
             public ImageInfo To { get; }
             public string Label => $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId}";
+            public double EstimateDistance { get; }
         }
 
         private void UpdateRobotInfo(EdgeInfo edge, TextBox deltaBox, TextBox distBox)
@@ -466,12 +485,12 @@ namespace StitchingImage.Stitch_Tools
                 distBox.Text = "";
                 return;
             }
-
+            var dir = edge.Direction;
             var dx = edge.To.XRobot - edge.From.XRobot;
             var dy = edge.To.YRobot - edge.From.YRobot;
-            var dist = Math.Sqrt(dx * dx + dy * dy);
+            var dis = edge.EstimateDistance;
             deltaBox.Text = $"dx={dx:0.###}, dy={dy:0.###}";
-            distBox.Text = dist.ToString("0.###");
+            distBox.Text = (dir == EdgeDir.Horizontal) ?dis.ToString("0.###"): dis.ToString("0.###");
         }
 
         private void ManualKeyDown(object sender, KeyEventArgs e)

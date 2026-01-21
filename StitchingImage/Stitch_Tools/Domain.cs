@@ -118,6 +118,7 @@ namespace StitchingImage.Stitch_Tools
     {
         public int GroupId { get; set; }
         public OrderComponent[] Components { get; set; }
+        public double EstimateDistance { get; set; } = 0.0;
     }
 
     public struct Bounds2D

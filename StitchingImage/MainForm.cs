@@ -21,6 +21,7 @@ namespace StitchingImage
         private OrderedGroupResult _current;
         private int? _currentGroupId;
         private string _lastFolder;
+        private string _outputFolder;
         public MainForm(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
@@ -28,9 +29,11 @@ namespace StitchingImage
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
+            _cmbSaveMode.SelectedIndex = 0;
             _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbCorner.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
+            SaveModeChanged(this, EventArgs.Empty);
 
         }
 
@@ -191,12 +194,51 @@ namespace StitchingImage
             _settings.Save();
         }
 
-        private void run_btn_Click(object sender, EventArgs e)
+        private void SaveModeChanged(object sender, EventArgs e)
         {
-            var comp = _current.Components;
-            //var stitch_cfg = new StitchingConfig();
-            //PairTest.TestOneEdge(cmp[0], stitch_cfg);
-            
+            var previewEnabled = CurrentSaveMode == SaveMode.Preview;
+            _nudPreviewMp.Enabled = previewEnabled;
+            _lblPreviewMp.Enabled = previewEnabled;
+        }
+
+        private void SelectOutputFolder(object sender, EventArgs e)
+        {
+            using (var dlg = new FolderBrowserDialog
+            {
+                Description = "Select output folder for stitched images...",
+                ShowNewFolderButton = true,
+                SelectedPath = !string.IsNullOrWhiteSpace(_outputFolder) ? _outputFolder : ""
+            })
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                _outputFolder = dlg.SelectedPath;
+                _txtOutput.Text = _outputFolder;
+            }
+        }
+
+        private enum SaveMode
+        {
+            Preview = 0,
+            Full = 1
+        }
+
+        private SaveMode CurrentSaveMode => _cmbSaveMode.SelectedIndex == 1 ? SaveMode.Full : SaveMode.Preview;
+
+        private OrderOptions BuildOrderOptions()
+        {
+            return new OrderOptions
+            {
+                GapFactor = (double)_nudGap.Value,
+                RowFactor = (double)_nudRow.Value,
+                InvertXOnParse = _chkInvertX.Checked,
+                Mode = CurrentMode,
+                StartCorner = CurrentCorner,
+                RobotDirection = CurrentRobotDir
+            };
+        }
+
+        private StitchRunConfig BuildRunConfig()
+        {
             var cfg = new StitchRunConfig
             {
                 MatchCfg = new StitchingConfig
@@ -206,19 +248,132 @@ namespace StitchingImage
                     RansacThresh = 5
                 },
                 UseRigidForGlobal = true,
-                ComposeMegapix = 10,
+                ComposeMegapix = (double)_nudPreviewMp.Value,
                 MaxCanvasMegapix = 250,
                 FallbackOffsetHorizontal = (-15, -339),
                 FallbackOffsetVertical = (-311, -13)
             };
-            using (var res = OrderStitchRunner.TestOneComponentAndStitch(comp[0], cfg, @"D:\order0_1.jpg"))
-            {
-                Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, out={res.OutputPath}");
-                
 
-                var bad = res.EdgeTransforms.Count(er => !er.Ok);
-                Debug.WriteLine($"Edges total={res.EdgeTransforms.Count}, bad={bad}, fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
+            if (CurrentSaveMode == SaveMode.Full)
+            {
+                cfg.ComposeMegapix = 1_000_000;
+                cfg.MaxCanvasMegapix = 1_000_000;
+            }
+
+            return cfg;
+        }
+
+        private bool TryEnsureOutputFolder(out string outputFolder)
+        {
+            outputFolder = _txtOutput.Text.Trim();
+            if (string.IsNullOrWhiteSpace(outputFolder) || !Directory.Exists(outputFolder))
+            {
+                using (var dlg = new FolderBrowserDialog
+                {
+                    Description = "Select output folder for stitched images...",
+                    ShowNewFolderButton = true,
+                    SelectedPath = !string.IsNullOrWhiteSpace(outputFolder) ? outputFolder : ""
+                })
+                {
+                    if (dlg.ShowDialog(this) != DialogResult.OK)
+                        return false;
+
+                    outputFolder = dlg.SelectedPath;
+                    _txtOutput.Text = outputFolder;
+                }
+            }
+
+            Directory.CreateDirectory(outputFolder);
+            _outputFolder = outputFolder;
+            return true;
+        }
+
+        private sealed class StitchJob
+        {
+            public int GroupId { get; set; }
+            public OrderComponent Component { get; set; }
+        }
+
+        private List<StitchJob> BuildJobs(OrderOptions options)
+        {
+            var jobs = new List<StitchJob>();
+            foreach (var groupId in _store.GroupIds)
+            {
+                if (!_store.TryGetGroup(groupId, out var images)) continue;
+                var result = RobotOrderer.BuildOrdersForGroup(groupId, images, options);
+                foreach (var comp in result.Components)
+                {
+                    jobs.Add(new StitchJob
+                    {
+                        GroupId = groupId,
+                        Component = comp
+                    });
+                }
+            }
+
+            return jobs;
+        }
+
+        private async void run_btn_Click(object sender, EventArgs e)
+        {
+            if (_store.GroupIds.Count == 0)
+            {
+                MessageBox.Show(this, "No groups loaded yet.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!TryEnsureOutputFolder(out var outputFolder))
+                return;
+
+            var orderOptions = BuildOrderOptions();
+            var jobs = BuildJobs(orderOptions);
+            if (jobs.Count == 0)
+            {
+                MessageBox.Show(this, "No orders found to stitch.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            var runCfg = BuildRunConfig();
+            run_btn.Enabled = false;
+
+            using (var dialog = new ProcessDialog())
+            {
+                dialog.SetTotalOrders(jobs.Count);
+                dialog.Show(this);
+
+                try
+                {
+                    await Task.Run(() =>
+                    {
+                        var orderIndex = 0;
+                        foreach (var job in jobs)
+                        {
+                            orderIndex++;
+                            var outputPath = Path.Combine(outputFolder, $"group{job.GroupId}_order{job.Component.ComponentIndex}.tiff");
+                            dialog.UpdateStatus(orderIndex, job.GroupId, job.Component.ComponentIndex, job.Component.Points?.Length ?? 0);
+
+                            using (var res = OrderStitchRunner.TestOneComponentAndStitch(job.Component, runCfg, outputPath))
+                            {
+                                Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, out={res.OutputPath}");
+                                var bad = res.EdgeTransforms.Count(er => !er.Ok);
+                                Debug.WriteLine($"Edges total={res.EdgeTransforms.Count}, bad={bad}, fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
+                            }
+                        }
+                    });
+
+                    dialog.MarkCompleted();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(this, $"Stitching failed: {ex.Message}", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                finally
+                {
+                    dialog.Close();
+                    run_btn.Enabled = true;
+                }
             }
         }
+
     }
 }
