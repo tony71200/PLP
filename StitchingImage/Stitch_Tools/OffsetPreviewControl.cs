@@ -216,13 +216,19 @@ namespace StitchingImage.Stitch_Tools
                             SetStatus($"PairMatch failed: {pr?.Eval?.Reason ?? "unknown"}");
                             if (direction == Direction.Horizontal)
                             {
-                                fail_tx = imgA.Width;
+                                fail_tx = imgA.Width / scaleA;
+                                fail_ty = 0.0;
                             }
                             else
                             {
-                                fail_ty = imgA.Height;
+                                fail_ty = imgA.Height / scaleA;
+                                fail_tx = 0.0;
                             }
-                            rigidFull = CreateTranslationMat((double)fail_tx, (double)fail_tx, 0);
+                            rigidFull = CreateTranslationMat((double)fail_tx, (double)fail_ty, 0);
+                            tx = fail_tx;
+                            ty = fail_ty;
+                            thetaRad = 0.0;
+                            overlapPercent = 0.0;
                         }
                         else
                         {
@@ -325,6 +331,7 @@ namespace StitchingImage.Stitch_Tools
                 {
                     for (int c = 0; c < 3; c++)
                     {
+                        var t = scaled.ToMat().At<double>(r, c);
                         outMat.Set(r, c, scaled.ToMat().At<double>(r, c));
                     }
                 }
