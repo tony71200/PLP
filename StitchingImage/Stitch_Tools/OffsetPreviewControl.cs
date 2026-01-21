@@ -39,6 +39,8 @@ namespace StitchingImage.Stitch_Tools
             nudHTy.KeyDown += ManualKeyDown;
             nudVTx.KeyDown += ManualKeyDown;
             nudVTy.KeyDown += ManualKeyDown;
+            previewHorizontal.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewHorizontal, e);
+            previewVertical.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewVertical, e);
             UpdateModeUi();
         }
 
@@ -109,6 +111,8 @@ namespace StitchingImage.Stitch_Tools
             nudVTx.Enabled = isManual;
             nudVTy.Enabled = isManual;
             btnRun.Text = isManual ? "Apply" : "Run Auto";
+            previewHorizontal.ManualMode = isManual;
+            previewVertical.ManualMode = isManual;
 
             if (isManual)
             {
@@ -163,6 +167,7 @@ namespace StitchingImage.Stitch_Tools
                 return;
 
             target.SetImage(result.Image, preserveView: true);
+            target.ManualScaleToFull = result.ScaleA > 0 ? 1.0 / result.ScaleA : 1.0;
             txBox.Text = result.Tx.ToString("0.###");
             tyBox.Text = result.Ty.ToString("0.###");
             thetaBox.Text = result.ThetaDeg.ToString("0.###");
@@ -199,7 +204,7 @@ namespace StitchingImage.Stitch_Tools
 
                 if (mode == PreviewMode.Auto)
                 {
-                    using (var matcher = new PairMatcher(new StitchingConfig()))
+                    using (var matcher = new CoarseFineMatcher(new StitchingConfig()))
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
                         var dx = edge.To.XRobot - edge.From.XRobot;
@@ -258,7 +263,7 @@ namespace StitchingImage.Stitch_Tools
                     var bmp = BitmapConverter.ToBitmap(composed);
                     if (overlapPercent <= 0)
                         overlapPercent = EstimateOverlapPercent(imgA, imgB, rigidPreview);
-                    return new PreviewResult(bmp, tx, ty, thetaRad * 180.0 / Math.PI, overlapPercent, matchSeconds);
+                    return new PreviewResult(bmp, tx, ty, thetaRad * 180.0 / Math.PI, overlapPercent, matchSeconds, scaleA);
                 }
             }
         }
@@ -458,6 +463,33 @@ namespace StitchingImage.Stitch_Tools
                 lblStatus.Text = message;
         }
 
+        private void ApplyManualDelta(ImagePreviewControl source, ImagePreviewControl.ManualMeasureEventArgs args)
+        {
+            if (cmbMode.SelectedIndex != 1)
+                return;
+
+            var tx = (decimal)args.Dx;
+            var ty = (decimal)args.Dy;
+
+            if (source == previewHorizontal)
+            {
+                nudHTx.Value = ClampNudValue(nudHTx, tx);
+                nudHTy.Value = ClampNudValue(nudHTy, ty);
+            }
+            else if (source == previewVertical)
+            {
+                nudVTx.Value = ClampNudValue(nudVTx, tx);
+                nudVTy.Value = ClampNudValue(nudVTy, ty);
+            }
+        }
+
+        private static decimal ClampNudValue(NumericUpDown nud, decimal value)
+        {
+            if (value < nud.Minimum) return nud.Minimum;
+            if (value > nud.Maximum) return nud.Maximum;
+            return value;
+        }
+
         private sealed class EdgeInfo
         {
             public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistance)
@@ -504,7 +536,7 @@ namespace StitchingImage.Stitch_Tools
 
         private sealed class PreviewResult
         {
-            public PreviewResult(Bitmap image, double tx, double ty, double thetaDeg, double overlapPercent, double matchSeconds)
+            public PreviewResult(Bitmap image, double tx, double ty, double thetaDeg, double overlapPercent, double matchSeconds, double scaleA)
             {
                 Image = image;
                 Tx = tx;
@@ -512,6 +544,7 @@ namespace StitchingImage.Stitch_Tools
                 ThetaDeg = thetaDeg;
                 OverlapPercent = overlapPercent;
                 MatchSeconds = matchSeconds;
+                ScaleA = scaleA;
             }
 
             public Bitmap Image { get; }
@@ -520,6 +553,7 @@ namespace StitchingImage.Stitch_Tools
             public double ThetaDeg { get; }
             public double OverlapPercent { get; }
             public double MatchSeconds { get; }
+            public double ScaleA { get; }
         }
 
         private enum PreviewMode

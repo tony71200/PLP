@@ -244,8 +244,13 @@ namespace StitchingImage
                 MatchCfg = new StitchingConfig
                 {
                     WorkMegapix = 10,
+                    CoarseWorkMegapix = 2,
+                    FineWorkMegapix = 10,
                     RoiMatchFraction = 0.35,
-                    RansacThresh = 5
+                    RansacThresh = 5,
+                    EnforceRobotDirection = true,
+                    MaxPerpOffsetPx = 10,
+                    PreferPerpOffsetConstraint = true
                 },
                 UseRigidForGlobal = true,
                 ComposeMegapix = (double)_nudPreviewMp.Value,

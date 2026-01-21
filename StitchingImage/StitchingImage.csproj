@@ -134,7 +134,11 @@
       <DependentUpon>OffsetPreviewControl.cs</DependentUpon>
     </Compile>
     <Compile Include="Stitch_Tools\OrderStitchRunner.cs" />
-    <Compile Include="Stitch_Tools\PairMatcher.cs" />
+    <Compile Include="Stitch_Tools\PairMatching.cs" />
+    <Compile Include="Stitch_Tools\ORBMatcher.cs" />
+    <Compile Include="Stitch_Tools\CoarseFineMatcher.cs" />
+    <Compile Include="Stitch_Tools\AlignmentRefinement.cs" />
+    <Compile Include="Stitch_Tools\UiLogger.cs" />
     <Compile Include="Stitch_Tools\PathCanvasControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
