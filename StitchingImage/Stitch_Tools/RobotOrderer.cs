@@ -18,7 +18,8 @@ namespace StitchingImage.Stitch_Tools
                 return new OrderedGroupResult
                 {
                     GroupId = groupId,
-                    Components = new OrderComponent[0]
+                    Components = new OrderComponent[0],
+                    EstimateDistance = 0.0,
                 };
             }
 
@@ -53,7 +54,9 @@ namespace StitchingImage.Stitch_Tools
             return new OrderedGroupResult
             {
                 GroupId = groupId,
-                Components = components.ToArray()
+                Components = components.ToArray(),
+                EstimateDistance = d0
+                
             };
         }
 

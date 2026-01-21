@@ -374,5 +374,6 @@ namespace StitchingImage
                 }
             }
         }
+
     }
 }
