@@ -49,7 +49,7 @@ namespace StitchingImage.Stitch_Tools
             using (var a = EnsureGray32F(overlapA))
             using (var b = EnsureGray32F(overlapB))
             {
-                return new Point2d();
+                return Cv2.PhaseCorrelate(a, b);
             }
         }
 

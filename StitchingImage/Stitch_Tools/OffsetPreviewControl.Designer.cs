@@ -44,12 +44,17 @@ namespace StitchingImage.Stitch_Tools
             this.txtHTy = new System.Windows.Forms.TextBox();
             this.groupBox_Manual = new System.Windows.Forms.GroupBox();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
+            this.labelAlpha = new System.Windows.Forms.Label();
+            this.labelBeta = new System.Windows.Forms.Label();
+            this.nudAlpha = new System.Windows.Forms.NumericUpDown();
+            this.nudBeta = new System.Windows.Forms.NumericUpDown();
             this.nudHTx = new System.Windows.Forms.NumericUpDown();
             this.nudVTy = new System.Windows.Forms.NumericUpDown();
             this.nudVTx = new System.Windows.Forms.NumericUpDown();
             this.nudHTy = new System.Windows.Forms.NumericUpDown();
             this.lblStatus = new System.Windows.Forms.Label();
             this.btnRun = new System.Windows.Forms.Button();
+            this.btnDebug = new System.Windows.Forms.Button();
             this.cmbMode = new System.Windows.Forms.ComboBox();
             this.label1 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
@@ -79,6 +84,8 @@ namespace StitchingImage.Stitch_Tools
             this.tableLayoutPanel2.SuspendLayout();
             this.groupBox_Manual.SuspendLayout();
             this.tableLayoutPanel1.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBeta)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudHTx)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudVTy)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudVTx)).BeginInit();
@@ -114,6 +121,7 @@ namespace StitchingImage.Stitch_Tools
             this.panelControls.Controls.Add(this.groupBox_Manual);
             this.panelControls.Controls.Add(this.lblStatus);
             this.panelControls.Controls.Add(this.btnRun);
+            this.panelControls.Controls.Add(this.btnDebug);
             this.panelControls.Controls.Add(this.cmbMode);
             this.panelControls.Controls.Add(this.label1);
             this.panelControls.Controls.Add(this.label2);
@@ -265,7 +273,7 @@ namespace StitchingImage.Stitch_Tools
             this.groupBox_Manual.Controls.Add(this.tableLayoutPanel1);
             this.groupBox_Manual.Location = new System.Drawing.Point(214, 6);
             this.groupBox_Manual.Name = "groupBox_Manual";
-            this.groupBox_Manual.Size = new System.Drawing.Size(140, 81);
+            this.groupBox_Manual.Size = new System.Drawing.Size(140, 120);
             this.groupBox_Manual.TabIndex = 1;
             this.groupBox_Manual.TabStop = false;
             this.groupBox_Manual.Text = "Manual Tx/Ty";
@@ -275,6 +283,10 @@ namespace StitchingImage.Stitch_Tools
             this.tableLayoutPanel1.ColumnCount = 2;
             this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
             this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tableLayoutPanel1.Controls.Add(this.labelAlpha, 0, 2);
+            this.tableLayoutPanel1.Controls.Add(this.labelBeta, 0, 3);
+            this.tableLayoutPanel1.Controls.Add(this.nudAlpha, 1, 2);
+            this.tableLayoutPanel1.Controls.Add(this.nudBeta, 1, 3);
             this.tableLayoutPanel1.Controls.Add(this.nudHTx, 0, 0);
             this.tableLayoutPanel1.Controls.Add(this.nudVTy, 1, 1);
             this.tableLayoutPanel1.Controls.Add(this.nudVTx, 0, 1);
@@ -282,11 +294,78 @@ namespace StitchingImage.Stitch_Tools
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(3, 18);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
-            this.tableLayoutPanel1.RowCount = 2;
+            this.tableLayoutPanel1.RowCount = 4;
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(134, 60);
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel1.Size = new System.Drawing.Size(134, 98);
             this.tableLayoutPanel1.TabIndex = 11;
+            // 
+            // labelAlpha
+            // 
+            this.labelAlpha.AutoSize = true;
+            this.labelAlpha.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelAlpha.Location = new System.Drawing.Point(3, 56);
+            this.labelAlpha.Name = "labelAlpha";
+            this.labelAlpha.Size = new System.Drawing.Size(63, 14);
+            this.labelAlpha.TabIndex = 11;
+            this.labelAlpha.Text = "Alpha";
+            this.labelAlpha.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // labelBeta
+            // 
+            this.labelBeta.AutoSize = true;
+            this.labelBeta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.labelBeta.Location = new System.Drawing.Point(3, 70);
+            this.labelBeta.Name = "labelBeta";
+            this.labelBeta.Size = new System.Drawing.Size(63, 28);
+            this.labelBeta.TabIndex = 12;
+            this.labelBeta.Text = "Beta";
+            this.labelBeta.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // nudAlpha
+            // 
+            this.nudAlpha.DecimalPlaces = 2;
+            this.nudAlpha.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.nudAlpha.Location = new System.Drawing.Point(72, 59);
+            this.nudAlpha.Maximum = new decimal(new int[] {
+            10,
+            0,
+            0,
+            0});
+            this.nudAlpha.Minimum = new decimal(new int[] {
+            10,
+            0,
+            0,
+            -2147483648});
+            this.nudAlpha.Name = "nudAlpha";
+            this.nudAlpha.Size = new System.Drawing.Size(65, 22);
+            this.nudAlpha.TabIndex = 9;
+            this.nudAlpha.Value = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            // 
+            // nudBeta
+            // 
+            this.nudBeta.DecimalPlaces = 2;
+            this.nudBeta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.nudBeta.Location = new System.Drawing.Point(72, 73);
+            this.nudBeta.Maximum = new decimal(new int[] {
+            255,
+            0,
+            0,
+            0});
+            this.nudBeta.Minimum = new decimal(new int[] {
+            255,
+            0,
+            0,
+            -2147483648});
+            this.nudBeta.Name = "nudBeta";
+            this.nudBeta.Size = new System.Drawing.Size(65, 22);
+            this.nudBeta.TabIndex = 10;
             // 
             // nudHTx
             // 
@@ -383,6 +462,16 @@ namespace StitchingImage.Stitch_Tools
             this.btnRun.TabIndex = 21;
             this.btnRun.Text = "Run Auto";
             this.btnRun.UseVisualStyleBackColor = true;
+            // 
+            // btnDebug
+            // 
+            this.btnDebug.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnDebug.Location = new System.Drawing.Point(727, 32);
+            this.btnDebug.Name = "btnDebug";
+            this.btnDebug.Size = new System.Drawing.Size(92, 23);
+            this.btnDebug.TabIndex = 22;
+            this.btnDebug.Text = "Debug";
+            this.btnDebug.UseVisualStyleBackColor = true;
             // 
             // cmbMode
             // 
@@ -616,6 +705,8 @@ namespace StitchingImage.Stitch_Tools
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel2.PerformLayout();
             this.groupBox_Manual.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBeta)).EndInit();
             this.tableLayoutPanel1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)(this.nudHTx)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.nudVTy)).EndInit();
@@ -637,6 +728,7 @@ namespace StitchingImage.Stitch_Tools
         private System.Windows.Forms.Panel panelControls;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Button btnRun;
+        private System.Windows.Forms.Button btnDebug;
         private System.Windows.Forms.ComboBox cmbMode;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Label label2;
@@ -647,6 +739,10 @@ namespace StitchingImage.Stitch_Tools
         private System.Windows.Forms.NumericUpDown nudHTy;
         private System.Windows.Forms.NumericUpDown nudVTx;
         private System.Windows.Forms.NumericUpDown nudVTy;
+        private System.Windows.Forms.Label labelAlpha;
+        private System.Windows.Forms.Label labelBeta;
+        private System.Windows.Forms.NumericUpDown nudAlpha;
+        private System.Windows.Forms.NumericUpDown nudBeta;
         private System.Windows.Forms.Label label6;
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.TextBox txtHTx;

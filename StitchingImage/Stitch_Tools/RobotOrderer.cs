@@ -47,7 +47,8 @@ namespace StitchingImage.Stitch_Tools
                     ComponentIndex = ci,
                     Points = pts,
                     Bounds = Bounds2D.FromPoints(pts),
-                    Graph = graph
+                    Graph = graph,
+                    EstimateDistance = d0
                 });
             }
                 

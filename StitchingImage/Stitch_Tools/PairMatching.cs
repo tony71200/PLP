@@ -11,11 +11,11 @@ using OpenCvSharp.Features2D;
 namespace StitchingImage.Stitch_Tools
 {
     public enum Direction { Horizontal, Vertical }
-    public enum Method { Orb, Sift, Brisk}
+    public enum Method { Orb, Sift, Brisk, Manual, CoarseFine }
 
     public sealed class StitchingConfig
     {
-        public Method Method {  get; set; } = Method.Orb;
+        public Method Method {  get; set; } = Method.CoarseFine;
         public int OrbNFeatures { get; set; } = 500;
 
         public double RatioTest { get; set; } = 0.75;
@@ -47,6 +47,10 @@ namespace StitchingImage.Stitch_Tools
 
         public double ConvertAlpha { get; set; } = 1.0;
         public double ConvertBeta { get; set; } = -15.0;
+        public double ManualOffsetHorizontalTx { get; set; }
+        public double ManualOffsetHorizontalTy { get; set; }
+        public double ManualOffsetVerticalTx { get; set; }
+        public double ManualOffsetVerticalTy { get; set; }
 
         public StitchingConfig Clone() => (StitchingConfig)MemberwiseClone();
     }
@@ -85,9 +89,28 @@ namespace StitchingImage.Stitch_Tools
         }
 
         public abstract PairResult MatchPair(string imgAPath, string  imgBPath, 
-            double dxRobot, double dyRobot, Direction? directionHint = null);
+            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null);
 
-        public void Dispose()
+        public static PairMatching CreateMatcher(StitchingConfig cfg)
+        {
+            if (cfg == null) throw new ArgumentNullException(nameof(cfg));
+
+            switch (cfg.Method)
+            {
+                case Method.Manual:
+                    return new ManualMatcher(cfg);
+                case Method.Brisk:
+                    return new BriskMatcher(cfg);
+                case Method.CoarseFine:
+                    return new CoarseFineMatcher(cfg);
+                case Method.Sift:
+                case Method.Orb:
+                default:
+                    return new ORBMatcher(cfg);
+            }
+        }
+
+        public virtual void Dispose()
         {
             _detector?.Dispose();
             _detector = null;
@@ -107,5 +130,66 @@ namespace StitchingImage.Stitch_Tools
                 return true;
             return Math.Sign(ty) == -Math.Sign(dyRobot);
         }
+
+        protected double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistance)
+        {
+            var baseFrac = _cfg.RoiMatchFraction;
+            if (estimateDistance <= 0)
+                return baseFrac;
+
+            var actual = direction == Direction.Horizontal ? Math.Abs(dxRobot) : Math.Abs(dyRobot);
+            if (actual <= 1e-9)
+                return baseFrac;
+
+            var scale = estimateDistance / actual;
+            scale = Math.Max(0.35, Math.Min(3.0, scale));
+
+            var adjusted = baseFrac * scale;
+            return Math.Max(0.05, Math.Min(0.9, adjusted));
+        }
+
+        protected PairEval EvaluatePair(
+            Direction direction,
+            double dxRobot,
+            double dyRobot,
+            int nKpA,
+            int nKpB,
+            int nMatches,
+            int nInliers,
+            double inlierRatio,
+            double rmse,
+            double overlap,
+            double dtheta,
+            double tx,
+            double ty)
+        {
+            var ev = new PairEval
+            {
+                NKpA = nKpA,
+                NKpB = nKpB,
+                NMatches = nMatches,
+                NInliers = nInliers,
+                InlierRatio = inlierRatio,
+                Rmse = rmse,
+                OverlapRatio = overlap,
+                IsMatch = true,
+                Reason = "ok"
+            };
+
+            if (nInliers < _cfg.MinInliers) { ev.IsMatch = false; ev.Reason = "too_few_inliers"; }
+            else if (inlierRatio < _cfg.MinInlierRatio) { ev.IsMatch = false; ev.Reason = "low_inlier_ratio"; }
+            else if (rmse > _cfg.MaxRmse) { ev.IsMatch = false; ev.Reason = "high_rmse"; }
+            else if (overlap < _cfg.MinOverlapRatio) { ev.IsMatch = false; ev.Reason = "low_overlap"; }
+            else if (Math.Abs(dtheta) > DegreesToRadians(_cfg.MaxAbsRotationDeg)) { ev.IsMatch = false; ev.Reason = "rotation_too_large"; }
+            else if (_cfg.EnforceRobotDirection && !IsRobotDirectionConsistent(direction, dxRobot, dyRobot, tx, ty))
+            {
+                ev.IsMatch = false;
+                ev.Reason = "robot_direction_mismatch";
+            }
+
+            return ev;
+        }
+
+        protected static double DegreesToRadians(double deg) => deg * Math.PI / 180.0;
     }
 }

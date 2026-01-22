@@ -50,6 +50,8 @@
             this._btnOutputBrowse = new System.Windows.Forms.Button();
             this.lbl_dir = new System.Windows.Forms.TextBox();
             this.IP_panel = new System.Windows.Forms.Panel();
+            this._lblMatchMethod = new System.Windows.Forms.Label();
+            this._cmbMatchMethod = new System.Windows.Forms.ComboBox();
             this.run_btn = new System.Windows.Forms.Button();
             this.label3 = new System.Windows.Forms.Label();
             this._cmbMode = new System.Windows.Forms.ComboBox();
@@ -435,6 +437,8 @@
             // 
             this.IP_panel.AutoScroll = true;
             this.IP_panel.Controls.Add(this.run_btn);
+            this.IP_panel.Controls.Add(this._cmbMatchMethod);
+            this.IP_panel.Controls.Add(this._lblMatchMethod);
             this.IP_panel.Controls.Add(this.label3);
             this.IP_panel.Controls.Add(this._cmbMode);
             this.IP_panel.Controls.Add(this._chkStartRTL);
@@ -447,9 +451,27 @@
             this.IP_panel.Size = new System.Drawing.Size(276, 145);
             this.IP_panel.TabIndex = 1;
             // 
+            // _lblMatchMethod
+            // 
+            this._lblMatchMethod.AutoSize = true;
+            this._lblMatchMethod.Location = new System.Drawing.Point(4, 70);
+            this._lblMatchMethod.Name = "_lblMatchMethod";
+            this._lblMatchMethod.Size = new System.Drawing.Size(36, 12);
+            this._lblMatchMethod.TabIndex = 9;
+            this._lblMatchMethod.Text = "Match";
+            // 
+            // _cmbMatchMethod
+            // 
+            this._cmbMatchMethod.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._cmbMatchMethod.FormattingEnabled = true;
+            this._cmbMatchMethod.Location = new System.Drawing.Point(42, 70);
+            this._cmbMatchMethod.Name = "_cmbMatchMethod";
+            this._cmbMatchMethod.Size = new System.Drawing.Size(120, 20);
+            this._cmbMatchMethod.TabIndex = 10;
+            // 
             // run_btn
             // 
-            this.run_btn.Location = new System.Drawing.Point(5, 74);
+            this.run_btn.Location = new System.Drawing.Point(5, 96);
             this.run_btn.Name = "run_btn";
             this.run_btn.Size = new System.Drawing.Size(75, 23);
             this.run_btn.TabIndex = 8;
@@ -712,6 +734,8 @@
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button run_btn;
+        private System.Windows.Forms.Label _lblMatchMethod;
+        private System.Windows.Forms.ComboBox _cmbMatchMethod;
         private Stitch_Tools.OffsetPreviewControl _offsetPreview;
         private System.Windows.Forms.Label _lblPreviewMp;
         private System.Windows.Forms.NumericUpDown _nudPreviewMp;

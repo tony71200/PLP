@@ -1,4 +1,5 @@
 using OpenCvSharp;
+using OpenCvSharp.Features2D;
 using OpenCvSharp.Extensions;
 using System;
 using System.Collections.Generic;
@@ -18,6 +19,7 @@ namespace StitchingImage.Stitch_Tools
         private EdgeInfo _selectedHorizontal;
         private EdgeInfo _selectedVertical;
         private bool _isBusy;
+        private StitchingConfig _matchConfig = new StitchingConfig();
 
         public OffsetPreviewControl()
         {
@@ -35,10 +37,13 @@ namespace StitchingImage.Stitch_Tools
             };
             cmbMode.SelectedIndexChanged += (s, e) => UpdateModeUi();
             btnRun.Click += async (s, e) => await RunPreviewAsync();
+            btnDebug.Click += async (s, e) => await RunDebugAsync();
             nudHTx.KeyDown += ManualKeyDown;
             nudHTy.KeyDown += ManualKeyDown;
             nudVTx.KeyDown += ManualKeyDown;
             nudVTy.KeyDown += ManualKeyDown;
+            nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
+            nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
             previewHorizontal.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewHorizontal, e);
             previewVertical.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewVertical, e);
             UpdateModeUi();
@@ -50,6 +55,45 @@ namespace StitchingImage.Stitch_Tools
             BuildEdgeLists();
             BindEdgeCombos();
             UpdateModeUi();
+        }
+
+        public void SetMatchConfig(StitchingConfig cfg)
+        {
+            _matchConfig = cfg ?? new StitchingConfig();
+            LoadConfigToUi();
+        }
+
+        private void LoadConfigToUi()
+        {
+            if (_matchConfig == null)
+                return;
+
+            nudAlpha.Value = ClampNudValue(nudAlpha, (decimal)_matchConfig.ConvertAlpha);
+            nudBeta.Value = ClampNudValue(nudBeta, (decimal)_matchConfig.ConvertBeta);
+            nudHTx.Value = ClampNudValue(nudHTx, (decimal)_matchConfig.ManualOffsetHorizontalTx);
+            nudHTy.Value = ClampNudValue(nudHTy, (decimal)_matchConfig.ManualOffsetHorizontalTy);
+            nudVTx.Value = ClampNudValue(nudVTx, (decimal)_matchConfig.ManualOffsetVerticalTx);
+            nudVTy.Value = ClampNudValue(nudVTy, (decimal)_matchConfig.ManualOffsetVerticalTy);
+        }
+
+        private void ApplyConfigChanges()
+        {
+            if (_matchConfig == null)
+                return;
+
+            _matchConfig.ConvertAlpha = (double)nudAlpha.Value;
+            _matchConfig.ConvertBeta = (double)nudBeta.Value;
+        }
+
+        private void SyncManualOffsetsToConfig()
+        {
+            if (_matchConfig == null)
+                return;
+
+            _matchConfig.ManualOffsetHorizontalTx = (double)nudHTx.Value;
+            _matchConfig.ManualOffsetHorizontalTy = (double)nudHTy.Value;
+            _matchConfig.ManualOffsetVerticalTx = (double)nudVTx.Value;
+            _matchConfig.ManualOffsetVerticalTy = (double)nudVTy.Value;
         }
 
         private void BuildEdgeLists()
@@ -123,10 +167,20 @@ namespace StitchingImage.Stitch_Tools
 
             if (isManual)
             {
-                nudHTx.Value = getNumber(txtHTx);
-                nudHTy.Value = getNumber(txtHTy);
-                nudVTx.Value = getNumber(txtVTx);
-                nudVTy.Value = getNumber(txtVTy);
+                if (_matchConfig != null)
+                {
+                    nudHTx.Value = ClampNudValue(nudHTx, (decimal)_matchConfig.ManualOffsetHorizontalTx);
+                    nudHTy.Value = ClampNudValue(nudHTy, (decimal)_matchConfig.ManualOffsetHorizontalTy);
+                    nudVTx.Value = ClampNudValue(nudVTx, (decimal)_matchConfig.ManualOffsetVerticalTx);
+                    nudVTy.Value = ClampNudValue(nudVTy, (decimal)_matchConfig.ManualOffsetVerticalTy);
+                }
+                else
+                {
+                    nudHTx.Value = getNumber(txtHTx);
+                    nudHTy.Value = getNumber(txtHTy);
+                    nudVTx.Value = getNumber(txtVTx);
+                    nudVTy.Value = getNumber(txtVTy);
+                }
                 txtHTheta.Text = "0";
                 txtVTheta.Text = "0";
                 txtHMatchTime.Text = "";
@@ -152,6 +206,9 @@ namespace StitchingImage.Stitch_Tools
             var manualV = (double)nudVTx.Value;
             var manualVy = (double)nudVTy.Value;
 
+            if (mode == PreviewMode.Manual)
+                SyncManualOffsetsToConfig();
+
             var horizontalEdge = _selectedHorizontal;
             var verticalEdge = _selectedVertical;
 
@@ -169,6 +226,39 @@ namespace StitchingImage.Stitch_Tools
 
             SetStatus("Ready");
             btnRun.Enabled = true;
+            _isBusy = false;
+        }
+
+        private async Task RunDebugAsync()
+        {
+            if (_isBusy)
+                return;
+
+            if (_selectedHorizontal == null && _selectedVertical == null)
+                return;
+
+            _isBusy = true;
+            btnDebug.Enabled = false;
+            SetStatus("Debug matching...");
+
+            var horizontalEdge = _selectedHorizontal;
+            var verticalEdge = _selectedVertical;
+            var cfg = _matchConfig?.Clone() ?? new StitchingConfig();
+
+            var result = await Task.Run(() =>
+            {
+                var horizontal = BuildDebugPreview(horizontalEdge, cfg);
+                var vertical = BuildDebugPreview(verticalEdge, cfg);
+                return (horizontal, vertical);
+            });
+
+            if (horizontalEdge != null && result.horizontal != null)
+                previewHorizontal.SetImage(result.horizontal, preserveView: true);
+            if (verticalEdge != null && result.vertical != null)
+                previewVertical.SetImage(result.vertical, preserveView: true);
+
+            SetStatus("Ready");
+            btnDebug.Enabled = true;
             _isBusy = false;
         }
 
@@ -215,15 +305,14 @@ namespace StitchingImage.Stitch_Tools
 
                 if (mode == PreviewMode.Auto)
                 {
-                    //using (var matcher = new ORBMatcher(new StitchingConfig()))
-                    using (var matcher = new CoarseFineMatcher(new StitchingConfig()))
+                    using (var matcher = PairMatching.CreateMatcher(_matchConfig?.Clone() ?? new StitchingConfig()))
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
                         var dx = edge.To.XRobot - edge.From.XRobot;
                         var dy = edge.To.YRobot - edge.From.YRobot;
                         var direction = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
 
-                        var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, direction);
+                        var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, edge.EstimateDistance, direction);
                         sw.Stop();
                         matchSeconds = sw.Elapsed.TotalSeconds;
                         if (pr?.Eval == null || !pr.Eval.IsMatch || pr.MRigidBToA == null)
@@ -277,6 +366,118 @@ namespace StitchingImage.Stitch_Tools
                         overlapPercent = EstimateOverlapPercent(imgA, imgB, rigidPreview);
                     return new PreviewResult(bmp, tx, ty, thetaRad * 180.0 / Math.PI, overlapPercent, matchSeconds, scaleA);
                 }
+            }
+        }
+
+        private Bitmap BuildDebugPreview(EdgeInfo edge, StitchingConfig cfg)
+        {
+            if (edge == null || cfg == null)
+                return null;
+
+            using (var imgA = LoadPreviewMat(edge.From.FilePath, PreviewMegapix, out var scaleA))
+            using (var imgB = LoadPreviewMat(edge.To.FilePath, PreviewMegapix, out var scaleB))
+            {
+                if (imgA.Empty() || imgB.Empty())
+                    return null;
+
+                if (cfg.Method == Method.Manual)
+                {
+                    var (tx, ty) = edge.Direction == EdgeDir.Horizontal
+                        ? (cfg.ManualOffsetHorizontalTx, cfg.ManualOffsetHorizontalTy)
+                        : (cfg.ManualOffsetVerticalTx, cfg.ManualOffsetVerticalTy);
+                    using (var rigidFull = CreateTranslationMat(tx, ty, 0))
+                    using (var rigidPreview = ScaleRigidTransform(rigidFull, scaleA, scaleB))
+                    using (var composed = ComposePreview(imgA, imgB, rigidPreview))
+                    {
+                        return BitmapConverter.ToBitmap(composed);
+                    }
+                }
+
+                using (var detector = CreateDebugDetector(cfg))
+                using (var desA = new Mat())
+                using (var desB = new Mat())
+                {
+                    DetectAndCompute(detector, imgA, out var kpA, desA);
+                    DetectAndCompute(detector, imgB, out var kpB, desB);
+
+                    var matches = MatchKnn2(desA, desB, cfg.Method == Method.Sift ? "sift" : "bin", cfg.RatioTest, cfg.AllowCloseSecondBest, cfg.CloseDiff);
+                    if (matches.Count == 0)
+                    {
+                        using (var identity = CreateTranslationMat(0, 0, 0))
+                        using (var composed = ComposePreview(imgA, imgB, identity))
+                        {
+                            return BitmapConverter.ToBitmap(composed);
+                        }
+                    }
+
+                    var limited = matches.Take(Math.Max(4, Math.Min(cfg.MaxHomoMatches, 80))).ToArray();
+                    using (var output = new Mat())
+                    {
+                        Cv2.DrawMatches(imgA, kpA, imgB, kpB, limited, output);
+                        return BitmapConverter.ToBitmap(output);
+                    }
+                }
+            }
+        }
+
+        private static Feature2D CreateDebugDetector(StitchingConfig cfg)
+        {
+            if (cfg.Method == Method.Sift)
+            {
+                try
+                {
+                    return SIFT.Create();
+                }
+                catch
+                {
+                    return ORB.Create(cfg.OrbNFeatures);
+                }
+            }
+            if (cfg.Method == Method.Brisk)
+                return BRISK.Create();
+            return ORB.Create(cfg.OrbNFeatures);
+        }
+
+        private static void DetectAndCompute(Feature2D detector, Mat bgr, out KeyPoint[] kps, Mat des)
+        {
+            using (var gray = new Mat())
+            {
+                Cv2.CvtColor(bgr, gray, ColorConversionCodes.BGR2GRAY);
+                detector.DetectAndCompute(gray, null, out kps, des);
+            }
+        }
+
+        private static List<DMatch> MatchKnn2(
+            Mat desA,
+            Mat desB,
+            string methodUsed,
+            double ratio,
+            bool allowCloseSecondBest,
+            double closeDiff)
+        {
+            if (desA.Empty() || desB.Empty())
+                return new List<DMatch>();
+
+            var norm = (methodUsed == "sift") ? NormTypes.L2 : NormTypes.Hamming;
+            using (var matcher = new BFMatcher(norm, crossCheck: false))
+            {
+                var knn = matcher.KnnMatch(desA, desB, k: 2);
+                var good = new List<DMatch>(knn.Length);
+
+                foreach (var pair in knn)
+                {
+                    if (pair == null || pair.Length < 2) continue;
+                    var m1 = pair[0];
+                    var m2 = pair[1];
+
+                    var okRatio = m1.Distance <= ratio * m2.Distance;
+                    var okClose = allowCloseSecondBest && (Math.Abs(m1.Distance - m2.Distance) <= closeDiff);
+
+                    if (okRatio || okClose) good.Add(m1);
+                }
+
+                good.Sort((x, y) => x.Distance.CompareTo(y.Distance));
+                return good;
             }
         }
 

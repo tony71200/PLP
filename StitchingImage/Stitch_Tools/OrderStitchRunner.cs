@@ -93,8 +93,7 @@ namespace StitchingImage.Stitch_Tools
             var edgeResults = new List<EdgeTransform>(edges.Count);
 
             var swMatchTotal = Stopwatch.StartNew();
-            //using (var matcher = new ORBMatcher(cfg.MatchCfg))
-            using (var matcher = new CoarseFineMatcher(cfg.MatchCfg))
+            using (var matcher = PairMatching.CreateMatcher(cfg.MatchCfg))
             {
                 foreach (var e in edges)
                 {
@@ -113,6 +112,7 @@ namespace StitchingImage.Stitch_Tools
                             b.FilePath,
                             dxRobot: dx,
                             dyRobot: dy,
+                            estimateDistance: comp.EstimateDistance,
                             directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical));
 
                         swEdge.Stop();

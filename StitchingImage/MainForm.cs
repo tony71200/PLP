@@ -22,21 +22,35 @@ namespace StitchingImage
         private int? _currentGroupId;
         private string _lastFolder;
         private string _outputFolder;
+        private readonly StitchingConfig _matchConfig;
         
         
         public MainForm(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
+            _matchConfig = new StitchingConfig();
             InitializeComponent();
+            _cmbMatchMethod.Items.AddRange(new object[]
+            {
+                "Coarse+Fine",
+                "ORB",
+                "SIFT",
+                "BRISK",
+                "Manual"
+            });
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
             _cmbSaveMode.SelectedIndex = 0;
+            _cmbMatchMethod.SelectedIndex = 0;
             _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbCorner.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
+            _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
             SaveModeChanged(this, EventArgs.Empty);
             UiLogger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
+            _offsetPreview.SetMatchConfig(_matchConfig);
+            UpdateMatchMethod();
 
         }
 
@@ -68,6 +82,31 @@ namespace StitchingImage
                     case 3: return RobotDirection.Down;
                     default: return RobotDirection.Right;
                 }
+            }
+        }
+
+        private void UpdateMatchMethod()
+        {
+            switch (_cmbMatchMethod.SelectedIndex)
+            {
+                case 0:
+                    _matchConfig.Method = Method.CoarseFine;
+                    break;
+                case 1:
+                    _matchConfig.Method = Method.Orb;
+                    break;
+                case 2:
+                    _matchConfig.Method = Method.Sift;
+                    break;
+                case 3:
+                    _matchConfig.Method = Method.Brisk;
+                    break;
+                case 4:
+                    _matchConfig.Method = Method.Manual;
+                    break;
+                default:
+                    _matchConfig.Method = Method.CoarseFine;
+                    break;
             }
         }
         private void ReloadCurrentFolderIfAny()
@@ -243,19 +282,19 @@ namespace StitchingImage
 
         private StitchRunConfig BuildRunConfig()
         {
+            var matchCfg = _matchConfig.Clone();
+            matchCfg.WorkMegapix = 10;
+            matchCfg.CoarseWorkMegapix = 2;
+            matchCfg.FineWorkMegapix = 10;
+            matchCfg.RoiMatchFraction = 0.35;
+            matchCfg.RansacThresh = 5;
+            matchCfg.EnforceRobotDirection = true;
+            matchCfg.MaxPerpOffsetPx = 10;
+            matchCfg.PreferPerpOffsetConstraint = true;
+
             var cfg = new StitchRunConfig
             {
-                MatchCfg = new StitchingConfig
-                {
-                    WorkMegapix = 10,
-                    CoarseWorkMegapix = 2,
-                    FineWorkMegapix = 10,
-                    RoiMatchFraction = 0.35,
-                    RansacThresh = 5,
-                    EnforceRobotDirection = true,
-                    MaxPerpOffsetPx = 10,
-                    PreferPerpOffsetConstraint = true
-                },
+                MatchCfg = matchCfg,
                 UseRigidForGlobal = true,
                 ComposeMegapix = (double)_nudPreviewMp.Value,
                 MaxCanvasMegapix = 250,
