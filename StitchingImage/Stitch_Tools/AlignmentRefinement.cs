@@ -18,19 +18,34 @@ namespace StitchingImage.Stitch_Tools
         {
             if ( imageA == null ) throw new ArgumentNullException(nameof(imageA));
             if ( imageB == null ) throw new ArgumentNullException(nameof(imageB));
+            if (imageA.Empty() || imageB.Empty())
+                return EnsureWarp(initialWarp, motionType);
 
             var crit = criteria;
             if (crit.MaxCount <= 0 && crit.Epsilon <= 0)
                 crit = new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 50, 1e-6);
 
-            //using (var grayA = EnsureGray32F(imageA))
-            //using (var grayB = EnsureGray32F(imageB))
-            using (var grayA = new Mat())
+            using (var grayA = EnsureGray32F(imageA))
+            using (var grayBBase = EnsureGray32F(imageB))
             using (var grayB = new Mat())
             {
-                Cv2.CvtColor(imageA, grayA, ColorConversionCodes.BGR2GRAY);
-                Cv2.CvtColor(imageB, grayB, ColorConversionCodes.BGR2GRAY);
+                if (grayA.Empty() || grayBBase.Empty())
+                    return EnsureWarp(initialWarp, motionType);
+
+                if (grayA.Size() != grayBBase.Size())
+                    Cv2.Resize(grayBBase, grayB, grayA.Size(), 0, 0, InterpolationFlags.Linear);
+                else
+                    grayBBase.CopyTo(grayB);
+
                 var warp = EnsureWarp(initialWarp, motionType);
+                if (warp.Type() != MatType.CV_32F)
+                {
+                    var tmp = new Mat();
+                    warp.ConvertTo(tmp, MatType.CV_32F);
+                    warp.Dispose();
+                    warp = tmp;
+                }
+
                 Cv2.FindTransformECC(grayA, grayB, warp, motionType, crit);
                 return warp;
             }
@@ -51,12 +66,18 @@ namespace StitchingImage.Stitch_Tools
             if ( overlapB == null ) throw new ArgumentNullException(nameof(overlapB));
 
             using (var a = EnsureGray32F(overlapA))
-            using (var b = EnsureGray32F(overlapB))
+            using (var bBase = EnsureGray32F(overlapB))
+            using (var b = new Mat())
             {
-                //Mat hann = new Mat(a.Size(), MatType.CV_32F);
-                //Cv2.CreateHanningWindow(hann, a.Size(), MatType.CV_32F);
-                //return Cv2.PhaseCorrelate(a, b, hann);
-                return new Point2d(0, 0);
+                if (a.Empty() || bBase.Empty())
+                    return new Point2d(0, 0);
+
+                if (a.Size() != bBase.Size())
+                    Cv2.Resize(bBase, b, a.Size(), 0, 0, InterpolationFlags.Linear);
+                else
+                    bBase.CopyTo(b);
+
+                return Cv2.PhaseCorrelate(a, b);
             }
         }
 
@@ -77,6 +98,12 @@ namespace StitchingImage.Stitch_Tools
             using (var templ = EnsureGray32F(templateImage))
             using (var result = new Mat())
             {
+                if (search.Empty() || templ.Empty())
+                    return new Point2d(0, 0);
+
+                if (search.Width < templ.Width || search.Height < templ.Height)
+                    return new Point2d(0, 0);
+
                 Cv2.MatchTemplate(search, templ, result, TemplateMatchModes.CCoeffNormed);
                 Cv2.MinMaxLoc(result, out _, out _, out _, out var maxLoc);
                 return new Point2d(maxLoc.X, maxLoc.Y);
@@ -93,9 +120,12 @@ namespace StitchingImage.Stitch_Tools
         {
             if (warpedA == null) throw new ArgumentNullException(nameof(warpedA));
             if (warpedB == null) throw new ArgumentNullException(nameof(warpedB));
+            if (warpedA.Empty() || warpedB.Empty())
+                return new Mat();
 
             using (var grayA = EnsureGray32F(warpedA))
-            using (var grayB = EnsureGray32F(warpedB))
+            using (var grayBBase = EnsureGray32F(warpedB))
+            using (var grayB = new Mat())
             using (var gradAx = new Mat())
             using (var gradAy = new Mat())
             using (var gradBx = new Mat())
@@ -103,6 +133,11 @@ namespace StitchingImage.Stitch_Tools
             using (var magA = new Mat())
             using (var magB = new Mat())
             {
+                if (grayA.Size() != grayBBase.Size())
+                    Cv2.Resize(grayBBase, grayB, grayA.Size(), 0, 0, InterpolationFlags.Linear);
+                else
+                    grayBBase.CopyTo(grayB);
+
                 Cv2.Sobel(grayA, gradAx, MatType.CV_32F, 1, 0, 3);
                 Cv2.Sobel(grayA, gradAy, MatType.CV_32F, 0, 1, 3);
                 Cv2.Sobel(grayB, gradBx, MatType.CV_32F, 1, 0, 3);
@@ -140,7 +175,15 @@ namespace StitchingImage.Stitch_Tools
         {
             if (initialWarp != null && !initialWarp.Empty())
             {
-                return initialWarp.Clone();
+                if (motionType == MotionTypes.Homography)
+                {
+                    if (initialWarp.Rows == 3 && initialWarp.Cols == 3)
+                        return initialWarp.Clone();
+                }
+                else if (initialWarp.Rows == 2 && initialWarp.Cols == 3)
+                {
+                    return initialWarp.Clone();
+                }
             }
 
             if (motionType == MotionTypes.Homography)

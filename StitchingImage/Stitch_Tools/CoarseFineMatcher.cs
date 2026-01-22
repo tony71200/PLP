@@ -45,11 +45,58 @@ namespace StitchingImage.Stitch_Tools
             return coarseRst;
         }
 
+        public override MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+        {
+            var coarsecfg = _cfg.Clone();
+            coarsecfg.Method = Method.Orb;
+            coarsecfg.WorkMegapix = _cfg.CoarseWorkMegapix > 0 ? _cfg.CoarseWorkMegapix : _cfg.WorkMegapix;
+            coarsecfg.EnforceRobotDirection = false;
+            coarsecfg.PreferPerpOffsetConstraint = false;
+
+            var finecfg = _cfg.Clone();
+            finecfg.Method = Method.Orb;
+            finecfg.WorkMegapix = _cfg.FineWorkMegapix > 0 ? _cfg.FineWorkMegapix : _cfg.WorkMegapix;
+            finecfg.EnforceRobotDirection = true;
+            finecfg.PreferPerpOffsetConstraint = true;
+
+            MatchPairDebugResult coarseRst;
+            using (var coarse = new ORBMatcher(coarsecfg))
+            {
+                coarseRst = coarse.MatchPairWithDebug(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+                if (coarseRst?.DebugInfo != null)
+                    coarseRst.DebugInfo.Stage = "coarse";
+            }
+            if (coarseRst?.Result?.Eval == null || coarseRst.Result.Eval.IsMatch) return coarseRst;
+
+            MatchPairDebugResult fineRst;
+            using (var fine = new ORBMatcher(finecfg))
+            {
+                fineRst = fine.MatchPairWithDebug(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+                if (fineRst?.DebugInfo != null)
+                    fineRst.DebugInfo.Stage = "fine";
+            }
+            if (fineRst?.Result?.Eval == null || !fineRst.Result.Eval.IsMatch)
+            {
+                DisposeMatchDebug(coarseRst);
+                return fineRst;
+            }
+
+            DisposeMatchDebug(fineRst);
+            return coarseRst;
+        }
+
         private static void DisposePairResult(PairResult result)
         {
             if (result == null) return;
             result.HFullBToA?.Dispose();
             result.MRigidBToA?.Dispose();
+        }
+
+        private static void DisposeMatchDebug(MatchPairDebugResult result)
+        {
+            if (result == null) return;
+            DisposePairResult(result.Result);
+            result.DebugInfo?.Dispose();
         }
     }
 }
