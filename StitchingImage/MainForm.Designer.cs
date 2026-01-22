@@ -47,12 +47,12 @@
             this.label1 = new System.Windows.Forms.Label();
             this._lblOutput = new System.Windows.Forms.Label();
             this._txtOutput = new System.Windows.Forms.TextBox();
-            this._btnOutputBrowse = new System.Windows.Forms.Button();
             this.lbl_dir = new System.Windows.Forms.TextBox();
+            this._btnOutputBrowse = new System.Windows.Forms.Button();
             this.IP_panel = new System.Windows.Forms.Panel();
-            this._lblMatchMethod = new System.Windows.Forms.Label();
-            this._cmbMatchMethod = new System.Windows.Forms.ComboBox();
             this.run_btn = new System.Windows.Forms.Button();
+            this._cmbMatchMethod = new System.Windows.Forms.ComboBox();
+            this._lblMatchMethod = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
             this._cmbMode = new System.Windows.Forms.ComboBox();
             this._chkStartRTL = new System.Windows.Forms.CheckBox();
@@ -63,12 +63,16 @@
             this.tabPage1 = new System.Windows.Forms.TabPage();
             this._lblStatus = new System.Windows.Forms.Label();
             this.splitOrderPrev = new System.Windows.Forms.SplitContainer();
+            this._canvas = new StitchingImage.Stitch_Tools.PathCanvasControl();
             this._lstGroups = new System.Windows.Forms.ListBox();
             this.tabPage2 = new System.Windows.Forms.TabPage();
+            this._offsetPreview = new StitchingImage.Stitch_Tools.OffsetPreviewControl();
             this.LogtabPage = new System.Windows.Forms.TabPage();
             this.Log_ListBox = new System.Windows.Forms.ListBox();
-            this._canvas = new StitchingImage.Stitch_Tools.PathCanvasControl();
-            this._offsetPreview = new StitchingImage.Stitch_Tools.OffsetPreviewControl();
+            this.label6 = new System.Windows.Forms.Label();
+            this.label7 = new System.Windows.Forms.Label();
+            this.nudAlpha = new System.Windows.Forms.NumericUpDown();
+            this.nudBeta = new System.Windows.Forms.NumericUpDown();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -88,6 +92,8 @@
             this.splitOrderPrev.SuspendLayout();
             this.tabPage2.SuspendLayout();
             this.LogtabPage.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBeta)).BeginInit();
             this.SuspendLayout();
             // 
             // splitMain
@@ -276,6 +282,8 @@
             this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 80F));
             this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 40F));
             this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tableLayoutPanel1.Controls.Add(this.nudBeta, 3, 3);
+            this.tableLayoutPanel1.Controls.Add(this.nudAlpha, 1, 3);
             this.tableLayoutPanel1.Controls.Add(this._btnSelectFolder, 0, 0);
             this.tableLayoutPanel1.Controls.Add(this._nudRow, 3, 2);
             this.tableLayoutPanel1.Controls.Add(this.label2, 2, 2);
@@ -285,6 +293,8 @@
             this.tableLayoutPanel1.Controls.Add(this._txtOutput, 1, 1);
             this.tableLayoutPanel1.Controls.Add(this.lbl_dir, 1, 0);
             this.tableLayoutPanel1.Controls.Add(this._btnOutputBrowse, 3, 1);
+            this.tableLayoutPanel1.Controls.Add(this.label6, 0, 3);
+            this.tableLayoutPanel1.Controls.Add(this.label7, 2, 3);
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(285, 3);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
@@ -342,12 +352,14 @@
             // label2
             // 
             this.label2.AutoSize = true;
+            this.label2.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label2.Location = new System.Drawing.Point(162, 60);
             this.label2.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(33, 24);
+            this.label2.Size = new System.Drawing.Size(36, 30);
             this.label2.TabIndex = 3;
             this.label2.Text = "row_factor";
+            this.label2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // _nudGap
             // 
@@ -383,33 +395,46 @@
             // label1
             // 
             this.label1.AutoSize = true;
+            this.label1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label1.Location = new System.Drawing.Point(2, 60);
             this.label1.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(55, 12);
+            this.label1.Size = new System.Drawing.Size(76, 30);
             this.label1.TabIndex = 1;
             this.label1.Text = "gap_factor";
+            this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // _lblOutput
             // 
             this._lblOutput.AutoSize = true;
+            this._lblOutput.Dock = System.Windows.Forms.DockStyle.Fill;
             this._lblOutput.Location = new System.Drawing.Point(2, 30);
             this._lblOutput.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this._lblOutput.Name = "_lblOutput";
-            this._lblOutput.Size = new System.Drawing.Size(37, 12);
+            this._lblOutput.Size = new System.Drawing.Size(76, 30);
             this._lblOutput.TabIndex = 10;
             this._lblOutput.Text = "Output";
+            this._lblOutput.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // _txtOutput
             // 
-            this._txtOutput.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
             this.tableLayoutPanel1.SetColumnSpan(this._txtOutput, 2);
+            this._txtOutput.Dock = System.Windows.Forms.DockStyle.Fill;
             this._txtOutput.Location = new System.Drawing.Point(82, 31);
             this._txtOutput.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._txtOutput.Name = "_txtOutput";
             this._txtOutput.Size = new System.Drawing.Size(116, 22);
             this._txtOutput.TabIndex = 11;
+            // 
+            // lbl_dir
+            // 
+            this.tableLayoutPanel1.SetColumnSpan(this.lbl_dir, 3);
+            this.lbl_dir.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lbl_dir.Location = new System.Drawing.Point(83, 3);
+            this.lbl_dir.Name = "lbl_dir";
+            this.lbl_dir.ReadOnly = true;
+            this.lbl_dir.Size = new System.Drawing.Size(190, 22);
+            this.lbl_dir.TabIndex = 13;
             // 
             // _btnOutputBrowse
             // 
@@ -422,16 +447,6 @@
             this._btnOutputBrowse.Text = "Browse";
             this._btnOutputBrowse.UseVisualStyleBackColor = true;
             this._btnOutputBrowse.Click += new System.EventHandler(this.SelectOutputFolder);
-            // 
-            // lbl_dir
-            // 
-            this.tableLayoutPanel1.SetColumnSpan(this.lbl_dir, 3);
-            this.lbl_dir.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lbl_dir.Location = new System.Drawing.Point(83, 3);
-            this.lbl_dir.Name = "lbl_dir";
-            this.lbl_dir.ReadOnly = true;
-            this.lbl_dir.Size = new System.Drawing.Size(190, 22);
-            this.lbl_dir.TabIndex = 13;
             // 
             // IP_panel
             // 
@@ -451,14 +466,15 @@
             this.IP_panel.Size = new System.Drawing.Size(276, 145);
             this.IP_panel.TabIndex = 1;
             // 
-            // _lblMatchMethod
+            // run_btn
             // 
-            this._lblMatchMethod.AutoSize = true;
-            this._lblMatchMethod.Location = new System.Drawing.Point(4, 70);
-            this._lblMatchMethod.Name = "_lblMatchMethod";
-            this._lblMatchMethod.Size = new System.Drawing.Size(36, 12);
-            this._lblMatchMethod.TabIndex = 9;
-            this._lblMatchMethod.Text = "Match";
+            this.run_btn.Location = new System.Drawing.Point(5, 96);
+            this.run_btn.Name = "run_btn";
+            this.run_btn.Size = new System.Drawing.Size(75, 23);
+            this.run_btn.TabIndex = 8;
+            this.run_btn.Text = "Run";
+            this.run_btn.UseVisualStyleBackColor = true;
+            this.run_btn.Click += new System.EventHandler(this.run_btn_Click);
             // 
             // _cmbMatchMethod
             // 
@@ -469,15 +485,14 @@
             this._cmbMatchMethod.Size = new System.Drawing.Size(120, 20);
             this._cmbMatchMethod.TabIndex = 10;
             // 
-            // run_btn
+            // _lblMatchMethod
             // 
-            this.run_btn.Location = new System.Drawing.Point(5, 96);
-            this.run_btn.Name = "run_btn";
-            this.run_btn.Size = new System.Drawing.Size(75, 23);
-            this.run_btn.TabIndex = 8;
-            this.run_btn.Text = "Run";
-            this.run_btn.UseVisualStyleBackColor = true;
-            this.run_btn.Click += new System.EventHandler(this.run_btn_Click);
+            this._lblMatchMethod.AutoSize = true;
+            this._lblMatchMethod.Location = new System.Drawing.Point(4, 70);
+            this._lblMatchMethod.Name = "_lblMatchMethod";
+            this._lblMatchMethod.Size = new System.Drawing.Size(34, 12);
+            this._lblMatchMethod.TabIndex = 9;
+            this._lblMatchMethod.Text = "Match";
             // 
             // label3
             // 
@@ -544,7 +559,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(420, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(423, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain
@@ -606,6 +621,16 @@
             this.splitOrderPrev.SplitterWidth = 2;
             this.splitOrderPrev.TabIndex = 0;
             // 
+            // _canvas
+            // 
+            this._canvas.BackColor = System.Drawing.SystemColors.ControlLightLight;
+            this._canvas.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._canvas.Location = new System.Drawing.Point(0, 0);
+            this._canvas.Margin = new System.Windows.Forms.Padding(1, 0, 1, 0);
+            this._canvas.Name = "_canvas";
+            this._canvas.Size = new System.Drawing.Size(603, 276);
+            this._canvas.TabIndex = 0;
+            // 
             // _lstGroups
             // 
             this._lstGroups.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -630,6 +655,15 @@
             this.tabPage2.Text = "Settup offset";
             this.tabPage2.UseVisualStyleBackColor = true;
             // 
+            // _offsetPreview
+            // 
+            this._offsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._offsetPreview.Location = new System.Drawing.Point(2, 1);
+            this._offsetPreview.Margin = new System.Windows.Forms.Padding(6);
+            this._offsetPreview.Name = "_offsetPreview";
+            this._offsetPreview.Size = new System.Drawing.Size(836, 276);
+            this._offsetPreview.TabIndex = 0;
+            // 
             // LogtabPage
             // 
             this.LogtabPage.Controls.Add(this.Log_ListBox);
@@ -649,24 +683,74 @@
             this.Log_ListBox.Size = new System.Drawing.Size(465, 268);
             this.Log_ListBox.TabIndex = 0;
             // 
-            // _canvas
+            // label6
             // 
-            this._canvas.BackColor = System.Drawing.SystemColors.ControlLightLight;
-            this._canvas.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._canvas.Location = new System.Drawing.Point(0, 0);
-            this._canvas.Margin = new System.Windows.Forms.Padding(1, 0, 1, 0);
-            this._canvas.Name = "_canvas";
-            this._canvas.Size = new System.Drawing.Size(603, 276);
-            this._canvas.TabIndex = 0;
+            this.label6.AutoSize = true;
+            this.label6.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label6.Location = new System.Drawing.Point(3, 90);
+            this.label6.Name = "label6";
+            this.label6.Size = new System.Drawing.Size(74, 55);
+            this.label6.TabIndex = 14;
+            this.label6.Text = "Alpha";
             // 
-            // _offsetPreview
+            // label7
             // 
-            this._offsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._offsetPreview.Location = new System.Drawing.Point(2, 1);
-            this._offsetPreview.Margin = new System.Windows.Forms.Padding(6);
-            this._offsetPreview.Name = "_offsetPreview";
-            this._offsetPreview.Size = new System.Drawing.Size(836, 276);
-            this._offsetPreview.TabIndex = 0;
+            this.label7.AutoSize = true;
+            this.label7.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label7.Location = new System.Drawing.Point(163, 90);
+            this.label7.Name = "label7";
+            this.label7.Size = new System.Drawing.Size(34, 55);
+            this.label7.TabIndex = 15;
+            this.label7.Text = "Beta";
+            // 
+            // nudAlpha
+            // 
+            this.nudAlpha.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.nudAlpha.Location = new System.Drawing.Point(82, 91);
+            this.nudAlpha.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this.nudAlpha.Maximum = new decimal(new int[] {
+            5,
+            0,
+            0,
+            0});
+            this.nudAlpha.Minimum = new decimal(new int[] {
+            5,
+            0,
+            0,
+            -2147483648});
+            this.nudAlpha.Name = "nudAlpha";
+            this.nudAlpha.Size = new System.Drawing.Size(76, 22);
+            this.nudAlpha.TabIndex = 16;
+            this.nudAlpha.Value = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            // 
+            // nudBeta
+            // 
+            this.nudBeta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.nudBeta.ImeMode = System.Windows.Forms.ImeMode.On;
+            this.nudBeta.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            65536});
+            this.nudBeta.Location = new System.Drawing.Point(202, 91);
+            this.nudBeta.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this.nudBeta.Maximum = new decimal(new int[] {
+            128,
+            0,
+            0,
+            0});
+            this.nudBeta.Minimum = new decimal(new int[] {
+            128,
+            0,
+            0,
+            -2147483648});
+            this.nudBeta.Name = "nudBeta";
+            this.nudBeta.Size = new System.Drawing.Size(72, 22);
+            this.nudBeta.TabIndex = 17;
             // 
             // MainForm
             // 
@@ -702,6 +786,8 @@
             this.splitOrderPrev.ResumeLayout(false);
             this.tabPage2.ResumeLayout(false);
             this.LogtabPage.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.nudBeta)).EndInit();
             this.ResumeLayout(false);
 
         }
@@ -749,5 +835,9 @@
         private System.Windows.Forms.TextBox lbl_dir;
         private System.Windows.Forms.TabPage LogtabPage;
         private System.Windows.Forms.ListBox Log_ListBox;
+        private System.Windows.Forms.Label label6;
+        private System.Windows.Forms.NumericUpDown nudBeta;
+        private System.Windows.Forms.NumericUpDown nudAlpha;
+        private System.Windows.Forms.Label label7;
     }
 }

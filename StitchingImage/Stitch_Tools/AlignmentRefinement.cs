@@ -49,7 +49,10 @@ namespace StitchingImage.Stitch_Tools
             using (var a = EnsureGray32F(overlapA))
             using (var b = EnsureGray32F(overlapB))
             {
-                return Cv2.PhaseCorrelate(a, b);
+                //Mat hann = new Mat(a.Size(), MatType.CV_32F);
+                //Cv2.CreateHanningWindow(hann, a.Size(), MatType.CV_32F);
+                //return Cv2.PhaseCorrelate(a, b, hann);
+                return new Point2d(0, 0);
             }
         }
 

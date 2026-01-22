@@ -7,6 +7,7 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Point = OpenCvSharp.Point;
 
 namespace StitchingImage.Stitch_Tools
 {
@@ -42,8 +43,7 @@ namespace StitchingImage.Stitch_Tools
             nudHTy.KeyDown += ManualKeyDown;
             nudVTx.KeyDown += ManualKeyDown;
             nudVTy.KeyDown += ManualKeyDown;
-            nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
-            nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
+            
             previewHorizontal.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewHorizontal, e);
             previewVertical.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewVertical, e);
             UpdateModeUi();
@@ -68,21 +68,10 @@ namespace StitchingImage.Stitch_Tools
             if (_matchConfig == null)
                 return;
 
-            nudAlpha.Value = ClampNudValue(nudAlpha, (decimal)_matchConfig.ConvertAlpha);
-            nudBeta.Value = ClampNudValue(nudBeta, (decimal)_matchConfig.ConvertBeta);
             nudHTx.Value = ClampNudValue(nudHTx, (decimal)_matchConfig.ManualOffsetHorizontalTx);
             nudHTy.Value = ClampNudValue(nudHTy, (decimal)_matchConfig.ManualOffsetHorizontalTy);
             nudVTx.Value = ClampNudValue(nudVTx, (decimal)_matchConfig.ManualOffsetVerticalTx);
             nudVTy.Value = ClampNudValue(nudVTy, (decimal)_matchConfig.ManualOffsetVerticalTy);
-        }
-
-        private void ApplyConfigChanges()
-        {
-            if (_matchConfig == null)
-                return;
-
-            _matchConfig.ConvertAlpha = (double)nudAlpha.Value;
-            _matchConfig.ConvertBeta = (double)nudBeta.Value;
         }
 
         private void SyncManualOffsetsToConfig()
@@ -579,7 +568,7 @@ namespace StitchingImage.Stitch_Tools
                 offsetB = new Point(a.Width, 0);
             }
 
-                using (var canvas = new Mat(new Size(outW, outH), MatType.CV_8UC3, Scalar.Black))
+                using (var canvas = new Mat(new OpenCvSharp.Size(outW, outH), MatType.CV_8UC3, Scalar.Black))
                 {
                     a.CopyTo(new Mat(canvas, new Rect(0, 0, a.Width, a.Height)));
                     b.CopyTo(new Mat(canvas, new Rect(offsetB.X, offsetB.Y, b.Width, b.Height)));

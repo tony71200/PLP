@@ -52,7 +52,10 @@ namespace StitchingImage
             Logger.Info("Application initialized.");
             _offsetPreview.SetMatchConfig(_matchConfig);
             UpdateMatchMethod();
-
+            nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
+            nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
+            nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
+            nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
         }
 
         private OrderMode CurrentMode => _cmbMode.SelectedIndex == 1 ? OrderMode.Branch : OrderMode.Snake;
@@ -243,6 +246,15 @@ namespace StitchingImage
         private void _chkStartRTL_CheckedChanged(object sender, EventArgs e)
         {
             ReloadCurrentFolderIfAny();
+        }
+
+        private void ApplyConfigChanges()
+        {
+            if (_matchConfig == null)
+                return;
+
+            _matchConfig.ConvertAlpha = (double)nudAlpha.Value;
+            _matchConfig.ConvertBeta = (double)nudBeta.Value;
         }
 
         private void MainForm_Load(object sender, EventArgs e)
