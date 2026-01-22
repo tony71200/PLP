@@ -1,5 +1,5 @@
 ﻿// =======================================================
-// File: PLP\StitchingImage\Stitch_Tools\PairMatcher.cs
+// File: PLP\StitchingImage\Stitch_Tools\ORBMatcher.cs
 // Target: .NET Framework 4.8
 // NuGet: OpenCvSharp4, OpenCvSharp4.runtime.win
 // =======================================================
@@ -14,77 +14,13 @@ using HalconDotNet;
 
 namespace StitchingImage.Stitch_Tools
 {
-    public enum Direction { Horizontal, Vertical }
-    public enum Method { Orb, Sift, Auto }
-
-    public sealed class StitchingConfig
+    public sealed class ORBMatcher : PairMatching
     {
-        public Method Method { get; set; } = Method.Orb;
-        public int OrbNFeatures { get; set; } = 6000;
-
-        public double RatioTest { get; set; } = 0.75;
-        public bool AllowCloseSecondBest { get; set; } = true;
-        public double CloseDiff { get; set; } = 3.0;
-        public int MaxHomoMatches { get; set; } = 45;
-
-        public double WorkMegapix { get; set; } = 10.0;
-
-        public double RoiMatchFraction { get; set; } = 0.35;
-        public int RoiMinPx { get; set; } = 64;
-
-        public double RansacThresh { get; set; } = 5.0;
-        public double RansacConf { get; set; } = 0.9;
-        public int RansacMaxIters { get; set; } = 4000;
-
-        public int MinInliers { get; set; } = 12;
-        public double MinInlierRatio { get; set; } = 0.25;
-        public double MaxRmse { get; set; } = 10.0;
-        public double MinOverlapRatio { get; set; } = 0.02;
-        public double MaxAbsRotationDeg { get; set; } = 8.0;
-
-        public double ConvertAlpha { get; set; } = 1.0;
-        public double ConvertBeta { get; set; } = -15.0;
-    }
-
-    public sealed class PairEval
-    {
-        public bool IsMatch { get; set; }
-        public int NKpA { get; set; }
-        public int NKpB { get; set; }
-        public int NMatches { get; set; }
-        public int NInliers { get; set; }
-        public double InlierRatio { get; set; }
-        public double Rmse { get; set; }
-        public double OverlapRatio { get; set; }
-        public string Reason { get; set; } = "ok";
-    }
-
-    public sealed class PairResult
-    {
-        public Mat HFullBToA { get; set; }   // 3x3 CV_64F  (caller disposes)
-        public Mat MRigidBToA { get; set; }  // 2x3 CV_64F  (caller disposes)
-        public double DThetaRad { get; set; }
-        public double Tx { get; set; }
-        public double Ty { get; set; }
-        public PairEval Eval { get; set; }
-    }
-
-    public sealed class PairMatcher : IDisposable
-    {
-        private readonly StitchingConfig _cfg;
-        private Feature2D _detector;
         private string _methodUsed;
-
-        public PairMatcher(StitchingConfig cfg)
+        public ORBMatcher(StitchingConfig cfg) : base(cfg)
         {
-            _cfg = cfg ?? throw new ArgumentNullException(nameof(cfg));
             CreateDetector();
-        }
-
-        public void Dispose()
-        {
-            _detector?.Dispose();
-            _detector = null;
+            
         }
 
         private void CreateDetector()
@@ -93,7 +29,7 @@ namespace StitchingImage.Stitch_Tools
             _detector = null;
             _methodUsed = "";
 
-            if (_cfg.Method == Method.Sift || _cfg.Method == Method.Auto)
+            if (_cfg.Method == Method.Sift)
             {
                 try
                 {
@@ -111,7 +47,8 @@ namespace StitchingImage.Stitch_Tools
             _methodUsed = "orb";
         }
 
-        public PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, Direction? directionHint = null)
+        public override PairResult MatchPair(string imgAPath, string imgBPath, 
+            double dxRobot, double dyRobot, Direction? directionHint = null)
         {
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
@@ -153,7 +90,11 @@ namespace StitchingImage.Stitch_Tools
                         if (matches.Count < 4)
                             return Fail("too_few_matches", kpA.Length, kpB.Length, matches.Count);
 
-                        var best = matches.Take(Math.Max(4, _cfg.MaxHomoMatches)).ToArray();
+                        var filter = FilterMatchesByDirection(matches, kpA, kpB, ax, ay, bx, by, direction, scaleAWork);
+                        
+                        var best = filter.Count > 4 
+                            ? filter.Take(Math.Max(4, _cfg.MaxHomoMatches)).ToArray()
+                            : matches.Take(Math.Max(4, _cfg.MaxHomoMatches)).ToArray();
 
                         var dstWork = new Point2f[best.Length]; // A coords (work)
                         var srcWork = new Point2f[best.Length]; // B coords (work)
@@ -203,7 +144,7 @@ namespace StitchingImage.Stitch_Tools
                                 var overlap = OverlapRatio(aOrig, bOrig, hFull);
 
                                 var (mRigid, dtheta, tx, ty) = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
-
+                                //var overlap = OverlapRatio(aOrig, bOrig, mRigid);
                                 var ev = new PairEval
                                 {
                                     NKpA = kpA.Length,
@@ -222,7 +163,12 @@ namespace StitchingImage.Stitch_Tools
                                 else if (rmse > _cfg.MaxRmse) { ev.IsMatch = false; ev.Reason = "high_rmse"; }
                                 else if (overlap < _cfg.MinOverlapRatio) { ev.IsMatch = false; ev.Reason = "low_overlap"; }
                                 else if (Math.Abs(dtheta) > DegreesToRadians(_cfg.MaxAbsRotationDeg)) { ev.IsMatch = false; ev.Reason = "rotation_too_large"; }
-
+                                else if (_cfg.EnforceRobotDirection && !IsRobotDirectionConsistent(direction, dxRobot, dyRobot, tx, ty))
+                                {
+                                    ev.IsMatch = false;
+                                    ev.Reason = "robot_direction_mismatch";
+                                }
+                                UiLogger.Info($"tx {tx} | ty {ty}");
                                 return new PairResult
                                 {
                                     HFullBToA = hFull,   // caller disposes
@@ -408,6 +354,42 @@ namespace StitchingImage.Stitch_Tools
             }
         }
 
+        private List<DMatch> FilterMatchesByDirection(
+            List<DMatch> matches,
+            KeyPoint[] kpA,
+            KeyPoint[] kpB,
+            int ax,
+            int ay,
+            int bx,
+            int by,
+            Direction direction,
+            double scaleAWork)
+        {
+            if (!_cfg.PreferPerpOffsetConstraint || matches == null || matches.Count == 0)
+                return matches ?? new List<DMatch>();
+
+            var thresholdFull = Math.Max(1.0, _cfg.MaxPerpOffsetPx);
+            var thresholdWork = thresholdFull * Math.Max(1e-9, scaleAWork);
+
+            List<DMatch> filtered = new List<DMatch>();
+            foreach (var m in matches)
+            {
+                var pa = kpA[m.QueryIdx].Pt;
+                var pb = kpB[m.TrainIdx].Pt;
+                var axFull = pa.X + ax;
+                var ayFull = pa.Y + ay;
+                var bxFull = pb.X + bx;
+                var byFull = pb.Y + by;
+
+                var perpOffset = direction == Direction.Horizontal
+                    ? Math.Abs(ayFull - byFull) : Math.Abs(axFull - bxFull);
+                if (perpOffset < thresholdWork)
+                    filtered.Add(m);
+            }
+
+            return filtered.Count > 0 ? filtered : matches;
+        }
+
         // -------------------------
         // Homography math
         // -------------------------
@@ -427,8 +409,8 @@ namespace StitchingImage.Stitch_Tools
 
         private static Mat HomographyFullFromScaled(Mat hWork64, double scaleA, double scaleB)
         {
-            var SaInv = Eye3x3();
-            var Sb = Eye3x3();
+            var SaInv = Mat.Eye(3, 3, MatType.CV_64FC1).ToMat();
+            var Sb = Mat.Eye(3, 3, MatType.CV_64FC1).ToMat();
 
             SaInv.Set<double>(0, 0, 1.0 / scaleA);
             SaInv.Set<double>(1, 1, 1.0 / scaleA);
@@ -444,15 +426,6 @@ namespace StitchingImage.Stitch_Tools
                 NormalizeHomographyInPlace(hFull);
                 return hFull;
             }
-        }
-
-        private static Mat Eye3x3()
-        {
-            var m = new Mat(3, 3, MatType.CV_64FC1);
-            m.Set<double>(0, 0, 1); m.Set<double>(0, 1, 0); m.Set<double>(0, 2, 0);
-            m.Set<double>(1, 0, 0); m.Set<double>(1, 1, 1); m.Set<double>(1, 2, 0);
-            m.Set<double>(2, 0, 0); m.Set<double>(2, 1, 0); m.Set<double>(2, 2, 1);
-            return m;
         }
 
         private static int CountInliers(Mat mask)
@@ -740,7 +713,7 @@ namespace StitchingImage.Stitch_Tools
             var dx = b.XRobot - a.XRobot;
             var dy = b.YRobot - a.YRobot;
 
-            using (var matcher = new PairMatcher(cfg))
+            using (var matcher = new ORBMatcher(cfg))
             {
                 var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy);
                 try

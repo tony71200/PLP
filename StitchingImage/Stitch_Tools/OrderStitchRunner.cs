@@ -93,7 +93,8 @@ namespace StitchingImage.Stitch_Tools
             var edgeResults = new List<EdgeTransform>(edges.Count);
 
             var swMatchTotal = Stopwatch.StartNew();
-            using (var matcher = new PairMatcher(cfg.MatchCfg))
+            //using (var matcher = new ORBMatcher(cfg.MatchCfg))
+            using (var matcher = new CoarseFineMatcher(cfg.MatchCfg))
             {
                 foreach (var e in edges)
                 {

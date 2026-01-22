@@ -22,6 +22,8 @@ namespace StitchingImage
         private int? _currentGroupId;
         private string _lastFolder;
         private string _outputFolder;
+        
+        
         public MainForm(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
@@ -34,6 +36,7 @@ namespace StitchingImage
             _cmbCorner.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             SaveModeChanged(this, EventArgs.Empty);
+            UiLogger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
 
         }
 
@@ -151,6 +154,7 @@ namespace StitchingImage
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 lbl_dir.Text = dlg.SelectedPath;
                 LoadFolder(dlg.SelectedPath);
+                UiLogger.Info($"New Directory: {dlg.SelectedPath}");
             }
         }
 
@@ -244,8 +248,13 @@ namespace StitchingImage
                 MatchCfg = new StitchingConfig
                 {
                     WorkMegapix = 10,
+                    CoarseWorkMegapix = 2,
+                    FineWorkMegapix = 10,
                     RoiMatchFraction = 0.35,
-                    RansacThresh = 5
+                    RansacThresh = 5,
+                    EnforceRobotDirection = true,
+                    MaxPerpOffsetPx = 10,
+                    PreferPerpOffsetConstraint = true
                 },
                 UseRigidForGlobal = true,
                 ComposeMegapix = (double)_nudPreviewMp.Value,
