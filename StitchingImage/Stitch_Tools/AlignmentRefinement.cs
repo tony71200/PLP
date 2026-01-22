@@ -23,9 +23,13 @@ namespace StitchingImage.Stitch_Tools
             if (crit.MaxCount <= 0 && crit.Epsilon <= 0)
                 crit = new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 50, 1e-6);
 
-            using (var grayA = EnsureGray32F(imageA))
-            using (var grayB = EnsureGray32F(imageB))
+            //using (var grayA = EnsureGray32F(imageA))
+            //using (var grayB = EnsureGray32F(imageB))
+            using (var grayA = new Mat())
+            using (var grayB = new Mat())
             {
+                Cv2.CvtColor(imageA, grayA, ColorConversionCodes.BGR2GRAY);
+                Cv2.CvtColor(imageB, grayB, ColorConversionCodes.BGR2GRAY);
                 var warp = EnsureWarp(initialWarp, motionType);
                 Cv2.FindTransformECC(grayA, grayB, warp, motionType, crit);
                 return warp;

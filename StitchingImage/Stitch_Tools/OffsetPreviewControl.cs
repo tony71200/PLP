@@ -504,7 +504,7 @@ namespace StitchingImage.Stitch_Tools
                 return baseFrac;
 
             var scale = estimateDistance / actual;
-            scale = Math.Max(0.35, Math.Min(3.0, scale));
+            //scale = Math.Max(3.5, Math.Min(3.0, scale));
 
             var adjusted = baseFrac * scale;
             return Math.Max(0.05, Math.Min(0.9, adjusted));
@@ -914,5 +914,6 @@ namespace StitchingImage.Stitch_Tools
                 nudVTy.Value = ClampNudValue(nudVTy, ty);
             else nudVTy.Value = 0;
         }
+
     }
 }
