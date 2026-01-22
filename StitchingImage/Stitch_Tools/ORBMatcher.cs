@@ -139,45 +139,53 @@ namespace StitchingImage.Stitch_Tools
                             {
                                 NormalizeHomographyInPlace(hWork64);
 
-                                var hFull = HomographyFullFromScaled(hWork64, scaleAWork, scaleBWork);
-                                var tx_full_test = hFull.At<double>(0, 2);
-                                var ty_full_test = hFull.At<double>(1, 2);
-                                var nInliers = CountInliersAnyShape(inlierMask);
-                                var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
-
-                                var srcFullPts = srcWork.Select(p => new Point2f(p.X / (float)scaleBWork, p.Y / (float)scaleBWork)).ToArray();
-                                var dstFullPts = dstWork.Select(p => new Point2f(p.X / (float)scaleAWork, p.Y / (float)scaleAWork)).ToArray();
-
-                                var rmse = ComputeRmse(srcFullPts, dstFullPts, hFull, inlierMask);
-                                var overlap = OverlapRatio(aOrig, bOrig, hFull);
-
-                                var (dtheta, tx, ty) = PoseFromHomography(hFull);
-                                var ev = EvaluatePair(direction, dxRobot, dyRobot, kpA.Length, kpB.Length, matches.Count, nInliers, inlierRatio, rmse, overlap, dtheta, tx, ty);
-
-                                Mat mRigid;
-                                if (ev.IsMatch)
+                                using (var refinedWork = TryRefineWithEcc(aRoi, bRoi, hWork64))
                                 {
-                                    mRigid = BuildRigid(dtheta, tx, ty);
+                                    var hWorkForFull = refinedWork ?? hWork64;
+                                    var hFull = HomographyFullFromScaled(hWorkForFull, scaleAWork, scaleBWork);
+                                    TryEstimateSeamMask(imgAWork, imgBWork, hWorkForFull);
+
+                                    var tx_full_test = hFull.At<double>(0, 2);
+                                    var ty_full_test = hFull.At<double>(1, 2);
+                                    var nInliers = CountInliersAnyShape(inlierMask);
+                                    var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
+
+                                    var srcFullPts = srcWork.Select(p => new Point2f(p.X / (float)scaleBWork, p.Y / (float)scaleBWork)).ToArray();
+                                    var dstFullPts = dstWork.Select(p => new Point2f(p.X / (float)scaleAWork, p.Y / (float)scaleAWork)).ToArray();
+
+                                    var rmse = ComputeRmse(srcFullPts, dstFullPts, hFull, inlierMask);
+                                    var overlap = OverlapRatio(aOrig, bOrig, hFull);
+
+                                    var (dtheta, tx, ty) = PoseFromHomography(hFull);
+                                    var ev = EvaluatePair(direction, dxRobot, dyRobot, kpA.Length, kpB.Length, matches.Count, nInliers, inlierRatio, rmse, overlap, dtheta, tx, ty);
+
+                                    Mat mRigid;
+                                    if (ev.IsMatch)
+                                    {
+                                        mRigid = BuildRigid(dtheta, tx, ty);
+                                    }
+                                    else
+                                    {
+                                        var rigid = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
+                                        mRigid = rigid.MRigid2x3;
+                                        dtheta = rigid.DThetaRad;
+                                        tx = rigid.Tx;
+                                        ty = rigid.Ty;
+                                    }
+
+                                    if (!ev.IsMatch)
+                                        Logger.Warning($"[MATCHING FAIL] {ev.Reason} tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
+                                    Logger.Info($"[MATCHING] tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
+                                    return new PairResult
+                                    {
+                                        HFullBToA = hFull,   // caller disposes
+                                        MRigidBToA = mRigid, // caller disposes
+                                        DThetaRad = dtheta,
+                                        Tx = tx,
+                                        Ty = ty,
+                                        Eval = ev
+                                    };
                                 }
-                                else
-                                {
-                                    var rigid = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
-                                    mRigid = rigid.MRigid2x3;
-                                    dtheta = rigid.DThetaRad;
-                                    tx = rigid.Tx;
-                                    ty = rigid.Ty;
-                                }
-
-                                UiLogger.Info($"tx {tx} | ty {ty}");
-                                return new PairResult
-                                {
-                                    HFullBToA = hFull,   // caller disposes
-                                    MRigidBToA = mRigid, // caller disposes
-                                    DThetaRad = dtheta,
-                                    Tx = tx,
-                                    Ty = ty,
-                                    Eval = ev
-                                };
                             }
                         }
                     }
@@ -401,6 +409,44 @@ namespace StitchingImage.Stitch_Tools
             return dst;
         }
 
+        private static Mat TryRefineWithEcc(Mat aRoi, Mat bRoi, Mat hWork64)
+        {
+            try
+            {
+                using (var initWarp = BuildRigidFromHomography(hWork64))
+                {
+                    var criteria = new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 30, 1e-6);
+                    var refinedWarp = AlignmentRefinement.RefineWithEcc(aRoi, bRoi, initWarp, MotionTypes.Euclidean, criteria);
+                    var refined = HomographyFromRigid(refinedWarp);
+                    refinedWarp.Dispose();
+                    return refined;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"ECC refine skipped: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static void TryEstimateSeamMask(Mat imgAWork, Mat imgBWork, Mat hWork64)
+        {
+            try
+            {
+                using (var warpedB = new Mat())
+                {
+                    Cv2.WarpPerspective(imgBWork, warpedB, hWork64, new Size(imgAWork.Width, imgAWork.Height));
+                    using (var mask = AlignmentRefinement.EstimateSeamMask(imgAWork, warpedB))
+                    {
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"Seam mask skipped: {ex.Message}");
+            }
+        }
+
         private static (double DThetaRad, double Tx, double Ty) PoseFromHomography(Mat hFull64)
         {
             var a = hFull64.At<double>(0, 0);
@@ -423,6 +469,25 @@ namespace StitchingImage.Stitch_Tools
             m.Set<double>(1, 1, cos);
             m.Set<double>(1, 2, ty);
             return m;
+        }
+
+        private static Mat BuildRigidFromHomography(Mat hWork64)
+        {
+            var (theta, tx, ty) = PoseFromHomography(hWork64);
+            return BuildRigid(theta, tx, ty);
+        }
+
+        private static Mat HomographyFromRigid(Mat rigid)
+        {
+            var h = Mat.Eye(3, 3, MatType.CV_64FC1).ToMat();
+            for (int r = 0; r < 2; r++)
+            {
+                for (int c = 0; c < 3; c++)
+                {
+                    h.Set(r, c, rigid.At<double>(r, c));
+                }
+            }
+            return h;
         }
 
         private static void NormalizeHomographyInPlace(Mat h64)

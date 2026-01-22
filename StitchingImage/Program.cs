@@ -18,6 +18,7 @@ namespace StitchingImage
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var settings = AppSettings.Load();
+            Logger.Info("Program start.");
             Application.Run(new MainForm(settings));
         }
     }

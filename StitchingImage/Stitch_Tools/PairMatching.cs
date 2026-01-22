@@ -191,5 +191,21 @@ namespace StitchingImage.Stitch_Tools
         }
 
         protected static double DegreesToRadians(double deg) => deg * Math.PI / 180.0;
+
+        public static string ToHomoString(PairResult result)
+        {
+            if (result == null)
+                return "tx=?\tty=?\ttheta=?";
+            return $"tx:{result.Tx:0.###}\tty:{result.Ty:0.###}\ttheta:{result.DThetaRad:0.####}";
+        }
+
+        public static string ToEvalString(PairResult result)
+        {
+            if (result?.Eval == null)
+                return "match=unknown";
+
+            var ev = result.Eval;
+            return $"match={(ev.IsMatch ? "ok" : "fail")}\treason={ev.Reason}\tinliers={ev.NInliers}/{Math.Max(1, ev.NMatches)}\tratio={ev.InlierRatio:0.###}\trmse={ev.Rmse:0.###}\toverlap={ev.OverlapRatio:0.###}";
+        }
     }
 }
