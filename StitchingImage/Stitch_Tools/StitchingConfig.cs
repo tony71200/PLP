@@ -37,7 +37,10 @@ namespace StitchingImage.Stitch_Tools
             nameof(ManualOffsetHorizontalTx),
             nameof(ManualOffsetHorizontalTy),
             nameof(ManualOffsetVerticalTx),
-            nameof(ManualOffsetVerticalTy)
+            nameof(ManualOffsetVerticalTy),
+            nameof(PhaseCorrFractionW),
+            nameof(PhaseCorrFractionH),
+            nameof(PhaseCorrMinResponse)
         };
 
         public Method Method { get; set; } = Method.CoarseFine;
@@ -76,6 +79,9 @@ namespace StitchingImage.Stitch_Tools
         public double ManualOffsetHorizontalTy { get; set; }
         public double ManualOffsetVerticalTx { get; set; }
         public double ManualOffsetVerticalTy { get; set; }
+        public int PhaseCorrFractionW { get; set; } = 20;
+        public int PhaseCorrFractionH { get; set; } = 2;
+        public double PhaseCorrMinResponse { get; set; } = 0.1;
 
         public StitchingConfig Clone() => (StitchingConfig)MemberwiseClone();
 
@@ -143,6 +149,12 @@ namespace StitchingImage.Stitch_Tools
                     return ManualOffsetVerticalTx;
                 case nameof(ManualOffsetVerticalTy):
                     return ManualOffsetVerticalTy;
+                case nameof(PhaseCorrFractionW):
+                    return PhaseCorrFractionW;
+                case nameof(PhaseCorrFractionH):
+                    return PhaseCorrFractionH;
+                case nameof(PhaseCorrMinResponse):
+                    return PhaseCorrMinResponse;
                 default:
                     return null;
             }
@@ -395,6 +407,30 @@ namespace StitchingImage.Stitch_Tools
                             return true;
                         }
                         error = "Invalid ManualOffsetVerticalTy value.";
+                        return false;
+                    case nameof(PhaseCorrFractionW):
+                        if (int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pcw))
+                        {
+                            PhaseCorrFractionW = pcw;
+                            return true;
+                        }
+                        error = "Invalid PhaseCorrFractionW value.";
+                        return false;
+                    case nameof(PhaseCorrFractionH):
+                        if (int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pch))
+                        {
+                            PhaseCorrFractionH = pch;
+                            return true;
+                        }
+                        error = "Invalid PhaseCorrFractionH value.";
+                        return false;
+                    case nameof(PhaseCorrMinResponse):
+                        if (TryParseDouble(rawValue, out var pcMin))
+                        {
+                            PhaseCorrMinResponse = pcMin;
+                            return true;
+                        }
+                        error = "Invalid PhaseCorrMinResponse value.";
                         return false;
                     default:
                         error = $"Unknown key: {key}.";

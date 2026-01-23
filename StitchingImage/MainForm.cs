@@ -40,16 +40,19 @@ namespace StitchingImage
                 "ORB",
                 "SIFT",
                 "BRISK",
-                "Manual"
+                "Manual",
+                "PhaseCorr"
             });
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
             _cmbSaveMode.SelectedIndex = 0;
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
+            _cmbClusterOrder.SelectedIndex = 0;
             _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbCorner.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
+            _cmbClusterOrder.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
             SaveModeChanged(this, EventArgs.Empty);
             Logger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
@@ -68,6 +71,9 @@ namespace StitchingImage
         }
 
         private OrderMode CurrentMode => _cmbMode.SelectedIndex == 1 ? OrderMode.Branch : OrderMode.Snake;
+        private ClusterOrderMode CurrentClusterOrder => _cmbClusterOrder.SelectedIndex == 1
+            ? ClusterOrderMode.Position
+            : ClusterOrderMode.Coordinates;
         private StartCorner CurrentCorner
         {
             get
@@ -117,6 +123,9 @@ namespace StitchingImage
                 case 4:
                     _matchConfig.Method = Method.Manual;
                     break;
+                case 5:
+                    _matchConfig.Method = Method.PhaseCorr;
+                    break;
                 default:
                     _matchConfig.Method = Method.CoarseFine;
                     break;
@@ -138,6 +147,8 @@ namespace StitchingImage
                     return 3;
                 case Method.Manual:
                     return 4;
+                case Method.PhaseCorr:
+                    return 5;
                 case Method.CoarseFine:
                 default:
                     return 0;
@@ -204,7 +215,8 @@ namespace StitchingImage
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
-                RobotDirection = CurrentRobotDir
+                RobotDirection = CurrentRobotDir,
+                ClusterOrder = CurrentClusterOrder
             };
 
             _current = RobotOrderer.BuildOrdersForGroup(_currentGroupId.Value, images, opt);
@@ -371,7 +383,8 @@ namespace StitchingImage
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
-                RobotDirection = CurrentRobotDir
+                RobotDirection = CurrentRobotDir,
+                ClusterOrder = CurrentClusterOrder
             };
         }
 
