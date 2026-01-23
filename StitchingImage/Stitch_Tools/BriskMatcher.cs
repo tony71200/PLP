@@ -17,6 +17,9 @@ namespace StitchingImage.Stitch_Tools
         public override PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
             => _inner.MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
 
+        public override MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+            => _inner.MatchPairWithDebug(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+
         public override void Dispose()
         {
             _inner?.Dispose();

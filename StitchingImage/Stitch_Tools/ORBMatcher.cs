@@ -190,6 +190,27 @@ namespace StitchingImage.Stitch_Tools
             }
         }
 
+        public override MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath,
+            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+        {
+            var result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+            MatchDebugInfo debug = null;
+            try
+            {
+                debug = BuildDebugInfo(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"Debug match data skipped: {ex.Message}");
+            }
+
+            return new MatchPairDebugResult
+            {
+                Result = result,
+                DebugInfo = debug
+            };
+        }
+
         // -------------------------
         // Read for work (RAM optimized)
         // -------------------------
@@ -356,6 +377,64 @@ namespace StitchingImage.Stitch_Tools
 
                 good.Sort((x, y) => x.Distance.CompareTo(y.Distance));
                 return good;
+            }
+        }
+
+        private MatchDebugInfo BuildDebugInfo(string imgAPath, string imgBPath,
+            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint)
+        {
+            if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
+            if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
+
+            var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistance);
+
+            Size aOrig, bOrig;
+            double scaleAWork, scaleBWork;
+
+            using (var imgAWork = ReadForWork(imgAPath, _cfg.WorkMegapix, out aOrig, out scaleAWork))
+            using (var imgBWork = ReadForWork(imgBPath, _cfg.WorkMegapix, out bOrig, out scaleBWork))
+            {
+                string aSide, bSide;
+                if (direction == Direction.Horizontal)
+                {
+                    if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
+                    else { aSide = "left"; bSide = "right"; }
+                }
+                else
+                {
+                    if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
+                    else { aSide = "bottom"; bSide = "top"; }
+                }
+
+                int ax, ay, bx, by;
+                Rect aRoiRect, bRoiRect;
+                using (var aRoi = ExtractEdgeRoi(imgAWork, aSide, roiFrac, _cfg.RoiMinPx, out ax, out ay, out aRoiRect))
+                using (var bRoi = ExtractEdgeRoi(imgBWork, bSide, roiFrac, _cfg.RoiMinPx, out bx, out by, out bRoiRect))
+                using (var desA = new Mat())
+                using (var desB = new Mat())
+                {
+                    DetectAndCompute(_detector, aRoi, out var kpA, desA);
+                    DetectAndCompute(_detector, bRoi, out var kpB, desB);
+
+                    var matches = MatchKnn2(desA, desB, _methodUsed, _cfg.RatioTest, _cfg.AllowCloseSecondBest, _cfg.CloseDiff);
+                    var filtered = FilterMatchesByDirection(matches, kpA, kpB, ax, ay, bx, by, direction, scaleAWork);
+                    var selectedPool = filtered.Count > 4 ? filtered : matches;
+                    var selected = selectedPool.Take(Math.Max(1, Math.Max(4, _cfg.MaxHomoMatches))).ToArray();
+
+                    return new MatchDebugInfo
+                    {
+                        RoiA = aRoi.Clone(),
+                        RoiB = bRoi.Clone(),
+                        KeypointsA = kpA,
+                        KeypointsB = kpB,
+                        RawMatches = matches.ToArray(),
+                        FilteredMatches = filtered.ToArray(),
+                        SelectedMatches = selected,
+                        Direction = direction,
+                        Stage = "orb"
+                    };
+                }
             }
         }
 

@@ -1,5 +1,4 @@
 using OpenCvSharp;
-using OpenCvSharp.Features2D;
 using OpenCvSharp.Extensions;
 using System;
 using System.Collections.Generic;
@@ -306,7 +305,7 @@ namespace StitchingImage.Stitch_Tools
                         var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, edge.EstimateDistance, direction);
                         sw.Stop();
                         matchSeconds = sw.Elapsed.TotalSeconds;
-                        if (pr?.Eval == null || !pr.Eval.IsMatch || pr.MRigidBToA == null)
+                        if (pr?.Eval == null || pr.MRigidBToA == null) // || !pr.Eval.IsMatch)
                         {
                             var fail_tx = 0.0;
                             var fail_ty = 0.0;
@@ -365,6 +364,8 @@ namespace StitchingImage.Stitch_Tools
             if (edge == null || cfg == null)
                 return null;
 
+            if (cfg.Method == Method.Manual)
+            {
                 using (var imgARaw = LoadPreviewMat(edge.From.FilePath, PreviewMegapix, out var scaleA))
                 using (var imgBRaw = LoadPreviewMat(edge.To.FilePath, PreviewMegapix, out var scaleB))
                 using (var imgA = ApplyConvertScale(imgARaw, cfg))
@@ -373,8 +374,6 @@ namespace StitchingImage.Stitch_Tools
                     if (imgA.Empty() || imgB.Empty())
                         return null;
 
-                if (cfg.Method == Method.Manual)
-                {
                     var (tx, ty) = edge.Direction == EdgeDir.Horizontal
                         ? (cfg.ManualOffsetHorizontalTx, cfg.ManualOffsetHorizontalTy)
                         : (cfg.ManualOffsetVerticalTx, cfg.ManualOffsetVerticalTy);
@@ -385,99 +384,24 @@ namespace StitchingImage.Stitch_Tools
                         return BitmapConverter.ToBitmap(composed);
                     }
                 }
-
-                var direction = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
-                var dx = edge.To.XRobot - edge.From.XRobot;
-                var dy = edge.To.YRobot - edge.From.YRobot;
-                var roiFrac = AdjustOverlapFraction(direction, dx, dy, edge.EstimateDistance, cfg.RoiMatchFraction);
-
-                string aSide;
-                string bSide;
-                if (direction == Direction.Horizontal)
-                {
-                    if (dx <= 0) { aSide = "right"; bSide = "left"; }
-                    else { aSide = "left"; bSide = "right"; }
-                }
-                else
-                {
-                    if (dy >= 0) { aSide = "top"; bSide = "bottom"; }
-                    else { aSide = "bottom"; bSide = "top"; }
-                }
-
-                using (var roiA = ExtractEdgeRoi(imgA, aSide, roiFrac, cfg.RoiMinPx, out _, out _, out _))
-                using (var roiB = ExtractEdgeRoi(imgB, bSide, roiFrac, cfg.RoiMinPx, out _, out _, out _))
-                using (var detector = CreateDebugDetector(cfg))
-                using (var desA = new Mat())
-                using (var desB = new Mat())
-                {
-                    DetectAndCompute(detector, roiA, out var kpA, desA);
-                    DetectAndCompute(detector, roiB, out var kpB, desB);
-
-                    var matches = MatchKnn2(desA, desB, cfg.Method == Method.Sift ? "sift" : "bin", cfg.RatioTest, cfg.AllowCloseSecondBest, cfg.CloseDiff);
-                    var limited = matches.Take(Math.Max(1, Math.Min(cfg.MaxHomoMatches, 80))).ToArray();
-                    return DrawMatchesComposite(roiA, roiB, kpA, kpB, limited, direction == Direction.Vertical);
-                }
             }
-        }
 
-        private static Feature2D CreateDebugDetector(StitchingConfig cfg)
-        {
-            if (cfg.Method == Method.Sift)
+            var directionHint = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
+            var dxRobot = edge.To.XRobot - edge.From.XRobot;
+            var dyRobot = edge.To.YRobot - edge.From.YRobot;
+
+            using (var matcher = PairMatching.CreateMatcher(cfg.Clone()))
             {
-                try
+                var debug = matcher.MatchPairWithDebug(edge.From.FilePath, edge.To.FilePath, dxRobot, dyRobot, edge.EstimateDistance, directionHint);
+                using (debug?.DebugInfo)
                 {
-                    return SIFT.Create();
+                    var info = debug?.DebugInfo;
+                    if (info?.RoiA == null || info.RoiB == null || info.RoiA.Empty() || info.RoiB.Empty())
+                        return null;
+
+                    var matches = info.GetDisplayMatches();
+                    return DrawMatchesComposite(info.RoiA, info.RoiB, info.KeypointsA, info.KeypointsB, matches, info.Direction == Direction.Vertical);
                 }
-                catch
-                {
-                    return ORB.Create(cfg.OrbNFeatures);
-                }
-            }
-            if (cfg.Method == Method.Brisk)
-                return BRISK.Create();
-            return ORB.Create(cfg.OrbNFeatures);
-        }
-
-        private static void DetectAndCompute(Feature2D detector, Mat bgr, out KeyPoint[] kps, Mat des)
-        {
-            using (var gray = new Mat())
-            {
-                Cv2.CvtColor(bgr, gray, ColorConversionCodes.BGR2GRAY);
-                detector.DetectAndCompute(gray, null, out kps, des);
-            }
-        }
-
-        private static List<DMatch> MatchKnn2(
-            Mat desA,
-            Mat desB,
-            string methodUsed,
-            double ratio,
-            bool allowCloseSecondBest,
-            double closeDiff)
-        {
-            if (desA.Empty() || desB.Empty())
-                return new List<DMatch>();
-
-            var norm = (methodUsed == "sift") ? NormTypes.L2 : NormTypes.Hamming;
-            using (var matcher = new BFMatcher(norm, crossCheck: false))
-            {
-                var knn = matcher.KnnMatch(desA, desB, k: 2);
-                var good = new List<DMatch>(knn.Length);
-
-                foreach (var pair in knn)
-                {
-                    if (pair == null || pair.Length < 2) continue;
-                    var m1 = pair[0];
-                    var m2 = pair[1];
-
-                    var okRatio = m1.Distance <= ratio * m2.Distance;
-                    var okClose = allowCloseSecondBest && (Math.Abs(m1.Distance - m2.Distance) <= closeDiff);
-
-                    if (okRatio || okClose) good.Add(m1);
-                }
-
-                good.Sort((x, y) => x.Distance.CompareTo(y.Distance));
-                return good;
             }
         }
 

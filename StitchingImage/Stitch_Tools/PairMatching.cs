@@ -27,17 +27,17 @@ namespace StitchingImage.Stitch_Tools
         public double CoarseWorkMegapix { get; set; } = 2.0;
         public double FineWorkMegapix { get; set; } = 10.0;
 
-        public double RoiMatchFraction { get; set; } = 0.15;
+        public double RoiMatchFraction { get; set; } = 0.03;
         public int RoiMinPx { get; set; } = 64;
 
         public double RansacThresh { get; set; } = 5.0;
         public double RansacConf { get; set; } = 0.995;
         public int RansacMaxIters { get; set; } = 4000;
 
-        public int MinInliers { get; set; } = 12;
-        public double MinInlierRatio { get; set; } = 0.25;
+        public int MinInliers { get; set; } = 4;
+        public double MinInlierRatio { get; set; } = 0.1;
         public double MaxRmse { get; set; } = 10.0;
-        public double MinOverlapRatio { get; set; } = 0.02;
+        public double MinOverlapRatio { get; set; } = 0.01;
         public double MaxAbsRotationDeg { get; set; } = 8.0;
 
         public bool EnforceRobotDirection { get; set; } = true;
@@ -78,6 +78,40 @@ namespace StitchingImage.Stitch_Tools
         public PairEval Eval { get; set; }
     }
 
+    public sealed class MatchDebugInfo : IDisposable
+    {
+        public Mat RoiA { get; set; }
+        public Mat RoiB { get; set; }
+        public KeyPoint[] KeypointsA { get; set; }
+        public KeyPoint[] KeypointsB { get; set; }
+        public DMatch[] RawMatches { get; set; }
+        public DMatch[] FilteredMatches { get; set; }
+        public DMatch[] SelectedMatches { get; set; }
+        public Direction Direction { get; set; }
+        public string Stage { get; set; }
+
+        public DMatch[] GetDisplayMatches()
+        {
+            if (SelectedMatches != null && SelectedMatches.Length > 0)
+                return SelectedMatches;
+            if (FilteredMatches != null && FilteredMatches.Length > 0)
+                return FilteredMatches;
+            return RawMatches ?? Array.Empty<DMatch>();
+        }
+
+        public void Dispose()
+        {
+            RoiA?.Dispose();
+            RoiB?.Dispose();
+        }
+    }
+
+    public sealed class MatchPairDebugResult
+    {
+        public PairResult Result { get; set; }
+        public MatchDebugInfo DebugInfo { get; set; }
+    }
+
     public abstract class PairMatching : IDisposable
     {
         protected readonly StitchingConfig _cfg;
@@ -90,6 +124,16 @@ namespace StitchingImage.Stitch_Tools
 
         public abstract PairResult MatchPair(string imgAPath, string  imgBPath, 
             double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null);
+
+        public virtual MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath,
+            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+        {
+            return new MatchPairDebugResult
+            {
+                Result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint),
+                DebugInfo = null
+            };
+        }
 
         public static PairMatching CreateMatcher(StitchingConfig cfg)
         {
