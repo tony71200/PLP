@@ -6,6 +6,7 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using Point = OpenCvSharp.Point;
 
 namespace StitchingImage.Stitch_Tools
 {
@@ -18,6 +19,7 @@ namespace StitchingImage.Stitch_Tools
         private EdgeInfo _selectedHorizontal;
         private EdgeInfo _selectedVertical;
         private bool _isBusy;
+        private StitchingConfig _matchConfig = new StitchingConfig();
 
         public OffsetPreviewControl()
         {
@@ -35,10 +37,12 @@ namespace StitchingImage.Stitch_Tools
             };
             cmbMode.SelectedIndexChanged += (s, e) => UpdateModeUi();
             btnRun.Click += async (s, e) => await RunPreviewAsync();
+            btnDebug.Click += async (s, e) => await RunDebugAsync();
             nudHTx.KeyDown += ManualKeyDown;
             nudHTy.KeyDown += ManualKeyDown;
             nudVTx.KeyDown += ManualKeyDown;
             nudVTy.KeyDown += ManualKeyDown;
+            
             previewHorizontal.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewHorizontal, e);
             previewVertical.ManualMeasureChanged += (s, e) => ApplyManualDelta(previewVertical, e);
             UpdateModeUi();
@@ -50,6 +54,34 @@ namespace StitchingImage.Stitch_Tools
             BuildEdgeLists();
             BindEdgeCombos();
             UpdateModeUi();
+        }
+
+        public void SetMatchConfig(StitchingConfig cfg)
+        {
+            _matchConfig = cfg ?? new StitchingConfig();
+            LoadConfigToUi();
+        }
+
+        private void LoadConfigToUi()
+        {
+            if (_matchConfig == null)
+                return;
+
+            nudHTx.Value = ClampNudValue(nudHTx, (decimal)_matchConfig.ManualOffsetHorizontalTx);
+            nudHTy.Value = ClampNudValue(nudHTy, (decimal)_matchConfig.ManualOffsetHorizontalTy);
+            nudVTx.Value = ClampNudValue(nudVTx, (decimal)_matchConfig.ManualOffsetVerticalTx);
+            nudVTy.Value = ClampNudValue(nudVTy, (decimal)_matchConfig.ManualOffsetVerticalTy);
+        }
+
+        private void SyncManualOffsetsToConfig()
+        {
+            if (_matchConfig == null)
+                return;
+
+            _matchConfig.ManualOffsetHorizontalTx = (double)nudHTx.Value;
+            _matchConfig.ManualOffsetHorizontalTy = (double)nudHTy.Value;
+            _matchConfig.ManualOffsetVerticalTx = (double)nudVTx.Value;
+            _matchConfig.ManualOffsetVerticalTy = (double)nudVTy.Value;
         }
 
         private void BuildEdgeLists()
@@ -64,7 +96,7 @@ namespace StitchingImage.Stitch_Tools
             {
                 if (comp.Graph?.LinksById == null || comp.Points == null)
                     continue;
-                var distance = _data.EstimateDistance;
+                var distance = comp.EstimateDistance;
                 var byId = comp.Points.ToDictionary(p => p.ImageId);
                 foreach (var kv in comp.Graph.LinksById)
                 {
@@ -123,10 +155,20 @@ namespace StitchingImage.Stitch_Tools
 
             if (isManual)
             {
-                nudHTx.Value = getNumber(txtHTx);
-                nudHTy.Value = getNumber(txtHTy);
-                nudVTx.Value = getNumber(txtVTx);
-                nudVTy.Value = getNumber(txtVTy);
+                if (_matchConfig != null)
+                {
+                    nudHTx.Value = ClampNudValue(nudHTx, (decimal)_matchConfig.ManualOffsetHorizontalTx);
+                    nudHTy.Value = ClampNudValue(nudHTy, (decimal)_matchConfig.ManualOffsetHorizontalTy);
+                    nudVTx.Value = ClampNudValue(nudVTx, (decimal)_matchConfig.ManualOffsetVerticalTx);
+                    nudVTy.Value = ClampNudValue(nudVTy, (decimal)_matchConfig.ManualOffsetVerticalTy);
+                }
+                else
+                {
+                    nudHTx.Value = getNumber(txtHTx);
+                    nudHTy.Value = getNumber(txtHTy);
+                    nudVTx.Value = getNumber(txtVTx);
+                    nudVTy.Value = getNumber(txtVTy);
+                }
                 txtHTheta.Text = "0";
                 txtVTheta.Text = "0";
                 txtHMatchTime.Text = "";
@@ -152,6 +194,9 @@ namespace StitchingImage.Stitch_Tools
             var manualV = (double)nudVTx.Value;
             var manualVy = (double)nudVTy.Value;
 
+            if (mode == PreviewMode.Manual)
+                SyncManualOffsetsToConfig();
+
             var horizontalEdge = _selectedHorizontal;
             var verticalEdge = _selectedVertical;
 
@@ -169,6 +214,39 @@ namespace StitchingImage.Stitch_Tools
 
             SetStatus("Ready");
             btnRun.Enabled = true;
+            _isBusy = false;
+        }
+
+        private async Task RunDebugAsync()
+        {
+            if (_isBusy)
+                return;
+
+            if (_selectedHorizontal == null && _selectedVertical == null)
+                return;
+
+            _isBusy = true;
+            btnDebug.Enabled = false;
+            SetStatus("Debug matching...");
+
+            var horizontalEdge = _selectedHorizontal;
+            var verticalEdge = _selectedVertical;
+            var cfg = _matchConfig?.Clone() ?? new StitchingConfig();
+
+            var result = await Task.Run(() =>
+            {
+                var horizontal = BuildDebugPreview(horizontalEdge, cfg);
+                var vertical = BuildDebugPreview(verticalEdge, cfg);
+                return (horizontal, vertical);
+            });
+
+            if (horizontalEdge != null && result.horizontal != null)
+                previewHorizontal.SetImage(result.horizontal, preserveView: true);
+            if (verticalEdge != null && result.vertical != null)
+                previewVertical.SetImage(result.vertical, preserveView: true);
+
+            SetStatus("Ready");
+            btnDebug.Enabled = true;
             _isBusy = false;
         }
 
@@ -200,8 +278,10 @@ namespace StitchingImage.Stitch_Tools
             if (edge == null)
                 return null;
 
-            using (var imgA = LoadPreviewMat(edge.From.FilePath, PreviewMegapix, out var scaleA))
-            using (var imgB = LoadPreviewMat(edge.To.FilePath, PreviewMegapix, out var scaleB))
+            using (var imgARaw = LoadPreviewMat(edge.From.FilePath, PreviewMegapix, out var scaleA))
+            using (var imgBRaw = LoadPreviewMat(edge.To.FilePath, PreviewMegapix, out var scaleB))
+            using (var imgA = ApplyConvertScale(imgARaw, _matchConfig))
+            using (var imgB = ApplyConvertScale(imgBRaw, _matchConfig))
             {
                 if (imgA.Empty() || imgB.Empty())
                     return null;
@@ -215,18 +295,17 @@ namespace StitchingImage.Stitch_Tools
 
                 if (mode == PreviewMode.Auto)
                 {
-                    //using (var matcher = new ORBMatcher(new StitchingConfig()))
-                    using (var matcher = new CoarseFineMatcher(new StitchingConfig()))
+                    using (var matcher = PairMatching.CreateMatcher(_matchConfig?.Clone() ?? new StitchingConfig()))
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
                         var dx = edge.To.XRobot - edge.From.XRobot;
                         var dy = edge.To.YRobot - edge.From.YRobot;
                         var direction = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
 
-                        var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, direction);
+                        var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, edge.EstimateDistance, direction);
                         sw.Stop();
                         matchSeconds = sw.Elapsed.TotalSeconds;
-                        if (pr?.Eval == null || !pr.Eval.IsMatch || pr.MRigidBToA == null)
+                        if (pr?.Eval == null || pr.MRigidBToA == null) // || !pr.Eval.IsMatch)
                         {
                             var fail_tx = 0.0;
                             var fail_ty = 0.0;
@@ -278,6 +357,170 @@ namespace StitchingImage.Stitch_Tools
                     return new PreviewResult(bmp, tx, ty, thetaRad * 180.0 / Math.PI, overlapPercent, matchSeconds, scaleA);
                 }
             }
+        }
+
+        private Bitmap BuildDebugPreview(EdgeInfo edge, StitchingConfig cfg)
+        {
+            if (edge == null || cfg == null)
+                return null;
+
+            if (cfg.Method == Method.Manual)
+            {
+                using (var imgARaw = LoadPreviewMat(edge.From.FilePath, PreviewMegapix, out var scaleA))
+                using (var imgBRaw = LoadPreviewMat(edge.To.FilePath, PreviewMegapix, out var scaleB))
+                using (var imgA = ApplyConvertScale(imgARaw, cfg))
+                using (var imgB = ApplyConvertScale(imgBRaw, cfg))
+                {
+                    if (imgA.Empty() || imgB.Empty())
+                        return null;
+
+                    var (tx, ty) = edge.Direction == EdgeDir.Horizontal
+                        ? (cfg.ManualOffsetHorizontalTx, cfg.ManualOffsetHorizontalTy)
+                        : (cfg.ManualOffsetVerticalTx, cfg.ManualOffsetVerticalTy);
+                    using (var rigidFull = CreateTranslationMat(tx, ty, 0))
+                    using (var rigidPreview = ScaleRigidTransform(rigidFull, scaleA, scaleB))
+                    using (var composed = ComposePreview(imgA, imgB, rigidPreview))
+                    {
+                        return BitmapConverter.ToBitmap(composed);
+                    }
+                }
+            }
+
+            var directionHint = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
+            var dxRobot = edge.To.XRobot - edge.From.XRobot;
+            var dyRobot = edge.To.YRobot - edge.From.YRobot;
+
+            using (var matcher = PairMatching.CreateMatcher(cfg.Clone()))
+            {
+                var debug = matcher.MatchPairWithDebug(edge.From.FilePath, edge.To.FilePath, dxRobot, dyRobot, edge.EstimateDistance, directionHint);
+                using (debug?.DebugInfo)
+                {
+                    var info = debug?.DebugInfo;
+                    if (info?.RoiA == null || info.RoiB == null || info.RoiA.Empty() || info.RoiB.Empty())
+                        return null;
+
+                    var matches = info.GetDisplayMatches();
+                    return DrawMatchesComposite(info.RoiA, info.RoiB, info.KeypointsA, info.KeypointsB, matches, info.Direction == Direction.Vertical);
+                }
+            }
+        }
+
+        private static Mat ApplyConvertScale(Mat src, StitchingConfig cfg)
+        {
+            if (src == null || src.Empty())
+                return src?.Clone() ?? new Mat();
+
+            if (cfg == null)
+                return src.Clone();
+
+            var dst = new Mat();
+            Cv2.ConvertScaleAbs(src, dst, cfg.ConvertAlpha, cfg.ConvertBeta);
+            return dst;
+        }
+
+        private static double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistance, double baseFrac)
+        {
+            if (estimateDistance <= 0)
+                return baseFrac;
+
+            var actual = direction == Direction.Horizontal ? Math.Abs(dxRobot) : Math.Abs(dyRobot);
+            if (actual <= 1e-9)
+                return baseFrac;
+
+            var scale = estimateDistance / actual;
+            //scale = Math.Max(3.5, Math.Min(3.0, scale));
+
+            var adjusted = baseFrac * scale;
+            return Math.Max(0.05, Math.Min(0.9, adjusted));
+        }
+
+        private static Mat ExtractEdgeRoi(
+            Mat img,
+            string side,
+            double frac,
+            int minPx,
+            out int ox,
+            out int oy,
+            out Rect roiRect)
+        {
+            frac = Math.Max(0.0, Math.Min(1.0, frac));
+            minPx = Math.Max(1, minPx);
+
+            var h = img.Rows;
+            var w = img.Cols;
+
+            roiRect = EdgeRoiRect(h, w, side, frac, minPx);
+            ox = roiRect.X;
+            oy = roiRect.Y;
+            return new Mat(img, roiRect);
+        }
+
+        private static Rect EdgeRoiRect(int h, int w, string side, double frac, int minPx)
+        {
+            if (side == "left" || side == "right")
+            {
+                var rw = (int)Math.Round(frac * w);
+                rw = Math.Max(minPx, Math.Min(w, rw));
+                var x = (side == "right") ? 0 : (w - rw);
+                return new Rect(x, 0, rw, h);
+            }
+
+            var rh = (int)Math.Round(frac * h);
+            rh = Math.Max(minPx, Math.Min(h, rh));
+            var y = (side == "top") ? 0 : (h - rh);
+            return new Rect(0, y, w, rh);
+        }
+
+        private static Bitmap DrawMatchesComposite(Mat imgA, Mat imgB, KeyPoint[] kpA, KeyPoint[] kpB, DMatch[] matches, bool vertical)
+        {
+            using (var a = EnsureColor(imgA))
+            using (var b = EnsureColor(imgB))
+            {
+                int outW;
+            int outH;
+            Point offsetB;
+            if (vertical)
+            {
+                outW = Math.Max(a.Width, b.Width);
+                outH = a.Height + b.Height;
+                offsetB = new Point(0, a.Height);
+            }
+            else
+            {
+                outW = a.Width + b.Width;
+                outH = Math.Max(a.Height, b.Height);
+                offsetB = new Point(a.Width, 0);
+            }
+
+                using (var canvas = new Mat(new OpenCvSharp.Size(outW, outH), MatType.CV_8UC3, Scalar.Black))
+                {
+                    a.CopyTo(new Mat(canvas, new Rect(0, 0, a.Width, a.Height)));
+                    b.CopyTo(new Mat(canvas, new Rect(offsetB.X, offsetB.Y, b.Width, b.Height)));
+
+                    foreach (var m in matches)
+                    {
+                        var pa = kpA[m.QueryIdx].Pt;
+                        var pb = kpB[m.TrainIdx].Pt;
+                        var p1 = new Point((int)Math.Round(pa.X), (int)Math.Round(pa.Y));
+                        var p2 = new Point((int)Math.Round(pb.X) + offsetB.X, (int)Math.Round(pb.Y) + offsetB.Y);
+                        Cv2.Line(canvas, p1, p2, Scalar.LimeGreen, 1);
+                        Cv2.Circle(canvas, p1, 2, Scalar.Red, -1);
+                        Cv2.Circle(canvas, p2, 2, Scalar.Blue, -1);
+                    }
+
+                    return BitmapConverter.ToBitmap(canvas);
+                }
+            }
+        }
+
+        private static Mat EnsureColor(Mat src)
+        {
+            if (src.Channels() == 3)
+                return src.Clone();
+
+            var dst = new Mat();
+            Cv2.CvtColor(src, dst, ColorConversionCodes.GRAY2BGR);
+            return dst;
         }
 
         private static Mat LoadPreviewMat(string path, double maxMegapix, out double scale)
@@ -595,5 +838,6 @@ namespace StitchingImage.Stitch_Tools
                 nudVTy.Value = ClampNudValue(nudVTy, ty);
             else nudVTy.Value = 0;
         }
+
     }
 }

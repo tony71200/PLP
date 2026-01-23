@@ -50,6 +50,7 @@ namespace StitchingImage.Stitch_Tools
             this.nudHTy = new System.Windows.Forms.NumericUpDown();
             this.lblStatus = new System.Windows.Forms.Label();
             this.btnRun = new System.Windows.Forms.Button();
+            this.btnDebug = new System.Windows.Forms.Button();
             this.cmbMode = new System.Windows.Forms.ComboBox();
             this.label1 = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
@@ -70,8 +71,8 @@ namespace StitchingImage.Stitch_Tools
             this.txtVMatchTime = new System.Windows.Forms.TextBox();
             this.splitPreview = new System.Windows.Forms.SplitContainer();
             this.grpHorizontal = new System.Windows.Forms.GroupBox();
-            this.grpVertical = new System.Windows.Forms.GroupBox();
             this.previewHorizontal = new StitchingImage.Stitch_Tools.ImagePreviewControl();
+            this.grpVertical = new System.Windows.Forms.GroupBox();
             this.previewVertical = new StitchingImage.Stitch_Tools.ImagePreviewControl();
             this.layoutMain.SuspendLayout();
             this.panelControls.SuspendLayout();
@@ -101,7 +102,7 @@ namespace StitchingImage.Stitch_Tools
             this.layoutMain.Location = new System.Drawing.Point(0, 0);
             this.layoutMain.Name = "layoutMain";
             this.layoutMain.RowCount = 2;
-            this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 145F));
+            this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.layoutMain.Size = new System.Drawing.Size(828, 400);
             this.layoutMain.TabIndex = 0;
@@ -114,6 +115,7 @@ namespace StitchingImage.Stitch_Tools
             this.panelControls.Controls.Add(this.groupBox_Manual);
             this.panelControls.Controls.Add(this.lblStatus);
             this.panelControls.Controls.Add(this.btnRun);
+            this.panelControls.Controls.Add(this.btnDebug);
             this.panelControls.Controls.Add(this.cmbMode);
             this.panelControls.Controls.Add(this.label1);
             this.panelControls.Controls.Add(this.label2);
@@ -201,6 +203,7 @@ namespace StitchingImage.Stitch_Tools
             this.label6.Size = new System.Drawing.Size(54, 12);
             this.label6.TabIndex = 12;
             this.label6.Text = "Horizontal";
+            this.label6.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // txtVTheta
             // 
@@ -234,6 +237,7 @@ namespace StitchingImage.Stitch_Tools
             this.label7.Size = new System.Drawing.Size(41, 12);
             this.label7.TabIndex = 13;
             this.label7.Text = "Vertical";
+            this.label7.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // txtHTx
             // 
@@ -265,7 +269,7 @@ namespace StitchingImage.Stitch_Tools
             this.groupBox_Manual.Controls.Add(this.tableLayoutPanel1);
             this.groupBox_Manual.Location = new System.Drawing.Point(214, 6);
             this.groupBox_Manual.Name = "groupBox_Manual";
-            this.groupBox_Manual.Size = new System.Drawing.Size(140, 81);
+            this.groupBox_Manual.Size = new System.Drawing.Size(140, 78);
             this.groupBox_Manual.TabIndex = 1;
             this.groupBox_Manual.TabStop = false;
             this.groupBox_Manual.Text = "Manual Tx/Ty";
@@ -285,7 +289,9 @@ namespace StitchingImage.Stitch_Tools
             this.tableLayoutPanel1.RowCount = 2;
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(134, 60);
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tableLayoutPanel1.Size = new System.Drawing.Size(134, 57);
             this.tableLayoutPanel1.TabIndex = 11;
             // 
             // nudHTx
@@ -368,7 +374,7 @@ namespace StitchingImage.Stitch_Tools
             // 
             this.lblStatus.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblStatus.AutoSize = true;
-            this.lblStatus.Location = new System.Drawing.Point(725, 38);
+            this.lblStatus.Location = new System.Drawing.Point(725, 64);
             this.lblStatus.Name = "lblStatus";
             this.lblStatus.Size = new System.Drawing.Size(35, 12);
             this.lblStatus.TabIndex = 22;
@@ -383,6 +389,16 @@ namespace StitchingImage.Stitch_Tools
             this.btnRun.TabIndex = 21;
             this.btnRun.Text = "Run Auto";
             this.btnRun.UseVisualStyleBackColor = true;
+            // 
+            // btnDebug
+            // 
+            this.btnDebug.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.btnDebug.Location = new System.Drawing.Point(727, 32);
+            this.btnDebug.Name = "btnDebug";
+            this.btnDebug.Size = new System.Drawing.Size(92, 23);
+            this.btnDebug.TabIndex = 22;
+            this.btnDebug.Text = "Debug";
+            this.btnDebug.UseVisualStyleBackColor = true;
             // 
             // cmbMode
             // 
@@ -554,6 +570,7 @@ namespace StitchingImage.Stitch_Tools
             // splitPreview.Panel2
             // 
             this.splitPreview.Panel2.Controls.Add(this.grpVertical);
+            this.splitPreview.Panel2MinSize = 100;
             this.splitPreview.Size = new System.Drawing.Size(822, 249);
             this.splitPreview.SplitterDistance = 378;
             this.splitPreview.TabIndex = 1;
@@ -569,17 +586,6 @@ namespace StitchingImage.Stitch_Tools
             this.grpHorizontal.TabStop = false;
             this.grpHorizontal.Text = "Horizontal Preview";
             // 
-            // grpVertical
-            // 
-            this.grpVertical.Controls.Add(this.previewVertical);
-            this.grpVertical.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpVertical.Location = new System.Drawing.Point(0, 0);
-            this.grpVertical.Name = "grpVertical";
-            this.grpVertical.Size = new System.Drawing.Size(440, 249);
-            this.grpVertical.TabIndex = 1;
-            this.grpVertical.TabStop = false;
-            this.grpVertical.Text = "Vertical Preview";
-            // 
             // previewHorizontal
             // 
             this.previewHorizontal.BackColor = System.Drawing.Color.DarkGray;
@@ -590,6 +596,17 @@ namespace StitchingImage.Stitch_Tools
             this.previewHorizontal.Name = "previewHorizontal";
             this.previewHorizontal.Size = new System.Drawing.Size(372, 228);
             this.previewHorizontal.TabIndex = 0;
+            // 
+            // grpVertical
+            // 
+            this.grpVertical.Controls.Add(this.previewVertical);
+            this.grpVertical.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grpVertical.Location = new System.Drawing.Point(0, 0);
+            this.grpVertical.Name = "grpVertical";
+            this.grpVertical.Size = new System.Drawing.Size(440, 249);
+            this.grpVertical.TabIndex = 1;
+            this.grpVertical.TabStop = false;
+            this.grpVertical.Text = "Vertical Preview";
             // 
             // previewVertical
             // 
@@ -637,6 +654,7 @@ namespace StitchingImage.Stitch_Tools
         private System.Windows.Forms.Panel panelControls;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Button btnRun;
+        private System.Windows.Forms.Button btnDebug;
         private System.Windows.Forms.ComboBox cmbMode;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Label label2;

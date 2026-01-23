@@ -22,22 +22,40 @@ namespace StitchingImage
         private int? _currentGroupId;
         private string _lastFolder;
         private string _outputFolder;
+        private readonly StitchingConfig _matchConfig;
         
         
         public MainForm(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
+            _matchConfig = _settings.MatchConfig?.Clone() ?? new StitchingConfig();
             InitializeComponent();
+            _cmbMatchMethod.Items.AddRange(new object[]
+            {
+                "Coarse+Fine",
+                "ORB",
+                "SIFT",
+                "BRISK",
+                "Manual"
+            });
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
             _cmbSaveMode.SelectedIndex = 0;
+            _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
             _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbCorner.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
+            _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
             SaveModeChanged(this, EventArgs.Empty);
-            UiLogger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
-
+            Logger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
+            Logger.Info("Application initialized.");
+            _offsetPreview.SetMatchConfig(_matchConfig);
+            UpdateMatchMethod();
+            nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
+            nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
+            nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
+            nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
         }
 
         private OrderMode CurrentMode => _cmbMode.SelectedIndex == 1 ? OrderMode.Branch : OrderMode.Snake;
@@ -68,6 +86,50 @@ namespace StitchingImage
                     case 3: return RobotDirection.Down;
                     default: return RobotDirection.Right;
                 }
+            }
+        }
+
+        private void UpdateMatchMethod()
+        {
+            switch (_cmbMatchMethod.SelectedIndex)
+            {
+                case 0:
+                    _matchConfig.Method = Method.CoarseFine;
+                    break;
+                case 1:
+                    _matchConfig.Method = Method.Orb;
+                    break;
+                case 2:
+                    _matchConfig.Method = Method.Sift;
+                    break;
+                case 3:
+                    _matchConfig.Method = Method.Brisk;
+                    break;
+                case 4:
+                    _matchConfig.Method = Method.Manual;
+                    break;
+                default:
+                    _matchConfig.Method = Method.CoarseFine;
+                    break;
+            }
+            Logger.Info($"Match method set to {_matchConfig.Method}.");
+        }
+
+        private static int MatchMethodIndex(Method method)
+        {
+            switch (method)
+            {
+                case Method.Orb:
+                    return 1;
+                case Method.Sift:
+                    return 2;
+                case Method.Brisk:
+                    return 3;
+                case Method.Manual:
+                    return 4;
+                case Method.CoarseFine:
+                default:
+                    return 0;
             }
         }
         private void ReloadCurrentFolderIfAny()
@@ -154,7 +216,7 @@ namespace StitchingImage
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 lbl_dir.Text = dlg.SelectedPath;
                 LoadFolder(dlg.SelectedPath);
-                UiLogger.Info($"New Directory: {dlg.SelectedPath}");
+                Logger.Info($"New Directory: {dlg.SelectedPath}");
             }
         }
 
@@ -186,6 +248,15 @@ namespace StitchingImage
             ReloadCurrentFolderIfAny();
         }
 
+        private void ApplyConfigChanges()
+        {
+            if (_matchConfig == null)
+                return;
+
+            _matchConfig.ConvertAlpha = (double)nudAlpha.Value;
+            _matchConfig.ConvertBeta = (double)nudBeta.Value;
+        }
+
         private void MainForm_Load(object sender, EventArgs e)
         {
             if (!string.IsNullOrWhiteSpace(_settings.LastFolderPath) && Directory.Exists(_settings.LastFolderPath))
@@ -195,7 +266,9 @@ namespace StitchingImage
         private void MainForm_FormClosing(object sender, FormClosingEventArgs e)
         {
             _settings.LastFolderPath = _lastFolder ?? string.Empty;
+            _settings.MatchConfig = _matchConfig.Clone();
             _settings.Save();
+            Logger.Info("Application closed.");
         }
 
         private void SaveModeChanged(object sender, EventArgs e)
@@ -243,19 +316,19 @@ namespace StitchingImage
 
         private StitchRunConfig BuildRunConfig()
         {
+            var matchCfg = _matchConfig.Clone();
+            matchCfg.WorkMegapix = 10;
+            matchCfg.CoarseWorkMegapix = 2;
+            matchCfg.FineWorkMegapix = 10;
+            matchCfg.RoiMatchFraction = 0.35;
+            matchCfg.RansacThresh = 5;
+            matchCfg.EnforceRobotDirection = true;
+            matchCfg.MaxPerpOffsetPx = 10;
+            matchCfg.PreferPerpOffsetConstraint = true;
+
             var cfg = new StitchRunConfig
             {
-                MatchCfg = new StitchingConfig
-                {
-                    WorkMegapix = 10,
-                    CoarseWorkMegapix = 2,
-                    FineWorkMegapix = 10,
-                    RoiMatchFraction = 0.35,
-                    RansacThresh = 5,
-                    EnforceRobotDirection = true,
-                    MaxPerpOffsetPx = 10,
-                    PreferPerpOffsetConstraint = true
-                },
+                MatchCfg = matchCfg,
                 UseRigidForGlobal = true,
                 ComposeMegapix = (double)_nudPreviewMp.Value,
                 MaxCanvasMegapix = 250,
@@ -344,6 +417,7 @@ namespace StitchingImage
 
             var runCfg = BuildRunConfig();
             run_btn.Enabled = false;
+            Logger.Info($"Run stitching: method={runCfg.MatchCfg.Method} alpha={runCfg.MatchCfg.ConvertAlpha:0.###} beta={runCfg.MatchCfg.ConvertBeta:0.###} h(tx,ty)=({runCfg.MatchCfg.ManualOffsetHorizontalTx:0.###},{runCfg.MatchCfg.ManualOffsetHorizontalTy:0.###}) v(tx,ty)=({runCfg.MatchCfg.ManualOffsetVerticalTx:0.###},{runCfg.MatchCfg.ManualOffsetVerticalTy:0.###})");
 
             using (var dialog = new ProcessDialog())
             {
@@ -366,6 +440,7 @@ namespace StitchingImage
                                 Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, out={res.OutputPath}");
                                 var bad = res.EdgeTransforms.Count(er => !er.Ok);
                                 Debug.WriteLine($"Edges total={res.EdgeTransforms.Count}, bad={bad}, fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
+                                Logger.Info($"Component {job.Component.ComponentIndex}: edges={res.EdgeTransforms.Count} bad={bad} fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
                             }
                         }
                     });
@@ -374,6 +449,7 @@ namespace StitchingImage
                 }
                 catch (Exception ex)
                 {
+                    Logger.Error("Stitching failed.", ex);
                     MessageBox.Show(this, $"Stitching failed: {ex.Message}", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 finally

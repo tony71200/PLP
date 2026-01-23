@@ -84,6 +84,8 @@ namespace StitchingImage.Stitch_Tools
             if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("Component.Points empty.");
             if (string.IsNullOrWhiteSpace(outputPath)) throw new ArgumentNullException(nameof(outputPath));
 
+            Logger.Info($"Start matching component {comp.ComponentIndex} images={comp.Points.Length} method={cfg.MatchCfg.Method}");
+
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
 
             //var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
@@ -93,8 +95,7 @@ namespace StitchingImage.Stitch_Tools
             var edgeResults = new List<EdgeTransform>(edges.Count);
 
             var swMatchTotal = Stopwatch.StartNew();
-            //using (var matcher = new ORBMatcher(cfg.MatchCfg))
-            using (var matcher = new CoarseFineMatcher(cfg.MatchCfg))
+            using (var matcher = PairMatching.CreateMatcher(cfg.MatchCfg))
             {
                 foreach (var e in edges)
                 {
@@ -113,11 +114,13 @@ namespace StitchingImage.Stitch_Tools
                             b.FilePath,
                             dxRobot: dx,
                             dyRobot: dy,
+                            estimateDistance: comp.EstimateDistance,
                             directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical));
 
                         swEdge.Stop();
 
                         var ok = pr?.Eval != null && pr.Eval.IsMatch;
+                        Logger.Info($"[MATCHING] {a.ImageId}->{b.ImageId} {PairMatching.ToHomoString(pr)} {PairMatching.ToEvalString(pr)}");
 
                         if (!ok)
                         {
@@ -144,6 +147,7 @@ namespace StitchingImage.Stitch_Tools
                     catch (Exception ex)
                     {
                         swEdge.Stop();
+                        Logger.Error($"Edge matching failed: {a.ImageId}->{b.ImageId}", ex);
                         edgeResults.Add(new EdgeTransform
                         {
                             AId = e.AId,
@@ -164,6 +168,7 @@ namespace StitchingImage.Stitch_Tools
             var swStitch = Stopwatch.StartNew();
             StitchingImage(comp, edgeResults, cfg, outputPath);
             swStitch.Stop();
+            Logger.Info($"Finished component {comp.ComponentIndex} matching={swMatchTotal.Elapsed.TotalMilliseconds:0.##}ms stitching={swStitch.Elapsed.TotalMilliseconds:0.##}ms output={outputPath}");
 
             return new OrderRunResult
             {
@@ -349,6 +354,10 @@ namespace StitchingImage.Stitch_Tools
                             t2.UsedFallback = true;
                             t2.Reason = src;
                         }
+
+                        var fbTx = HBToA.At<double>(0, 2);
+                        var fbTy = HBToA.At<double>(1, 2);
+                        Logger.Info($"[MATCHING FAILS: {aId}->{bId}] use {src} tx/ty={fbTx:0.###}/{fbTy:0.###} theta={thetaUse:0.####}");
                     }
 
                     poseFull[bId] = (Ha * HBToA).ToMat();

@@ -6,11 +6,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using OpenCvSharp;
 using OpenCvSharp.Features2D;
-using HalconDotNet;
 
 namespace StitchingImage.Stitch_Tools
 {
@@ -43,17 +40,25 @@ namespace StitchingImage.Stitch_Tools
                 }
             }
 
+            if (_cfg.Method == Method.Brisk)
+            {
+                _detector = BRISK.Create();
+                _methodUsed = "brisk";
+                return;
+            }
+
             _detector = ORB.Create(_cfg.OrbNFeatures);
             _methodUsed = "orb";
         }
 
         public override PairResult MatchPair(string imgAPath, string imgBPath, 
-            double dxRobot, double dyRobot, Direction? directionHint = null)
+            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
         {
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
 
             var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistance);
 
             Size aOrig, bOrig;
             double scaleAWork, scaleBWork;
@@ -75,8 +80,8 @@ namespace StitchingImage.Stitch_Tools
 
                 int ax, ay, bx, by;
                 Rect aRoiRect, bRoiRect;
-                using (var aRoi = ExtractEdgeRoi(imgAWork, aSide, _cfg.RoiMatchFraction, _cfg.RoiMinPx, out ax, out ay, out aRoiRect))
-                using (var bRoi = ExtractEdgeRoi(imgBWork, bSide, _cfg.RoiMatchFraction, _cfg.RoiMinPx, out bx, out by, out bRoiRect))
+                using (var aRoi = ExtractEdgeRoi(imgAWork, aSide, roiFrac, _cfg.RoiMinPx, out ax, out ay, out aRoiRect))
+                using (var bRoi = ExtractEdgeRoi(imgBWork, bSide, roiFrac, _cfg.RoiMinPx, out bx, out by, out bRoiRect))
                 {
                     KeyPoint[] kpA, kpB;
 
@@ -131,58 +136,79 @@ namespace StitchingImage.Stitch_Tools
                             {
                                 NormalizeHomographyInPlace(hWork64);
 
-                                var hFull = HomographyFullFromScaled(hWork64, scaleAWork, scaleBWork);
-                                var tx_full_test = hFull.At<double>(0, 2);
-                                var ty_full_test = hFull.At<double>(1, 2);
-                                var nInliers = CountInliersAnyShape(inlierMask);
-                                var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
-
-                                var srcFullPts = srcWork.Select(p => new Point2f(p.X / (float)scaleBWork, p.Y / (float)scaleBWork)).ToArray();
-                                var dstFullPts = dstWork.Select(p => new Point2f(p.X / (float)scaleAWork, p.Y / (float)scaleAWork)).ToArray();
-
-                                var rmse = ComputeRmse(srcFullPts, dstFullPts, hFull, inlierMask);
-                                var overlap = OverlapRatio(aOrig, bOrig, hFull);
-
-                                var (mRigid, dtheta, tx, ty) = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
-                                //var overlap = OverlapRatio(aOrig, bOrig, mRigid);
-                                var ev = new PairEval
+                                using (var refinedWork = TryRefineWithEcc(aRoi, bRoi, hWork64))
                                 {
-                                    NKpA = kpA.Length,
-                                    NKpB = kpB.Length,
-                                    NMatches = matches.Count,
-                                    NInliers = nInliers,
-                                    InlierRatio = inlierRatio,
-                                    Rmse = rmse,
-                                    OverlapRatio = overlap,
-                                    IsMatch = true,
-                                    Reason = "ok"
-                                };
+                                    var hWorkForFull = refinedWork ?? hWork64;
+                                    var hFull = HomographyFullFromScaled(hWorkForFull, scaleAWork, scaleBWork);
+                                    TryEstimateSeamMask(imgAWork, imgBWork, hWorkForFull);
 
-                                if (nInliers < _cfg.MinInliers) { ev.IsMatch = false; ev.Reason = "too_few_inliers"; }
-                                else if (inlierRatio < _cfg.MinInlierRatio) { ev.IsMatch = false; ev.Reason = "low_inlier_ratio"; }
-                                else if (rmse > _cfg.MaxRmse) { ev.IsMatch = false; ev.Reason = "high_rmse"; }
-                                else if (overlap < _cfg.MinOverlapRatio) { ev.IsMatch = false; ev.Reason = "low_overlap"; }
-                                else if (Math.Abs(dtheta) > DegreesToRadians(_cfg.MaxAbsRotationDeg)) { ev.IsMatch = false; ev.Reason = "rotation_too_large"; }
-                                else if (_cfg.EnforceRobotDirection && !IsRobotDirectionConsistent(direction, dxRobot, dyRobot, tx, ty))
-                                {
-                                    ev.IsMatch = false;
-                                    ev.Reason = "robot_direction_mismatch";
+                                    var tx_full_test = hFull.At<double>(0, 2);
+                                    var ty_full_test = hFull.At<double>(1, 2);
+                                    var nInliers = CountInliersAnyShape(inlierMask);
+                                    var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
+
+                                    var srcFullPts = srcWork.Select(p => new Point2f(p.X / (float)scaleBWork, p.Y / (float)scaleBWork)).ToArray();
+                                    var dstFullPts = dstWork.Select(p => new Point2f(p.X / (float)scaleAWork, p.Y / (float)scaleAWork)).ToArray();
+
+                                    var rmse = ComputeRmse(srcFullPts, dstFullPts, hFull, inlierMask);
+                                    var overlap = OverlapRatio(aOrig, bOrig, hFull);
+
+                                    var (dtheta, tx, ty) = PoseFromHomography(hFull);
+                                    var ev = EvaluatePair(direction, dxRobot, dyRobot, kpA.Length, kpB.Length, matches.Count, nInliers, inlierRatio, rmse, overlap, dtheta, tx, ty);
+
+                                    Mat mRigid;
+                                    if (ev.IsMatch)
+                                    {
+                                        mRigid = BuildRigid(dtheta, tx, ty);
+                                    }
+                                    else
+                                    {
+                                        var rigid = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
+                                        mRigid = rigid.MRigid2x3;
+                                        dtheta = rigid.DThetaRad;
+                                        tx = rigid.Tx;
+                                        ty = rigid.Ty;
+                                    }
+
+                                    if (!ev.IsMatch)
+                                        Logger.Warning($"[MATCHING FAIL] {ev.Reason} tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
+                                    Logger.Info($"[MATCHING] tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
+                                    return new PairResult
+                                    {
+                                        HFullBToA = hFull,   // caller disposes
+                                        MRigidBToA = mRigid, // caller disposes
+                                        DThetaRad = dtheta,
+                                        Tx = tx,
+                                        Ty = ty,
+                                        Eval = ev
+                                    };
                                 }
-                                UiLogger.Info($"tx {tx} | ty {ty}");
-                                return new PairResult
-                                {
-                                    HFullBToA = hFull,   // caller disposes
-                                    MRigidBToA = mRigid, // caller disposes
-                                    DThetaRad = dtheta,
-                                    Tx = tx,
-                                    Ty = ty,
-                                    Eval = ev
-                                };
                             }
                         }
                     }
                 }
             }
+        }
+
+        public override MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath,
+            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+        {
+            var result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+            MatchDebugInfo debug = null;
+            try
+            {
+                debug = BuildDebugInfo(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"Debug match data skipped: {ex.Message}");
+            }
+
+            return new MatchPairDebugResult
+            {
+                Result = result,
+                DebugInfo = debug
+            };
         }
 
         // -------------------------
@@ -354,6 +380,64 @@ namespace StitchingImage.Stitch_Tools
             }
         }
 
+        private MatchDebugInfo BuildDebugInfo(string imgAPath, string imgBPath,
+            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint)
+        {
+            if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
+            if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
+
+            var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistance);
+
+            Size aOrig, bOrig;
+            double scaleAWork, scaleBWork;
+
+            using (var imgAWork = ReadForWork(imgAPath, _cfg.WorkMegapix, out aOrig, out scaleAWork))
+            using (var imgBWork = ReadForWork(imgBPath, _cfg.WorkMegapix, out bOrig, out scaleBWork))
+            {
+                string aSide, bSide;
+                if (direction == Direction.Horizontal)
+                {
+                    if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
+                    else { aSide = "left"; bSide = "right"; }
+                }
+                else
+                {
+                    if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
+                    else { aSide = "bottom"; bSide = "top"; }
+                }
+
+                int ax, ay, bx, by;
+                Rect aRoiRect, bRoiRect;
+                using (var aRoi = ExtractEdgeRoi(imgAWork, aSide, roiFrac, _cfg.RoiMinPx, out ax, out ay, out aRoiRect))
+                using (var bRoi = ExtractEdgeRoi(imgBWork, bSide, roiFrac, _cfg.RoiMinPx, out bx, out by, out bRoiRect))
+                using (var desA = new Mat())
+                using (var desB = new Mat())
+                {
+                    DetectAndCompute(_detector, aRoi, out var kpA, desA);
+                    DetectAndCompute(_detector, bRoi, out var kpB, desB);
+
+                    var matches = MatchKnn2(desA, desB, _methodUsed, _cfg.RatioTest, _cfg.AllowCloseSecondBest, _cfg.CloseDiff);
+                    var filtered = FilterMatchesByDirection(matches, kpA, kpB, ax, ay, bx, by, direction, scaleAWork);
+                    var selectedPool = filtered.Count > 4 ? filtered : matches;
+                    var selected = selectedPool.Take(Math.Max(1, Math.Max(4, _cfg.MaxHomoMatches))).ToArray();
+
+                    return new MatchDebugInfo
+                    {
+                        RoiA = aRoi.Clone(),
+                        RoiB = bRoi.Clone(),
+                        KeypointsA = kpA,
+                        KeypointsB = kpB,
+                        RawMatches = matches.ToArray(),
+                        FilteredMatches = filtered.ToArray(),
+                        SelectedMatches = selected,
+                        Direction = direction,
+                        Stage = "orb"
+                    };
+                }
+            }
+        }
+
         private List<DMatch> FilterMatchesByDirection(
             List<DMatch> matches,
             KeyPoint[] kpA,
@@ -399,6 +483,87 @@ namespace StitchingImage.Stitch_Tools
             var dst = new Mat();
             h.ConvertTo(dst, MatType.CV_64FC1);
             return dst;
+        }
+
+        private static Mat TryRefineWithEcc(Mat aRoi, Mat bRoi, Mat hWork64)
+        {
+            try
+            {
+                using (var initWarp = BuildRigidFromHomography(hWork64))
+                {
+                    var criteria = new TermCriteria(CriteriaTypes.Count | CriteriaTypes.Eps, 30, 1e-6);
+                    var refinedWarp = AlignmentRefinement.RefineWithEcc(aRoi, bRoi, initWarp, MotionTypes.Euclidean, criteria);
+                    var refined = HomographyFromRigid(refinedWarp);
+                    refinedWarp.Dispose();
+                    return refined;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"ECC refine skipped: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static void TryEstimateSeamMask(Mat imgAWork, Mat imgBWork, Mat hWork64)
+        {
+            try
+            {
+                using (var warpedB = new Mat())
+                {
+                    Cv2.WarpPerspective(imgBWork, warpedB, hWork64, new Size(imgAWork.Width, imgAWork.Height));
+                    using (var mask = AlignmentRefinement.EstimateSeamMask(imgAWork, warpedB))
+                    {
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"Seam mask skipped: {ex.Message}");
+            }
+        }
+
+        private static (double DThetaRad, double Tx, double Ty) PoseFromHomography(Mat hFull64)
+        {
+            var a = hFull64.At<double>(0, 0);
+            var c = hFull64.At<double>(1, 0);
+            var theta = Math.Atan2(c, a);
+            var tx = hFull64.At<double>(0, 2);
+            var ty = hFull64.At<double>(1, 2);
+            return (theta, tx, ty);
+        }
+
+        private static Mat BuildRigid(double thetaRad, double tx, double ty)
+        {
+            var cos = Math.Cos(thetaRad);
+            var sin = Math.Sin(thetaRad);
+            var m = new Mat(2, 3, MatType.CV_64FC1);
+            m.Set<double>(0, 0, cos);
+            m.Set<double>(0, 1, -sin);
+            m.Set<double>(0, 2, tx);
+            m.Set<double>(1, 0, sin);
+            m.Set<double>(1, 1, cos);
+            m.Set<double>(1, 2, ty);
+            return m;
+        }
+
+        private static Mat BuildRigidFromHomography(Mat hWork64)
+        {
+            var (theta, tx, ty) = PoseFromHomography(hWork64);
+            return BuildRigid(theta, tx, ty);
+        }
+
+        private static Mat HomographyFromRigid(Mat rigid)
+        {
+            var h = Mat.Eye(3, 3, MatType.CV_64FC1).ToMat();
+            for (int r = 0; r < 2; r++)
+            {
+                for (int c = 0; c < 3; c++)
+                {
+                    h.Set(r, c, rigid.At<double>(r, c));
+                }
+            }
+            return h;
         }
 
         private static void NormalizeHomographyInPlace(Mat h64)
@@ -663,8 +828,6 @@ namespace StitchingImage.Stitch_Tools
             return dst;
         }
 
-        private static double DegreesToRadians(double deg) => deg * Math.PI / 180.0;
-
         private static bool IsInlier(Mat mask, int i)
         {
             // mask can be Nx1 or 1xN depending on OpenCV path
@@ -715,7 +878,7 @@ namespace StitchingImage.Stitch_Tools
 
             using (var matcher = new ORBMatcher(cfg))
             {
-                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy);
+                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy, comp.EstimateDistance);
                 try
                 {
                     var ev = res.Eval;

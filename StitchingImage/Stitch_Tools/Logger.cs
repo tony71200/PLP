@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace StitchingImage.Stitch_Tools
 {
     public enum LogLevel { Info, Warning, Error }
-    public static class UiLogger
+    public static class Logger
     {
         private static readonly object _lock = new object();
         private static ListBox _listBox;
@@ -28,7 +28,7 @@ namespace StitchingImage.Stitch_Tools
         }
 
         public static void Info(string message) => Log(LogLevel.Info, message);
-        public static void Warining(string message) => Log(LogLevel.Warning, message);
+        public static void Warning(string message) => Log(LogLevel.Warning, message);
 
         public static void Error(string message, Exception ex = null)
         {

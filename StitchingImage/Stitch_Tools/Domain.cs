@@ -67,6 +67,7 @@ namespace StitchingImage.Stitch_Tools
         public ImageInfo[] Points { get; set; }
         public Bounds2D Bounds { get; set; }
         public OrderGraph Graph { get; set; }
+        public double EstimateDistance { get; set; }
     }
 
     /// <summary>
