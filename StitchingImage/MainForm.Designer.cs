@@ -74,6 +74,7 @@
             this.LogtabPage = new System.Windows.Forms.TabPage();
             this.Log_ListBox = new System.Windows.Forms.ListBox();
             this.tabPage_config = new System.Windows.Forms.TabPage();
+            this.tagPageProtocol = new System.Windows.Forms.TabPage();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -638,6 +639,7 @@
             this.tabControlMain.Controls.Add(this.tabPage2);
             this.tabControlMain.Controls.Add(this.LogtabPage);
             this.tabControlMain.Controls.Add(this.tabPage_config);
+            this.tabControlMain.Controls.Add(this.tagPageProtocol);
             this.tabControlMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabControlMain.Location = new System.Drawing.Point(0, 0);
             this.tabControlMain.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
@@ -764,6 +766,15 @@
             this.tabPage_config.Text = "Config";
             this.tabPage_config.UseVisualStyleBackColor = true;
             // 
+            // tagPageProtocol
+            // 
+            this.tagPageProtocol.Location = new System.Drawing.Point(4, 22);
+            this.tagPageProtocol.Name = "tagPageProtocol";
+            this.tagPageProtocol.Size = new System.Drawing.Size(677, 214);
+            this.tagPageProtocol.TabIndex = 4;
+            this.tagPageProtocol.Text = "Protocol";
+            this.tagPageProtocol.UseVisualStyleBackColor = true;
+            // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -855,5 +866,6 @@
         private System.Windows.Forms.NumericUpDown nudAlpha;
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.TabPage tabPage_config;
+        private System.Windows.Forms.TabPage tagPageProtocol;
     }
 }
