@@ -305,7 +305,7 @@ namespace StitchingImage.Stitch_Tools
                         var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, edge.EstimateDistance, direction);
                         sw.Stop();
                         matchSeconds = sw.Elapsed.TotalSeconds;
-                        if (pr?.Eval == null || pr.MRigidBToA == null) // || !pr.Eval.IsMatch)
+                        if (pr?.Eval == null || pr.MRigidBToA == null || !pr.Eval.IsMatch)
                         {
                             var fail_tx = 0.0;
                             var fail_ty = 0.0;
@@ -839,5 +839,9 @@ namespace StitchingImage.Stitch_Tools
             else nudVTy.Value = 0;
         }
 
+        private void button1_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }

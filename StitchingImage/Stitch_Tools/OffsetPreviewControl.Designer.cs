@@ -74,6 +74,7 @@ namespace StitchingImage.Stitch_Tools
             this.previewHorizontal = new StitchingImage.Stitch_Tools.ImagePreviewControl();
             this.grpVertical = new System.Windows.Forms.GroupBox();
             this.previewVertical = new StitchingImage.Stitch_Tools.ImagePreviewControl();
+            this.button1 = new System.Windows.Forms.Button();
             this.layoutMain.SuspendLayout();
             this.panelControls.SuspendLayout();
             this.groupBox_Rst.SuspendLayout();
@@ -109,6 +110,7 @@ namespace StitchingImage.Stitch_Tools
             // 
             // panelControls
             // 
+            this.panelControls.Controls.Add(this.button1);
             this.panelControls.Controls.Add(this.btn_VMove);
             this.panelControls.Controls.Add(this.btn_Hmove);
             this.panelControls.Controls.Add(this.groupBox_Rst);
@@ -619,6 +621,16 @@ namespace StitchingImage.Stitch_Tools
             this.previewVertical.Size = new System.Drawing.Size(434, 228);
             this.previewVertical.TabIndex = 0;
             // 
+            // button1
+            // 
+            this.button1.Location = new System.Drawing.Point(727, 96);
+            this.button1.Name = "button1";
+            this.button1.Size = new System.Drawing.Size(75, 23);
+            this.button1.TabIndex = 37;
+            this.button1.Text = "TestPharse";
+            this.button1.UseVisualStyleBackColor = true;
+            this.button1.Click += new System.EventHandler(this.button1_Click);
+            // 
             // OffsetPreviewControl
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
@@ -696,5 +708,6 @@ namespace StitchingImage.Stitch_Tools
         private System.Windows.Forms.Button btn_VMove;
         private System.Windows.Forms.Button btn_Hmove;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel2;
+        private System.Windows.Forms.Button button1;
     }
 }

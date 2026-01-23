@@ -13,7 +13,8 @@ namespace StitchingImage.Stitch_Tools
         // Example: CameraImage10_9#1_51452.03_90913.28.bmp
         //          CameraImage<ID>_<pos>#<group>_<y>_<x>.<ext>
         private static readonly Regex Rx = new Regex(
-            @"CameraImage(?<id>\d+)_.*#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?)_(?<x>-?\d+(?:\.\d+)?)(?:\.\w+)$",
+            //@"CameraImage(?<id>\d+)_.*#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?)_(?<x>-?\d+(?:\.\d+)?)(?:\.\w+)$",
+            @"CameraImage(?<id>\d+)_(?<position>\d+)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?)_(?<x>-?\d+(?:\.\d+)?)(?:\.\w+)$",
             RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         public static bool TryParse(string filePath, bool invertX, out ImageInfo info)
@@ -24,12 +25,14 @@ namespace StitchingImage.Stitch_Tools
             var m = Rx.Match(name);
             if (!m.Success) return false;
 
-            int id, group;
+            int id, group, position;
             double x, y;
 
             if (!int.TryParse(m.Groups["id"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id))
                 return false;
             if (!int.TryParse(m.Groups["group"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out group))
+                return false;
+            if (!int.TryParse(m.Groups["position"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out position))
                 return false;
 
             if (!double.TryParse(m.Groups["x"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out x))
@@ -39,7 +42,7 @@ namespace StitchingImage.Stitch_Tools
 
             if (invertX) x = -x;
 
-            info = new ImageInfo(filePath, group, id, x, y);
+            info = new ImageInfo(filePath, group, id, position, x, y);
             return true;
         }
     }

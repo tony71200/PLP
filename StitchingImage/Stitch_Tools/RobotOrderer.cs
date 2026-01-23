@@ -23,13 +23,15 @@ namespace StitchingImage.Stitch_Tools
                 };
             }
 
-            var d0 = EstimateTypicalStep(images);
-            if (d0 <= 0) d0 = 1.0;
+            var (dX, dY) = EstimateTypicalStep(images);
+            if (dX <= 0) dX = 1.0;
+            if (dY <= 0) dY = 1.0;
 
-            var connectThr = Math.Max(1e-9, opt.GapFactor * d0);
-            var rowTol = Math.Max(1e-9, opt.RowFactor * d0);
+            var connectThrMax = Math.Max(1e-9, opt.GapFactor * dX);
+            var connectThrMin = Math.Max(1e-9, 0.3 * dX);
+            var rowTol = Math.Max(1e-9, opt.RowFactor * dX);
 
-            var comps = ConnectedComponents(images, connectThr);
+            var comps = ConnectedComponents(images, connectThrMax, connectThrMin);
 
             // Sort components using StartCorner and RobotDirection (rough “scan order”).
             comps.Sort((a, b) => CompareComponents(a, b, opt));
@@ -48,7 +50,7 @@ namespace StitchingImage.Stitch_Tools
                     Points = pts,
                     Bounds = Bounds2D.FromPoints(pts),
                     Graph = graph,
-                    EstimateDistance = d0
+                    EstimateDistance = dX
                 });
             }
                 
@@ -56,7 +58,7 @@ namespace StitchingImage.Stitch_Tools
             {
                 GroupId = groupId,
                 Components = components.ToArray(),
-                EstimateDistance = d0
+                EstimateDistance = dX
                 
             };
         }
@@ -103,14 +105,16 @@ namespace StitchingImage.Stitch_Tools
         }
 
         #region Logic in Order
-        private static double EstimateTypicalStep(ImageInfo[] pts)
+        private static (double, double) EstimateTypicalStep(ImageInfo[] pts)
         {
-            if (pts.Length < 2) return 0;
+            if (pts.Length < 2) return (0.0,0.0);
 
-            var nearest = new double[pts.Length];
+            var nearestX = new double[pts.Length];
+            var nearestY = new double[pts.Length];
             for (int i = 0; i < pts.Length; i++)
             {
-                double best = double.PositiveInfinity;
+                double bestX = double.PositiveInfinity;
+                double bestY = double.PositiveInfinity;
                 var xi = pts[i].XRobot;
                 var yi = pts[i].YRobot;
 
@@ -120,14 +124,22 @@ namespace StitchingImage.Stitch_Tools
                     var dx = xi - pts[j].XRobot;
                     var dy = yi - pts[j].YRobot;
                     var d = Math.Sqrt(dx * dx + dy * dy);
-                    if (d < best) best = d;
+                    if ((Math.Abs(dx) > Math.Abs(dy)) && d < bestX)
+                    {
+                        bestX = d;
+                    }
+                    else if ((Math.Abs(dx) < Math.Abs(dy)) && (d < bestY))
+                    {
+                        bestY = d;
+                    }
                 }
-
-                nearest[i] = (double.IsNaN(best) ||double.IsInfinity(best)) ? 0 : best;
+                
+                nearestX[i] = (double.IsNaN(bestX) ||double.IsInfinity(bestX)) ? 0 : bestX;
+                nearestY[i] = (double.IsNaN(bestY) ||double.IsInfinity(bestY)) ? 0 : bestY;
             }
-
-            Array.Sort(nearest);
-            return Median(nearest);
+            Array.Sort(nearestX);
+            Array.Sort(nearestY);
+            return (Median(nearestX), Median(nearestY));
         }
 
         private static double Median(double[] sorted)
@@ -138,7 +150,7 @@ namespace StitchingImage.Stitch_Tools
             return (sorted[(n / 2) - 1] + sorted[n / 2]) / 2.0;
         }
 
-        private static List<ImageInfo[]> ConnectedComponents(ImageInfo[] pts, double thr)
+        private static List<ImageInfo[]> ConnectedComponents(ImageInfo[] pts, double thrMax, double thrMin)
         {
             int n = pts.Length;
             var visited = new bool[n];
@@ -168,7 +180,7 @@ namespace StitchingImage.Stitch_Tools
                         var dx = xu - pts[v].XRobot;
                         var dy = yu - pts[v].YRobot;
                         var d = Math.Sqrt(dx * dx + dy * dy);
-                        if (d <= thr)
+                        if (d <= thrMax && d > thrMin)
                         {
                             visited[v] = true;
                             q.Enqueue(v);

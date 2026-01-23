@@ -14,7 +14,6 @@ namespace StitchingImage.Stitch_Tools
     public partial class PathCanvasControl : UserControl
     {
         private OrderedGroupResult _data;
-        private OrderMode _mode = OrderMode.Branch;
         private readonly Font _labelFont = new Font("Segoe UI", 9f, FontStyle.Regular);
         private readonly Font _axisFont = new Font("Segoe UI", 8f, FontStyle.Regular);
         public PathCanvasControl()
@@ -72,7 +71,7 @@ namespace StitchingImage.Stitch_Tools
             }
             float scale = (float)Math.Min(plotW / spanX, plotH / spanY);
             // optional clamp (avoid absurd zoom)
-            if (scale > 50_000f) scale = 50_000f;
+            if (scale > 25_000f) scale = 25_000f;
             Func<ImageInfo, PointF> map = p =>
             {
                 float x = (float)((p.XRobot - bounds.MinX) * scale + padLeft);
@@ -129,7 +128,7 @@ namespace StitchingImage.Stitch_Tools
                         var pt = map(p);
                         const float r = 4.8f;
                         g.FillEllipse(brPoint, pt.X - r, pt.Y - r, 2 * r, 2 * r);
-                        g.DrawString(p.ImageId.ToString(), _labelFont, brText, pt.X + 6, pt.Y - 18);
+                        g.DrawString($"{p.ImageId}_{p.PositionId}", _labelFont, brText, pt.X + 2, pt.Y - 18);
                     }
 
                     // draw HNext edges first (within row)
