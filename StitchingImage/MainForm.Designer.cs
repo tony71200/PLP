@@ -73,6 +73,7 @@
             this._offsetPreview = new StitchingImage.Stitch_Tools.OffsetPreviewControl();
             this.LogtabPage = new System.Windows.Forms.TabPage();
             this.Log_ListBox = new System.Windows.Forms.ListBox();
+            this.tabPage_config = new System.Windows.Forms.TabPage();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -132,7 +133,7 @@
             this.tool_layout.Name = "tool_layout";
             this.tool_layout.RowCount = 1;
             this.tool_layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.tool_layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 151F));
+            this.tool_layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 118F));
             this.tool_layout.Size = new System.Drawing.Size(685, 118);
             this.tool_layout.TabIndex = 0;
             // 
@@ -628,7 +629,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(645, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(702, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain
@@ -636,6 +637,7 @@
             this.tabControlMain.Controls.Add(this.tabPage1);
             this.tabControlMain.Controls.Add(this.tabPage2);
             this.tabControlMain.Controls.Add(this.LogtabPage);
+            this.tabControlMain.Controls.Add(this.tabPage_config);
             this.tabControlMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabControlMain.Location = new System.Drawing.Point(0, 0);
             this.tabControlMain.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
@@ -719,7 +721,7 @@
             this.tabPage2.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tabPage2.Name = "tabPage2";
             this.tabPage2.Padding = new System.Windows.Forms.Padding(2, 1, 2, 1);
-            this.tabPage2.Size = new System.Drawing.Size(840, 278);
+            this.tabPage2.Size = new System.Drawing.Size(677, 214);
             this.tabPage2.TabIndex = 1;
             this.tabPage2.Text = "Settup offset";
             this.tabPage2.UseVisualStyleBackColor = true;
@@ -728,9 +730,9 @@
             // 
             this._offsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
             this._offsetPreview.Location = new System.Drawing.Point(2, 1);
-            this._offsetPreview.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this._offsetPreview.Margin = new System.Windows.Forms.Padding(6);
             this._offsetPreview.Name = "_offsetPreview";
-            this._offsetPreview.Size = new System.Drawing.Size(836, 276);
+            this._offsetPreview.Size = new System.Drawing.Size(673, 212);
             this._offsetPreview.TabIndex = 0;
             // 
             // LogtabPage
@@ -738,26 +740,39 @@
             this.LogtabPage.Controls.Add(this.Log_ListBox);
             this.LogtabPage.Location = new System.Drawing.Point(4, 22);
             this.LogtabPage.Name = "LogtabPage";
-            this.LogtabPage.Size = new System.Drawing.Size(840, 278);
+            this.LogtabPage.Size = new System.Drawing.Size(677, 214);
             this.LogtabPage.TabIndex = 2;
             this.LogtabPage.Text = "Logging";
             this.LogtabPage.UseVisualStyleBackColor = true;
             // 
             // Log_ListBox
             // 
+            this.Log_ListBox.Dock = System.Windows.Forms.DockStyle.Fill;
             this.Log_ListBox.FormattingEnabled = true;
             this.Log_ListBox.ItemHeight = 12;
-            this.Log_ListBox.Location = new System.Drawing.Point(8, 3);
+            this.Log_ListBox.Location = new System.Drawing.Point(0, 0);
             this.Log_ListBox.Name = "Log_ListBox";
-            this.Log_ListBox.Size = new System.Drawing.Size(465, 268);
+            this.Log_ListBox.Size = new System.Drawing.Size(677, 214);
             this.Log_ListBox.TabIndex = 0;
+            // 
+            // tabPage_config
+            // 
+            this.tabPage_config.Location = new System.Drawing.Point(4, 22);
+            this.tabPage_config.Name = "tabPage_config";
+            this.tabPage_config.Size = new System.Drawing.Size(677, 214);
+            this.tabPage_config.TabIndex = 3;
+            this.tabPage_config.Text = "Config";
+            this.tabPage_config.UseVisualStyleBackColor = true;
             // 
             // MainForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.AutoScroll = true;
+            this.AutoSize = true;
             this.ClientSize = new System.Drawing.Size(685, 360);
             this.Controls.Add(this.splitMain);
+            this.DoubleBuffered = true;
             this.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.Name = "MainForm";
             this.Text = "PLP";
@@ -839,5 +854,6 @@
         private System.Windows.Forms.NumericUpDown nudBeta;
         private System.Windows.Forms.NumericUpDown nudAlpha;
         private System.Windows.Forms.Label label7;
+        private System.Windows.Forms.TabPage tabPage_config;
     }
 }
