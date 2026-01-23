@@ -13,48 +13,6 @@ namespace StitchingImage.Stitch_Tools
     public enum Direction { Horizontal, Vertical }
     public enum Method { Orb, Sift, Brisk, Manual, CoarseFine }
 
-    public sealed class StitchingConfig
-    {
-        public Method Method {  get; set; } = Method.CoarseFine;
-        public int OrbNFeatures { get; set; } = 500;
-
-        public double RatioTest { get; set; } = 0.75;
-        public bool AllowCloseSecondBest { get; set; } = true;
-        public double CloseDiff { get; set; } = 3.0;
-        public int MaxHomoMatches { get; set; } = 45;
-
-        public double WorkMegapix { get; set; } = 10.0;
-        public double CoarseWorkMegapix { get; set; } = 2.0;
-        public double FineWorkMegapix { get; set; } = 10.0;
-
-        public double RoiMatchFraction { get; set; } = 0.03;
-        public int RoiMinPx { get; set; } = 64;
-
-        public double RansacThresh { get; set; } = 5.0;
-        public double RansacConf { get; set; } = 0.995;
-        public int RansacMaxIters { get; set; } = 4000;
-
-        public int MinInliers { get; set; } = 4;
-        public double MinInlierRatio { get; set; } = 0.1;
-        public double MaxRmse { get; set; } = 10.0;
-        public double MinOverlapRatio { get; set; } = 0.01;
-        public double MaxAbsRotationDeg { get; set; } = 8.0;
-
-        public bool EnforceRobotDirection { get; set; } = true;
-        public double MinAbsTranslationForRobotCheck { get; set; } = 1.0;
-        public double MaxPerpOffsetPx { get; set; } = 10.0;
-        public bool PreferPerpOffsetConstraint { get; set; } = true;
-
-        public double ConvertAlpha { get; set; } = 1.0;
-        public double ConvertBeta { get; set; } = -15.0;
-        public double ManualOffsetHorizontalTx { get; set; }
-        public double ManualOffsetHorizontalTy { get; set; }
-        public double ManualOffsetVerticalTx { get; set; }
-        public double ManualOffsetVerticalTy { get; set; }
-
-        public StitchingConfig Clone() => (StitchingConfig)MemberwiseClone();
-    }
-
     public sealed class PairEval
     {
         public bool IsMatch { get; set; }

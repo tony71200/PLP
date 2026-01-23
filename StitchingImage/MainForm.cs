@@ -1,4 +1,5 @@
-﻿using StitchingImage.Stitch_Tools;
+﻿using StitchingImage.Connection;
+using StitchingImage.Stitch_Tools;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -23,8 +24,11 @@ namespace StitchingImage
         private string _lastFolder;
         private string _outputFolder;
         private readonly StitchingConfig _matchConfig;
-        
-        
+        private readonly TcpConnectionManager _connectionManager = new TcpConnectionManager();
+
+        private const string DefaultHost = "127.0.0.1";
+        private const int DefaultPort = 9000;
+
         public MainForm(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
@@ -56,6 +60,11 @@ namespace StitchingImage
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
+
+            _configGrid.Initialize(_matchConfig, SaveConfigChanges);
+            _connectionManager.StateChanged += OnConnectionStateChanged;
+            cnt_btn.Click += (s, e) => ToggleConnection();
+            tcp_txt.Text = "Disconnected";
         }
 
         private OrderMode CurrentMode => _cmbMode.SelectedIndex == 1 ? OrderMode.Branch : OrderMode.Snake;
@@ -113,6 +122,8 @@ namespace StitchingImage
                     break;
             }
             Logger.Info($"Match method set to {_matchConfig.Method}.");
+            _configGrid.RefreshValues();
+            SaveConfigChanges();
         }
 
         private static int MatchMethodIndex(Method method)
@@ -255,6 +266,8 @@ namespace StitchingImage
 
             _matchConfig.ConvertAlpha = (double)nudAlpha.Value;
             _matchConfig.ConvertBeta = (double)nudBeta.Value;
+            _configGrid.RefreshValues();
+            SaveConfigChanges();
         }
 
         private void MainForm_Load(object sender, EventArgs e)
@@ -268,7 +281,55 @@ namespace StitchingImage
             _settings.LastFolderPath = _lastFolder ?? string.Empty;
             _settings.MatchConfig = _matchConfig.Clone();
             _settings.Save();
+            _connectionManager.Dispose();
             Logger.Info("Application closed.");
+        }
+
+        private void SaveConfigChanges()
+        {
+            _settings.MatchConfig = _matchConfig.Clone();
+            _settings.Save();
+        }
+
+        private void ToggleConnection()
+        {
+            if (_connectionManager.State == ConnectionState.Connected || _connectionManager.State == ConnectionState.Connecting)
+            {
+                AppendProtocolMessage(_txtIspSent, $"[{DateTime.Now:HH:mm:ss}] Disconnect request");
+                _connectionManager.Stop();
+                return;
+            }
+
+            var attempts = 5;
+            var delay = TimeSpan.FromSeconds(2);
+            AppendProtocolMessage(_txtIspSent, $"[{DateTime.Now:HH:mm:ss}] Connect request to {DefaultHost}:{DefaultPort}");
+            _connectionManager.Start(DefaultHost, DefaultPort, attempts, delay);
+        }
+
+        private void OnConnectionStateChanged(ConnectionState state, string message)
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(() => OnConnectionStateChanged(state, message)));
+                return;
+            }
+
+            tcp_txt.Text = message;
+            AppendProtocolMessage(_txtIspReceived, $"[{DateTime.Now:HH:mm:ss}] {message}");
+        }
+
+        private void AppendProtocolMessage(TextBox target, string message)
+        {
+            if (target == null)
+                return;
+
+            if (target.InvokeRequired)
+            {
+                target.BeginInvoke(new Action(() => AppendProtocolMessage(target, message)));
+                return;
+            }
+
+            target.AppendText(message + Environment.NewLine);
         }
 
         private void SaveModeChanged(object sender, EventArgs e)

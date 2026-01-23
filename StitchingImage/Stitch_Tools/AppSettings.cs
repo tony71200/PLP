@@ -16,7 +16,8 @@ namespace StitchingImage.Stitch_Tools
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StitchingOrderViewer48");
 
         private static string SettingsPath => Path.Combine(SettingsDir, "last_folder.txt");
-        private static string MatchConfigPath => Path.Combine(SettingsDir, "match_config.txt");
+        private static string MatchConfigPath => Path.Combine(SettingsDir, "match_config.yaml");
+        private static string LegacyMatchConfigPath => Path.Combine(SettingsDir, "match_config.txt");
 
         public static AppSettings Load()
         {
@@ -58,13 +59,24 @@ namespace StitchingImage.Stitch_Tools
 
         private static StitchingConfig LoadMatchConfig()
         {
+            if (File.Exists(MatchConfigPath))
+                return StitchingConfig.LoadFromYaml(MatchConfigPath);
+
+            if (File.Exists(LegacyMatchConfigPath))
+                return LoadLegacyMatchConfig(LegacyMatchConfigPath);
+
+            return new StitchingConfig();
+        }
+
+        private static StitchingConfig LoadLegacyMatchConfig(string path)
+        {
             var cfg = new StitchingConfig();
-            if (!File.Exists(MatchConfigPath))
+            if (!File.Exists(path))
                 return cfg;
 
             try
             {
-                var lines = File.ReadAllLines(MatchConfigPath);
+                var lines = File.ReadAllLines(path);
                 foreach (var raw in lines)
                 {
                     var line = raw.Trim();
@@ -77,38 +89,7 @@ namespace StitchingImage.Stitch_Tools
 
                     var key = parts[0].Trim();
                     var val = parts[1].Trim();
-
-                    switch (key)
-                    {
-                        case "Method":
-                            if (Enum.TryParse(val, out Method method))
-                                cfg.Method = method;
-                            break;
-                        case "ConvertAlpha":
-                            if (double.TryParse(val, out var alpha))
-                                cfg.ConvertAlpha = alpha;
-                            break;
-                        case "ConvertBeta":
-                            if (double.TryParse(val, out var beta))
-                                cfg.ConvertBeta = beta;
-                            break;
-                        case "ManualOffsetHorizontalTx":
-                            if (double.TryParse(val, out var htx))
-                                cfg.ManualOffsetHorizontalTx = htx;
-                            break;
-                        case "ManualOffsetHorizontalTy":
-                            if (double.TryParse(val, out var hty))
-                                cfg.ManualOffsetHorizontalTy = hty;
-                            break;
-                        case "ManualOffsetVerticalTx":
-                            if (double.TryParse(val, out var vtx))
-                                cfg.ManualOffsetVerticalTx = vtx;
-                            break;
-                        case "ManualOffsetVerticalTy":
-                            if (double.TryParse(val, out var vty))
-                                cfg.ManualOffsetVerticalTy = vty;
-                            break;
-                    }
+                    cfg.UpdateValue(key, val, out _);
                 }
             }
             catch
@@ -124,25 +105,7 @@ namespace StitchingImage.Stitch_Tools
             if (cfg == null)
                 return;
 
-            try
-            {
-                Directory.CreateDirectory(SettingsDir);
-                var lines = new[]
-                {
-                    $"Method={cfg.Method}",
-                    $"ConvertAlpha={cfg.ConvertAlpha}",
-                    $"ConvertBeta={cfg.ConvertBeta}",
-                    $"ManualOffsetHorizontalTx={cfg.ManualOffsetHorizontalTx}",
-                    $"ManualOffsetHorizontalTy={cfg.ManualOffsetHorizontalTy}",
-                    $"ManualOffsetVerticalTx={cfg.ManualOffsetVerticalTx}",
-                    $"ManualOffsetVerticalTy={cfg.ManualOffsetVerticalTy}"
-                };
-                File.WriteAllLines(MatchConfigPath, lines);
-            }
-            catch
-            {
-                // ignore
-            }
+            cfg.SaveToYaml(MatchConfigPath);
         }
     }
 }

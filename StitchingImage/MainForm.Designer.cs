@@ -74,7 +74,21 @@
             this.LogtabPage = new System.Windows.Forms.TabPage();
             this.Log_ListBox = new System.Windows.Forms.ListBox();
             this.tabPage_config = new System.Windows.Forms.TabPage();
+            this._configGrid = new StitchingImage.Stitch_Tools.ConfigGridControl();
             this.tagPageProtocol = new System.Windows.Forms.TabPage();
+            this.protocolLayout = new System.Windows.Forms.TableLayoutPanel();
+            this.groupAh01 = new System.Windows.Forms.GroupBox();
+            this.groupIsp = new System.Windows.Forms.GroupBox();
+            this.ah01Layout = new System.Windows.Forms.TableLayoutPanel();
+            this._lblAh01Sent = new System.Windows.Forms.Label();
+            this._lblAh01Received = new System.Windows.Forms.Label();
+            this._txtAh01Sent = new System.Windows.Forms.TextBox();
+            this._txtAh01Received = new System.Windows.Forms.TextBox();
+            this.ispLayout = new System.Windows.Forms.TableLayoutPanel();
+            this._lblIspSent = new System.Windows.Forms.Label();
+            this._lblIspReceived = new System.Windows.Forms.Label();
+            this._txtIspSent = new System.Windows.Forms.TextBox();
+            this._txtIspReceived = new System.Windows.Forms.TextBox();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -96,6 +110,13 @@
             this.splitOrderPrev.SuspendLayout();
             this.tabPage2.SuspendLayout();
             this.LogtabPage.SuspendLayout();
+            this.tabPage_config.SuspendLayout();
+            this.tagPageProtocol.SuspendLayout();
+            this.protocolLayout.SuspendLayout();
+            this.groupAh01.SuspendLayout();
+            this.groupIsp.SuspendLayout();
+            this.ah01Layout.SuspendLayout();
+            this.ispLayout.SuspendLayout();
             this.SuspendLayout();
             // 
             // splitMain
@@ -759,6 +780,7 @@
             // 
             // tabPage_config
             // 
+            this.tabPage_config.Controls.Add(this._configGrid);
             this.tabPage_config.Location = new System.Drawing.Point(4, 22);
             this.tabPage_config.Name = "tabPage_config";
             this.tabPage_config.Size = new System.Drawing.Size(677, 214);
@@ -766,14 +788,180 @@
             this.tabPage_config.Text = "Config";
             this.tabPage_config.UseVisualStyleBackColor = true;
             // 
+            // _configGrid
+            // 
+            this._configGrid.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._configGrid.Location = new System.Drawing.Point(0, 0);
+            this._configGrid.Name = "_configGrid";
+            this._configGrid.Size = new System.Drawing.Size(677, 214);
+            this._configGrid.TabIndex = 0;
+            // 
             // tagPageProtocol
             // 
+            this.tagPageProtocol.Controls.Add(this.protocolLayout);
             this.tagPageProtocol.Location = new System.Drawing.Point(4, 22);
             this.tagPageProtocol.Name = "tagPageProtocol";
             this.tagPageProtocol.Size = new System.Drawing.Size(677, 214);
             this.tagPageProtocol.TabIndex = 4;
             this.tagPageProtocol.Text = "Protocol";
             this.tagPageProtocol.UseVisualStyleBackColor = true;
+            // 
+            // protocolLayout
+            // 
+            this.protocolLayout.ColumnCount = 2;
+            this.protocolLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.protocolLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.protocolLayout.Controls.Add(this.groupAh01, 0, 0);
+            this.protocolLayout.Controls.Add(this.groupIsp, 1, 0);
+            this.protocolLayout.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.protocolLayout.Location = new System.Drawing.Point(0, 0);
+            this.protocolLayout.Name = "protocolLayout";
+            this.protocolLayout.RowCount = 1;
+            this.protocolLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.protocolLayout.Size = new System.Drawing.Size(677, 214);
+            this.protocolLayout.TabIndex = 0;
+            // 
+            // groupAh01
+            // 
+            this.groupAh01.Controls.Add(this.ah01Layout);
+            this.groupAh01.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupAh01.Location = new System.Drawing.Point(3, 3);
+            this.groupAh01.Name = "groupAh01";
+            this.groupAh01.Size = new System.Drawing.Size(332, 208);
+            this.groupAh01.TabIndex = 0;
+            this.groupAh01.TabStop = false;
+            this.groupAh01.Text = "AH01";
+            // 
+            // groupIsp
+            // 
+            this.groupIsp.Controls.Add(this.ispLayout);
+            this.groupIsp.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupIsp.Location = new System.Drawing.Point(341, 3);
+            this.groupIsp.Name = "groupIsp";
+            this.groupIsp.Size = new System.Drawing.Size(333, 208);
+            this.groupIsp.TabIndex = 1;
+            this.groupIsp.TabStop = false;
+            this.groupIsp.Text = "ISP";
+            // 
+            // ah01Layout
+            // 
+            this.ah01Layout.ColumnCount = 2;
+            this.ah01Layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 70F));
+            this.ah01Layout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.ah01Layout.Controls.Add(this._lblAh01Sent, 0, 0);
+            this.ah01Layout.Controls.Add(this._lblAh01Received, 0, 1);
+            this.ah01Layout.Controls.Add(this._txtAh01Sent, 1, 0);
+            this.ah01Layout.Controls.Add(this._txtAh01Received, 1, 1);
+            this.ah01Layout.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.ah01Layout.Location = new System.Drawing.Point(3, 17);
+            this.ah01Layout.Name = "ah01Layout";
+            this.ah01Layout.RowCount = 2;
+            this.ah01Layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.ah01Layout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.ah01Layout.Size = new System.Drawing.Size(326, 188);
+            this.ah01Layout.TabIndex = 0;
+            // 
+            // _lblAh01Sent
+            // 
+            this._lblAh01Sent.AutoSize = true;
+            this._lblAh01Sent.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lblAh01Sent.Location = new System.Drawing.Point(3, 0);
+            this._lblAh01Sent.Name = "_lblAh01Sent";
+            this._lblAh01Sent.Size = new System.Drawing.Size(64, 94);
+            this._lblAh01Sent.TabIndex = 0;
+            this._lblAh01Sent.Text = "Sent";
+            this._lblAh01Sent.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _lblAh01Received
+            // 
+            this._lblAh01Received.AutoSize = true;
+            this._lblAh01Received.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lblAh01Received.Location = new System.Drawing.Point(3, 94);
+            this._lblAh01Received.Name = "_lblAh01Received";
+            this._lblAh01Received.Size = new System.Drawing.Size(64, 94);
+            this._lblAh01Received.TabIndex = 1;
+            this._lblAh01Received.Text = "Received";
+            this._lblAh01Received.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _txtAh01Sent
+            // 
+            this._txtAh01Sent.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtAh01Sent.Location = new System.Drawing.Point(73, 3);
+            this._txtAh01Sent.Multiline = true;
+            this._txtAh01Sent.Name = "_txtAh01Sent";
+            this._txtAh01Sent.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this._txtAh01Sent.Size = new System.Drawing.Size(250, 88);
+            this._txtAh01Sent.TabIndex = 2;
+            // 
+            // _txtAh01Received
+            // 
+            this._txtAh01Received.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtAh01Received.Location = new System.Drawing.Point(73, 97);
+            this._txtAh01Received.Multiline = true;
+            this._txtAh01Received.Name = "_txtAh01Received";
+            this._txtAh01Received.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this._txtAh01Received.Size = new System.Drawing.Size(250, 88);
+            this._txtAh01Received.TabIndex = 3;
+            // 
+            // ispLayout
+            // 
+            this.ispLayout.ColumnCount = 2;
+            this.ispLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 70F));
+            this.ispLayout.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.ispLayout.Controls.Add(this._lblIspSent, 0, 0);
+            this.ispLayout.Controls.Add(this._lblIspReceived, 0, 1);
+            this.ispLayout.Controls.Add(this._txtIspSent, 1, 0);
+            this.ispLayout.Controls.Add(this._txtIspReceived, 1, 1);
+            this.ispLayout.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.ispLayout.Location = new System.Drawing.Point(3, 17);
+            this.ispLayout.Name = "ispLayout";
+            this.ispLayout.RowCount = 2;
+            this.ispLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.ispLayout.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.ispLayout.Size = new System.Drawing.Size(327, 188);
+            this.ispLayout.TabIndex = 0;
+            // 
+            // _lblIspSent
+            // 
+            this._lblIspSent.AutoSize = true;
+            this._lblIspSent.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lblIspSent.Location = new System.Drawing.Point(3, 0);
+            this._lblIspSent.Name = "_lblIspSent";
+            this._lblIspSent.Size = new System.Drawing.Size(64, 94);
+            this._lblIspSent.TabIndex = 0;
+            this._lblIspSent.Text = "Sent";
+            this._lblIspSent.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _lblIspReceived
+            // 
+            this._lblIspReceived.AutoSize = true;
+            this._lblIspReceived.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lblIspReceived.Location = new System.Drawing.Point(3, 94);
+            this._lblIspReceived.Name = "_lblIspReceived";
+            this._lblIspReceived.Size = new System.Drawing.Size(64, 94);
+            this._lblIspReceived.TabIndex = 1;
+            this._lblIspReceived.Text = "Received";
+            this._lblIspReceived.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _txtIspSent
+            // 
+            this._txtIspSent.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtIspSent.Location = new System.Drawing.Point(73, 3);
+            this._txtIspSent.Multiline = true;
+            this._txtIspSent.Name = "_txtIspSent";
+            this._txtIspSent.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this._txtIspSent.Size = new System.Drawing.Size(251, 88);
+            this._txtIspSent.TabIndex = 2;
+            // 
+            // _txtIspReceived
+            // 
+            this._txtIspReceived.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtIspReceived.Location = new System.Drawing.Point(73, 97);
+            this._txtIspReceived.Multiline = true;
+            this._txtIspReceived.Name = "_txtIspReceived";
+            this._txtIspReceived.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
+            this._txtIspReceived.Size = new System.Drawing.Size(251, 88);
+            this._txtIspReceived.TabIndex = 3;
             // 
             // MainForm
             // 
@@ -814,6 +1002,15 @@
             this.splitOrderPrev.ResumeLayout(false);
             this.tabPage2.ResumeLayout(false);
             this.LogtabPage.ResumeLayout(false);
+            this.tabPage_config.ResumeLayout(false);
+            this.tagPageProtocol.ResumeLayout(false);
+            this.protocolLayout.ResumeLayout(false);
+            this.groupAh01.ResumeLayout(false);
+            this.groupIsp.ResumeLayout(false);
+            this.ah01Layout.ResumeLayout(false);
+            this.ah01Layout.PerformLayout();
+            this.ispLayout.ResumeLayout(false);
+            this.ispLayout.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -866,6 +1063,20 @@
         private System.Windows.Forms.NumericUpDown nudAlpha;
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.TabPage tabPage_config;
+        private Stitch_Tools.ConfigGridControl _configGrid;
         private System.Windows.Forms.TabPage tagPageProtocol;
+        private System.Windows.Forms.TableLayoutPanel protocolLayout;
+        private System.Windows.Forms.GroupBox groupAh01;
+        private System.Windows.Forms.GroupBox groupIsp;
+        private System.Windows.Forms.TableLayoutPanel ah01Layout;
+        private System.Windows.Forms.Label _lblAh01Sent;
+        private System.Windows.Forms.Label _lblAh01Received;
+        private System.Windows.Forms.TextBox _txtAh01Sent;
+        private System.Windows.Forms.TextBox _txtAh01Received;
+        private System.Windows.Forms.TableLayoutPanel ispLayout;
+        private System.Windows.Forms.Label _lblIspSent;
+        private System.Windows.Forms.Label _lblIspReceived;
+        private System.Windows.Forms.TextBox _txtIspSent;
+        private System.Windows.Forms.TextBox _txtIspReceived;
     }
 }
