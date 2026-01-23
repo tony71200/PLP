@@ -31,17 +31,26 @@ namespace StitchingImage.Stitch_Tools
             var connectThrMin = Math.Max(1e-9, 0.3 * dX);
             var rowTol = Math.Max(1e-9, opt.RowFactor * dX);
 
-            var comps = ConnectedComponents(images, connectThrMax, connectThrMin);
-
-            // Sort components using StartCorner and RobotDirection (rough “scan order”).
-            comps.Sort((a, b) => CompareComponents(a, b, opt));
+            List<ImageInfo[]> comps;
+            if (opt.ClusterOrder == ClusterOrderMode.Position)
+            {
+                comps = BuildComponentsByPosition(images);
+            }
+            else
+            {
+                comps = ConnectedComponents(images, connectThrMax, connectThrMin);
+                // Sort components using StartCorner and RobotDirection (rough “scan order”).
+                comps.Sort((a, b) => CompareComponents(a, b, opt));
+            }
 
             var components = new List<OrderComponent>();
 
             for (int ci = 0; ci < comps.Count; ci++)
             {
                 var pts = comps[ci];
-                var rows = BuildRows(pts, rowTol, opt);
+                OrderedRow[] rows = opt.ClusterOrder == ClusterOrderMode.Position
+                    ? BuildRowsByPosition(pts)
+                    : BuildRows(pts, rowTol, opt);
 
                 var graph = BuildGraph(rows, opt.Mode);
                 components.Add(new OrderComponent
@@ -180,7 +189,7 @@ namespace StitchingImage.Stitch_Tools
                         var dx = xu - pts[v].XRobot;
                         var dy = yu - pts[v].YRobot;
                         var d = Math.Sqrt(dx * dx + dy * dy);
-                        if (d <= thrMax && d > thrMin)
+                        if (d <= thrMax && Math.Abs(dx) >= thrMin)
                         {
                             visited[v] = true;
                             q.Enqueue(v);
@@ -195,6 +204,98 @@ namespace StitchingImage.Stitch_Tools
         }
 
         #region v2
+        private sealed class PositionRow
+        {
+            public int RowIndex { get; set; }
+            public int Direction { get; set; }
+            public List<ImageInfo> Items { get; } = new List<ImageInfo>();
+        }
+
+        private static List<ImageInfo[]> BuildComponentsByPosition(ImageInfo[] pts)
+        {
+            var rows = BuildPositionRows(pts);
+            var orderBuckets = new Dictionary<int, List<PositionRow>>();
+
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                var rowParity = i % 2;
+                var orderIndex = row.Direction >= 0 ? rowParity : 1 - rowParity;
+                if (!orderBuckets.TryGetValue(orderIndex, out var bucket))
+                {
+                    bucket = new List<PositionRow>();
+                    orderBuckets[orderIndex] = bucket;
+                }
+                bucket.Add(row);
+            }
+
+            var comps = new List<ImageInfo[]>();
+            foreach (var orderIndex in orderBuckets.Keys.OrderBy(x => x))
+            {
+                var points = orderBuckets[orderIndex]
+                    .OrderBy(r => r.RowIndex)
+                    .SelectMany(r => r.Items)
+                    .ToArray();
+                comps.Add(points);
+            }
+
+            return comps;
+        }
+
+        private static OrderedRow[] BuildRowsByPosition(ImageInfo[] pts)
+        {
+            var rows = BuildPositionRows(pts);
+            return rows.Select((r, idx) => new OrderedRow
+            {
+                RowIndex = idx,
+                Sequence = r.Items.ToArray()
+            }).ToArray();
+        }
+
+        private static List<PositionRow> BuildPositionRows(ImageInfo[] pts)
+        {
+            var sorted = pts.OrderBy(p => p.ImageId).ToArray();
+            var rows = new List<PositionRow>();
+            PositionRow current = null;
+            ImageInfo prev = null;
+            int? direction = null;
+
+            foreach (var p in sorted)
+            {
+                if (current == null)
+                {
+                    current = new PositionRow { RowIndex = rows.Count };
+                    rows.Add(current);
+                    current.Items.Add(p);
+                    prev = p;
+                    continue;
+                }
+
+                var delta = p.PositionId - prev.PositionId;
+                var step = Math.Sign(delta);
+                var isStep = Math.Abs(delta) == 1;
+                if (direction == null && isStep)
+                    direction = step;
+
+                var sameDirection = direction == null || (isStep && step == direction.Value);
+
+                if (!isStep || !sameDirection)
+                {
+                    current.Direction = direction ?? 1;
+                    current = new PositionRow { RowIndex = rows.Count };
+                    rows.Add(current);
+                    direction = null;
+                }
+
+                current.Items.Add(p);
+                prev = p;
+            }
+
+            if (current != null && current.Direction == 0)
+                current.Direction = direction ?? 1;
+
+            return rows;
+        }
         private static OrderedRow[] BuildRows(ImageInfo[] pts, double rowTol, OrderOptions opt)
         {
             // Current scope: your examples are grid scan; rows cluster by Y, cols by X.
