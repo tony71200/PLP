@@ -48,6 +48,13 @@ namespace StitchingImage.Stitch_Tools
         Up = 2,
         Down = 3
     }
+
+    public enum ClusterOrderMode
+    {
+        Coordinates = 0,
+        Position = 1
+    }
+
     public sealed class OrderOptions
     {
         public double GapFactor { get; set; } = 2.0;
@@ -61,6 +68,7 @@ namespace StitchingImage.Stitch_Tools
         public OrderMode Mode { get; set; } = OrderMode.Branch;
         public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
         public RobotDirection RobotDirection { get; set; } = RobotDirection.Right;
+        public ClusterOrderMode ClusterOrder { get; set; } = ClusterOrderMode.Coordinates;
     }
 
     public sealed class OrderComponent

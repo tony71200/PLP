@@ -11,7 +11,7 @@ using OpenCvSharp.Features2D;
 namespace StitchingImage.Stitch_Tools
 {
     public enum Direction { Horizontal, Vertical }
-    public enum Method { Orb, Sift, Brisk, Manual, CoarseFine }
+    public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr }
 
     public sealed class PairEval
     {
@@ -103,6 +103,8 @@ namespace StitchingImage.Stitch_Tools
                     return new ManualMatcher(cfg);
                 case Method.Brisk:
                     return new BriskMatcher(cfg);
+                case Method.PhaseCorr:
+                    return new PhaseCorrMatcher(cfg);
                 case Method.CoarseFine:
                     return new CoarseFineMatcher(cfg);
                 case Method.Sift:
