@@ -6,7 +6,7 @@ using StitchingImage.Stitch_Tools;
 
 namespace StitchingImage.Connection
 {
-    public enum ConnectionState
+    public enum ConnectionStateTCP
     {
         Disconnected,
         Connecting,
@@ -21,9 +21,9 @@ namespace StitchingImage.Connection
         private CancellationTokenSource _cts;
         private Task _connectTask;
 
-        public event Action<ConnectionState, string> StateChanged;
+        public event Action<ConnectionStateTCP, string> StateChanged;
 
-        public ConnectionState State { get; private set; } = ConnectionState.Disconnected;
+        public ConnectionStateTCP State { get; private set; } = ConnectionStateTCP.Disconnected;
 
         public void Start(string host, int port, int maxAttempts, TimeSpan delay)
         {
@@ -55,19 +55,19 @@ namespace StitchingImage.Connection
             }
 
             CloseClient();
-            UpdateState(ConnectionState.Disconnected, "Disconnected");
+            UpdateState(ConnectionStateTCP.Disconnected, "Disconnected");
         }
 
         private void ConnectLoop(string host, int port, int maxAttempts, TimeSpan delay, CancellationToken token)
         {
-            UpdateState(ConnectionState.Connecting, $"Connecting to {host}:{port}...");
+            UpdateState(ConnectionStateTCP.Connecting, $"Connecting to {host}:{port}...");
             Logger.Info($"TCP connect loop started. Target={host}:{port}, attempts={maxAttempts}, delay={delay.TotalSeconds}s");
 
             for (var attempt = 1; attempt <= maxAttempts && !token.IsCancellationRequested; attempt++)
             {
                 try
                 {
-                    UpdateState(ConnectionState.Connecting, $"Attempt {attempt}/{maxAttempts} -> {host}:{port}");
+                    UpdateState(ConnectionStateTCP.Connecting, $"Attempt {attempt}/{maxAttempts} -> {host}:{port}");
                     Logger.Info($"TCP connect attempt {attempt}/{maxAttempts} to {host}:{port}");
 
                     var client = new TcpClient();
@@ -81,7 +81,7 @@ namespace StitchingImage.Connection
                             _client = client;
                         }
 
-                        UpdateState(ConnectionState.Connected, $"Connected to {host}:{port}");
+                        UpdateState(ConnectionStateTCP.Connected, $"Connected to {host}:{port}");
                         Logger.Info($"TCP connected to {host}:{port}");
                         return;
                     }
@@ -107,7 +107,7 @@ namespace StitchingImage.Connection
                 }
             }
 
-            UpdateState(ConnectionState.Failed, $"Failed to connect to {host}:{port}");
+            UpdateState(ConnectionStateTCP.Failed, $"Failed to connect to {host}:{port}");
             Logger.Warning($"TCP connect failed after {maxAttempts} attempts.");
         }
 
@@ -133,7 +133,7 @@ namespace StitchingImage.Connection
             }
         }
 
-        private void UpdateState(ConnectionState state, string message)
+        private void UpdateState(ConnectionStateTCP state, string message)
         {
             State = state;
             StateChanged?.Invoke(state, message);

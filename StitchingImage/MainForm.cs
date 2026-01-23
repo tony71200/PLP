@@ -62,7 +62,7 @@ namespace StitchingImage
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
             _configGrid.Initialize(_matchConfig, SaveConfigChanges);
-            _connectionManager.StateChanged += OnConnectionStateChanged;
+            _connectionManager.StateChanged += (c,s) => OnConnectionStateChanged(c, s);
             cnt_btn.Click += (s, e) => ToggleConnection();
             tcp_txt.Text = "Disconnected";
         }
@@ -293,7 +293,7 @@ namespace StitchingImage
 
         private void ToggleConnection()
         {
-            if (_connectionManager.State == ConnectionState.Connected || _connectionManager.State == ConnectionState.Connecting)
+            if (_connectionManager.State == ConnectionStateTCP.Connected || _connectionManager.State == ConnectionStateTCP.Connecting)
             {
                 AppendProtocolMessage(_txtIspSent, $"[{DateTime.Now:HH:mm:ss}] Disconnect request");
                 _connectionManager.Stop();
@@ -306,7 +306,7 @@ namespace StitchingImage
             _connectionManager.Start(DefaultHost, DefaultPort, attempts, delay);
         }
 
-        private void OnConnectionStateChanged(ConnectionState state, string message)
+        private void OnConnectionStateChanged(ConnectionStateTCP state, string message)
         {
             if (InvokeRequired)
             {
@@ -318,7 +318,7 @@ namespace StitchingImage
             AppendProtocolMessage(_txtIspReceived, $"[{DateTime.Now:HH:mm:ss}] {message}");
         }
 
-        private void AppendProtocolMessage(TextBox target, string message)
+        private void AppendProtocolMessage(System.Windows.Forms.TextBox target, string message)
         {
             if (target == null)
                 return;
