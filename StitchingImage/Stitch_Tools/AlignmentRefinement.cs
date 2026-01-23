@@ -68,6 +68,7 @@ namespace StitchingImage.Stitch_Tools
             using (var a = EnsureGray32F(overlapA))
             using (var bBase = EnsureGray32F(overlapB))
             using (var b = new Mat())
+            using (Mat hann  = new Mat())
             {
                 if (a.Empty() || bBase.Empty())
                     return new Point2d(0, 0);
@@ -76,8 +77,9 @@ namespace StitchingImage.Stitch_Tools
                     Cv2.Resize(bBase, b, a.Size(), 0, 0, InterpolationFlags.Linear);
                 else
                     bBase.CopyTo(b);
-
-                return Cv2.PhaseCorrelate(a, b);
+                Cv2.CreateHanningWindow(hann, a.Size(), MatType.CV_32F);
+                double response;
+                return Cv2.PhaseCorrelate(a, b, hann, out response);
             }
         }
 

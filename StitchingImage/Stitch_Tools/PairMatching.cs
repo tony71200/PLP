@@ -27,17 +27,17 @@ namespace StitchingImage.Stitch_Tools
         public double CoarseWorkMegapix { get; set; } = 2.0;
         public double FineWorkMegapix { get; set; } = 10.0;
 
-        public double RoiMatchFraction { get; set; } = 0.15;
+        public double RoiMatchFraction { get; set; } = 0.03;
         public int RoiMinPx { get; set; } = 64;
 
         public double RansacThresh { get; set; } = 5.0;
         public double RansacConf { get; set; } = 0.995;
         public int RansacMaxIters { get; set; } = 4000;
 
-        public int MinInliers { get; set; } = 12;
-        public double MinInlierRatio { get; set; } = 0.25;
+        public int MinInliers { get; set; } = 4;
+        public double MinInlierRatio { get; set; } = 0.1;
         public double MaxRmse { get; set; } = 10.0;
-        public double MinOverlapRatio { get; set; } = 0.02;
+        public double MinOverlapRatio { get; set; } = 0.01;
         public double MaxAbsRotationDeg { get; set; } = 8.0;
 
         public bool EnforceRobotDirection { get; set; } = true;
