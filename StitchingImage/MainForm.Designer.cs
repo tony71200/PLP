@@ -58,7 +58,9 @@
             this._cmbMatchMethod = new System.Windows.Forms.ComboBox();
             this._lblMatchMethod = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
+            this._lblClusterOrder = new System.Windows.Forms.Label();
             this._cmbMode = new System.Windows.Forms.ComboBox();
+            this._cmbClusterOrder = new System.Windows.Forms.ComboBox();
             this._chkStartRTL = new System.Windows.Forms.CheckBox();
             this.cnt_btn = new System.Windows.Forms.Button();
             this._chkInvertX = new System.Windows.Forms.CheckBox();
@@ -542,7 +544,9 @@
             this.IP_panel.Controls.Add(this._cmbMatchMethod);
             this.IP_panel.Controls.Add(this._lblMatchMethod);
             this.IP_panel.Controls.Add(this.label3);
+            this.IP_panel.Controls.Add(this._lblClusterOrder);
             this.IP_panel.Controls.Add(this._cmbMode);
+            this.IP_panel.Controls.Add(this._cmbClusterOrder);
             this.IP_panel.Controls.Add(this._chkStartRTL);
             this.IP_panel.Controls.Add(this.cnt_btn);
             this.IP_panel.Controls.Add(this._chkInvertX);
@@ -590,6 +594,15 @@
             this.label3.TabIndex = 7;
             this.label3.Text = "Mode";
             // 
+            // _lblClusterOrder
+            // 
+            this._lblClusterOrder.AutoSize = true;
+            this._lblClusterOrder.Location = new System.Drawing.Point(110, 47);
+            this._lblClusterOrder.Name = "_lblClusterOrder";
+            this._lblClusterOrder.Size = new System.Drawing.Size(44, 12);
+            this._lblClusterOrder.TabIndex = 16;
+            this._lblClusterOrder.Text = "Cluster";
+            // 
             // _cmbMode
             // 
             this._cmbMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
@@ -601,6 +614,18 @@
             this._cmbMode.Name = "_cmbMode";
             this._cmbMode.Size = new System.Drawing.Size(62, 20);
             this._cmbMode.TabIndex = 6;
+            // 
+            // _cmbClusterOrder
+            // 
+            this._cmbClusterOrder.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._cmbClusterOrder.FormattingEnabled = true;
+            this._cmbClusterOrder.Items.AddRange(new object[] {
+            "Coordinates",
+            "Position"});
+            this._cmbClusterOrder.Location = new System.Drawing.Point(160, 47);
+            this._cmbClusterOrder.Name = "_cmbClusterOrder";
+            this._cmbClusterOrder.Size = new System.Drawing.Size(90, 20);
+            this._cmbClusterOrder.TabIndex = 17;
             // 
             // _chkStartRTL
             // 
@@ -1032,9 +1057,11 @@
         private System.Windows.Forms.Button cnt_btn;
         private System.Windows.Forms.TextBox tcp_txt;
         private System.Windows.Forms.ComboBox _cmbMode;
+        private System.Windows.Forms.ComboBox _cmbClusterOrder;
         private System.Windows.Forms.ComboBox _cmbCorner;
         private System.Windows.Forms.ComboBox _cmbRobotDir;
         private System.Windows.Forms.Label label3;
+        private System.Windows.Forms.Label _lblClusterOrder;
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button run_btn;
