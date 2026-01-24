@@ -81,14 +81,14 @@ namespace StitchingImage.Stitch_Tools
         }
 
         public abstract PairResult MatchPair(string imgAPath, string  imgBPath, 
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null);
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null);
 
         public virtual MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath,
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             return new MatchPairDebugResult
             {
-                Result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint),
+                Result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint),
                 DebugInfo = null
             };
         }
@@ -127,7 +127,7 @@ namespace StitchingImage.Stitch_Tools
             {
                 if (Math.Abs(tx) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dxRobot) < 1e-9)
                     return true;
-                return Math.Sign(tx) == -Math.Sign(dxRobot);
+                return Math.Sign(tx) == Math.Sign(dxRobot);
             }
 
             if (Math.Abs(ty) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dyRobot) < 1e-9)
@@ -135,13 +135,14 @@ namespace StitchingImage.Stitch_Tools
             return Math.Sign(ty) == -Math.Sign(dyRobot);
         }
 
-        protected double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistance)
+        protected double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY)
         {
             var baseFrac = _cfg.RoiMatchFraction;
-            if (estimateDistance <= 0)
+            if (estimateDistX <= 0 || estimateDistY <=0)
                 return baseFrac;
 
             var actual = direction == Direction.Horizontal ? Math.Abs(dxRobot) : Math.Abs(dyRobot);
+            var estimateDistance = direction == Direction.Horizontal ? estimateDistX : estimateDistY;
             if (actual <= 1e-9)
                 return baseFrac;
 

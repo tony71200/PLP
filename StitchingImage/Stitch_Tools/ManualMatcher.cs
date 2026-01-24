@@ -7,7 +7,7 @@ namespace StitchingImage.Stitch_Tools
     {
         public ManualMatcher(StitchingConfig cfg) : base(cfg) { }
 
-        public override PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+        public override PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
             var (tx, ty) = direction == Direction.Horizontal

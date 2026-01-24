@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -27,9 +28,15 @@ namespace StitchingImage.Stitch_Tools
             if (dX <= 0) dX = 1.0;
             if (dY <= 0) dY = 1.0;
 
-            var connectThrMax = Math.Max(1e-9, opt.GapFactor * dX);
-            var connectThrMin = Math.Max(1e-9, 0.3 * dX);
-            var rowTol = Math.Max(1e-9, opt.RowFactor * dX);
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
+            var rowTol = horizontalMove
+                ? Math.Max(1e-9, opt.RowFactor * dY)
+                : Math.Max(1e-9, opt.RowFactor * dX);
+
+            var stepPrimary = horizontalMove ? dX : dY;
+            var connectThrMax = Math.Max(1e-9, opt.GapFactor * stepPrimary);
+            var primaryTol = Math.Max(1e-9, 0.3 * dX);
+            var secondaryTol = Math.Max(1e-9, 0.5 * dY);
 
             List<ImageInfo[]> comps;
             if (opt.ClusterOrder == ClusterOrderMode.Position)
@@ -38,28 +45,28 @@ namespace StitchingImage.Stitch_Tools
             }
             else
             {
-                comps = ConnectedComponents(images, connectThrMax, connectThrMin);
-                // Sort components using StartCorner and RobotDirection (rough “scan order”).
+                comps = ConnectedComponents(images, connectThrMax, primaryTol, horizontalMove);
+                //comps = ConnectedComponentsGrid(images, connectThrMax, primaryTol, horizontalMove, secondaryTol);
                 comps.Sort((a, b) => CompareComponents(a, b, opt));
             }
 
             var components = new List<OrderComponent>();
-
             for (int ci = 0; ci < comps.Count; ci++)
             {
                 var pts = comps[ci];
-                OrderedRow[] rows = opt.ClusterOrder == ClusterOrderMode.Position
+                var rows = opt.ClusterOrder == ClusterOrderMode.Position
                     ? BuildRowsByPosition(pts)
-                    : BuildRows(pts, rowTol, opt);
+                    : BuildRowsByCoordinates(pts, rowTol, opt);
 
-                var graph = BuildGraph(rows, opt.Mode);
+                var graph = BuildGraph(rows, opt);
                 components.Add(new OrderComponent
                 {
                     ComponentIndex = ci,
                     Points = pts,
                     Bounds = Bounds2D.FromPoints(pts),
                     Graph = graph,
-                    EstimateDistance = dX
+                    EstimateDistanceX = dX,
+                    EstimateDistanceY = dY,
                 });
             }
                 
@@ -67,50 +74,9 @@ namespace StitchingImage.Stitch_Tools
             {
                 GroupId = groupId,
                 Components = components.ToArray(),
-                EstimateDistance = dX
+                EstimateDistance = stepPrimary
                 
             };
-        }
-
-        private static int CompareComponents(ImageInfo[] a, ImageInfo[] b, OrderOptions opt)
-        {
-            var ba = Bounds2D.FromPoints(a);
-            var bb = Bounds2D.FromPoints(b);
-
-            // Determine primary axis order based on start corner and robot direction.
-            // If robot moves horizontally, rows progress along Y; else along X.
-            bool horizontalMove = (opt.RobotDirection == RobotDirection.Left || opt.RobotDirection == RobotDirection.Right);
-
-            if (horizontalMove)
-            {
-                // Primary: Y (top->bottom or bottom->top)
-                bool startTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
-                double ya = startTop ? ba.MaxY : ba.MinY;
-                double yb = startTop ? bb.MaxY : bb.MinY;
-                int cmpY = startTop ? yb.CompareTo(ya) : ya.CompareTo(yb);
-                if (cmpY != 0) return cmpY;
-
-                // Secondary: X (left->right or right->left)
-                bool startLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
-                double xa = startLeft ? ba.MinX : ba.MaxX;
-                double xb = startLeft ? bb.MinX : bb.MaxX;
-                return startLeft ? xa.CompareTo(xb) : xb.CompareTo(xa);
-            }
-            else
-            {
-                // Primary: X (left->right or right->left)
-                bool startLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
-                double xa = startLeft ? ba.MinX : ba.MaxX;
-                double xb = startLeft ? bb.MinX : bb.MaxX;
-                int cmpX = startLeft ? xa.CompareTo(xb) : xb.CompareTo(xa);
-                if (cmpX != 0) return cmpX;
-
-                // Secondary: Y (top->bottom or bottom->top)
-                bool startTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
-                double ya = startTop ? ba.MaxY : ba.MinY;
-                double yb = startTop ? bb.MaxY : bb.MinY;
-                return startTop ? yb.CompareTo(ya) : ya.CompareTo(yb);
-            }
         }
 
         #region Logic in Order
@@ -159,7 +125,148 @@ namespace StitchingImage.Stitch_Tools
             return (sorted[(n / 2) - 1] + sorted[n / 2]) / 2.0;
         }
 
-        private static List<ImageInfo[]> ConnectedComponents(ImageInfo[] pts, double thrMax, double thrMin)
+        private static int CompareComponents(ImageInfo[] a, ImageInfo[] b, OrderOptions opt)
+        {
+            var ba = Bounds2D.FromPoints(a);
+            var bb = Bounds2D.FromPoints(b);
+
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
+
+            if (horizontalMove)
+            {
+                bool startTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
+                double ya = startTop ? ba.MaxY : ba.MinY;
+                double yb = startTop ? bb.MaxY : bb.MinY;
+                int cmpY = startTop ? yb.CompareTo(ya) : ya.CompareTo(yb);
+                if (cmpY != 0) return cmpY;
+
+                bool startLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
+                double xa = startLeft ? ba.MinX : ba.MaxX;
+                double xb = startLeft ? bb.MinX : bb.MaxX;
+                return startLeft ? xa.CompareTo(xb) : xb.CompareTo(xa);
+            }
+
+            bool startLeftPrimary = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
+            double xaPrimary = startLeftPrimary ? ba.MinX : ba.MaxX;
+            double xbPrimary = startLeftPrimary ? bb.MinX : bb.MaxX;
+            int cmpX = startLeftPrimary ? xaPrimary.CompareTo(xbPrimary) : xbPrimary.CompareTo(xaPrimary);
+            if (cmpX != 0) return cmpX;
+
+            bool startTopSecondary = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
+            double yaSecondary = startTopSecondary ? ba.MaxY : ba.MinY;
+            double ybSecondary = startTopSecondary ? bb.MaxY : bb.MinY;
+            return startTopSecondary ? ybSecondary.CompareTo(yaSecondary) : yaSecondary.CompareTo(ybSecondary);
+        }
+
+        private static List<ImageInfo[]> ConnectedComponentsGrid(ImageInfo[] pts,
+            double thrMax,
+            double thrMin,
+            bool horizontalMove,
+            double secondaryTol)
+        {
+            if (pts == null) throw new ArgumentNullException(nameof(pts));
+            if (pts.Length == 0) return new List<ImageInfo[]>();
+            if (thrMax <= 0) throw new ArgumentOutOfRangeException(nameof(thrMax));
+            if (thrMin < 0) throw new ArgumentOutOfRangeException(nameof(thrMin));
+            if (secondaryTol < 0) throw new ArgumentOutOfRangeException(nameof(secondaryTol));
+
+            int n = pts.Length;
+            var visited = new bool[n];
+            var comps = new List<ImageInfo[]>();
+
+            double cell = thrMax;
+
+            var buckets = new Dictionary<long, List<int>>(n * 2);
+            for (int i = 0; i < n; i++)
+            {
+                var (gx, gy) = GridCoord(pts[i].XRobot, pts[i].YRobot, cell);
+                long key = Pack(gx, gy);
+                if (!buckets.TryGetValue(key, out var list))
+                    buckets[key] = list = new List<int>(8);
+                list.Add(i);
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                if (visited[i]) continue;
+
+                var q = new Queue<int>();
+                var idxs = new List<int>();
+
+                visited[i] = true;
+                q.Enqueue(i);
+
+                while (q.Count > 0)
+                {
+                    int u = q.Dequeue();
+                    idxs.Add(u);
+
+                    var xu = pts[u].XRobot;
+                    var yu = pts[u].YRobot;
+
+                    var (ugx, ugy) = GridCoord(xu, yu, cell);
+
+                    // search neighbor cells (3x3)
+                    for (int dxCell = -1; dxCell <= 1; dxCell++)
+                    {
+                        for (int dyCell = -1; dyCell <= 1; dyCell++)
+                        {
+                            long key = Pack(ugx + dxCell, ugy + dyCell);
+                            if (!buckets.TryGetValue(key, out var cand)) continue;
+
+                            for (int ci = 0; ci < cand.Count; ci++)
+                            {
+                                int v = cand[ci];
+                                if (visited[v]) continue;
+                                if (v == u) continue;
+
+                                var xv = pts[v].XRobot;
+                                var yv = pts[v].YRobot;
+
+                                var dx = xu - xv;
+                                var dy = yu - yv;
+
+                                var primary = horizontalMove ? Math.Abs(dx) : Math.Abs(dy);
+                                var secondary = horizontalMove ? Math.Abs(dy) : Math.Abs(dx);
+
+                                // IMPORTANT: lock to row/col to prevent bridging
+                                if (secondary > secondaryTol) continue;
+
+                                // primary must be within thresholds (too small OR too big => split)
+                                if (primary < thrMin || primary > thrMax) continue;
+
+                                // optional: ensure Euclidean not crazy (kept, but not required if secondaryTol is tight)
+                                var d2 = dx * dx + dy * dy;
+                                if (d2 > thrMax * thrMax) continue;
+
+                                visited[v] = true;
+                                q.Enqueue(v);
+                            }
+                        }
+                    }
+                }
+                comps.Add(idxs.Select(k => pts[k]).ToArray());
+            }
+            return comps;
+        }
+
+        private static (int gx, int gy) GridCoord(double x, double y, double cell)
+        {
+            int gx = (int)Math.Floor(x / cell);
+            int gy = (int)Math.Floor(y / cell);
+            return (gx, gy);
+        }
+
+        // Pack two ints into one long key
+        private static long Pack(int a, int b)
+        {
+            unchecked
+            {
+                return ((long)a << 32) ^ (uint)b;
+            }
+        }
+
+        private static List<ImageInfo[]> ConnectedComponents(ImageInfo[] pts, double thrMax, double thrMin, bool horizontalMove)
         {
             int n = pts.Length;
             var visited = new bool[n];
@@ -189,7 +296,8 @@ namespace StitchingImage.Stitch_Tools
                         var dx = xu - pts[v].XRobot;
                         var dy = yu - pts[v].YRobot;
                         var d = Math.Sqrt(dx * dx + dy * dy);
-                        if (d <= thrMax && Math.Abs(dx) >= thrMin)
+                        var primaryDelta = horizontalMove ? Math.Abs(dx) : Math.Abs(dy);
+                        if (d < thrMax && Math.Abs(dx) < thrMax && Math.Abs(dx) > thrMin)
                         {
                             visited[v] = true;
                             q.Enqueue(v);
@@ -203,7 +311,20 @@ namespace StitchingImage.Stitch_Tools
             return comps;
         }
 
-        #region v2
+        private static OrderedRow[] BuildRowsByCoordinates(ImageInfo[] pts, double rowTol, OrderOptions opt)
+        {
+            var rows = ClusterRowsBySecondaryAxis(pts, rowTol, opt);
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
+
+            foreach (var row in rows)
+            {
+                row.Sort((a, b) => GetPrimaryAxisValue(a, horizontalMove)
+                    .CompareTo(GetPrimaryAxisValue(b, horizontalMove)));
+            }
+
+            return ApplySnakeDirection(rows, opt);
+        }
+
         private sealed class PositionRow
         {
             public int RowIndex { get; set; }
@@ -296,21 +417,30 @@ namespace StitchingImage.Stitch_Tools
 
             return rows;
         }
-        private static OrderedRow[] BuildRows(ImageInfo[] pts, double rowTol, OrderOptions opt)
-        {
-            // Current scope: your examples are grid scan; rows cluster by Y, cols by X.
-            // (We still keep RobotDirection/StartCorner for component ordering; within component use spine logic below.)
 
-            // 1) cluster rows by Y (top->bottom OR bottom->top depends on StartCorner)
+        private static List<List<ImageInfo>> ClusterRowsBySecondaryAxis(ImageInfo[] pts, double rowTol, OrderOptions opt)
+        {
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
             bool startTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
-            var sorted = startTop
-                ? pts.OrderByDescending(p => p.YRobot).ThenBy(p => p.XRobot).ToArray()
-                : pts.OrderBy(p => p.YRobot).ThenBy(p => p.XRobot).ToArray();
+            bool startLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
+
+            IEnumerable<ImageInfo> sorted;
+            if (horizontalMove)
+            {
+                sorted = startTop
+                    ? pts.OrderByDescending(p => p.YRobot).ThenBy(p => p.XRobot)
+                    : pts.OrderBy(p => p.YRobot).ThenBy(p => p.XRobot);
+            }
+            else
+            {
+                sorted = startLeft
+                    ? pts.OrderBy(p => p.XRobot).ThenByDescending(p => p.YRobot)
+                    : pts.OrderByDescending(p => p.XRobot).ThenByDescending(p => p.YRobot);
+            }
 
             var rows = new List<List<ImageInfo>>();
-            for (int i = 0; i < sorted.Length; i++)
+            foreach (var p in sorted)
             {
-                var p = sorted[i];
                 if (rows.Count == 0)
                 {
                     rows.Add(new List<ImageInfo> { p });
@@ -318,34 +448,30 @@ namespace StitchingImage.Stitch_Tools
                 }
 
                 var last = rows[rows.Count - 1];
-                var yCenter = last.Average(x => x.YRobot);
-                if (Math.Abs(p.YRobot - yCenter) <= rowTol)
+                var center = last.Average(x => GetSecondaryAxisValue(x, horizontalMove));
+                if (Math.Abs(GetSecondaryAxisValue(p, horizontalMove) - center) <= rowTol)
+                {
                     last.Add(p);
+                }
                 else
+                {
                     rows.Add(new List<ImageInfo> { p });
+                }
             }
 
-            // 2) sort each row by X asc baseline
-            foreach (var r in rows)
-                r.Sort((a, b) => a.XRobot.CompareTo(b.XRobot));
+            return rows;
+        }
 
-            // 3) determine spine side from StartCorner
-            bool spineLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
+        private static OrderedRow[] ApplySnakeDirection(List<List<ImageInfo>> rows, OrderOptions opt)
+        {
+            bool forwardAscending = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Up;
 
-            // Branch: all rows same direction (head on spine side)
-            // Snake : alternate direction (serpentine)
             for (int r = 0; r < rows.Count; r++)
             {
-                bool wantHeadOnLeft = spineLeft;
+                bool rowAscending = forwardAscending;
+                if (r % 2 == 1) rowAscending = !rowAscending;
 
-                if (opt.Mode == OrderMode.Snake)
-                {
-                    // alternate head side each row for snake
-                    if (r % 2 == 1) wantHeadOnLeft = !wantHeadOnLeft;
-                }
-
-                // rows are currently X asc: head=left. If want head right => reverse.
-                if (!wantHeadOnLeft)
+                if (!rowAscending)
                     rows[r].Reverse();
             }
 
@@ -356,14 +482,21 @@ namespace StitchingImage.Stitch_Tools
             }).ToArray();
         }
 
-        private static OrderGraph BuildGraph(OrderedRow[] rows, OrderMode mode)
+        private static double GetPrimaryAxisValue(ImageInfo info, bool horizontalMove)
+            => horizontalMove ? info.XRobot : info.YRobot;
+
+        private static double GetSecondaryAxisValue(ImageInfo info, bool horizontalMove)
+            => horizontalMove ? info.YRobot : info.XRobot;
+
+        private static OrderGraph BuildGraph(OrderedRow[] rows, OrderOptions opt)
         {
             var links = new Dictionary<int, NodeLinks>();
+            var stitchRows = BuildStitchRows(rows, opt);
 
             // HNext: chain inside each row
-            for (int r = 0; r < rows.Length; r++)
+            for (int r = 0; r < stitchRows.Length; r++)
             {
-                var seq = rows[r].Sequence ?? new ImageInfo[0];
+                var seq = stitchRows[r].Sequence ?? new ImageInfo[0];
                 for (int i = 0; i < seq.Length; i++)
                 {
                     var id = seq[i].ImageId;
@@ -381,10 +514,10 @@ namespace StitchingImage.Stitch_Tools
             // VNext:
             // - Branch: Head(row)->Head(next)
             // - Snake : Tail(row)->Head(next)
-            for (int r = 0; r < rows.Length - 1; r++)
+            for (int r = 0; r < stitchRows.Length - 1; r++)
             {
-                var from = (mode == OrderMode.Branch) ? rows[r].Head : rows[r].Tail;
-                var to = rows[r + 1].Head;
+                var from = (opt.Mode == OrderMode.Branch) ? stitchRows[r].Head : stitchRows[r].Tail;
+                var to = stitchRows[r + 1].Head;
 
                 if (from == null || to == null) continue;
 
@@ -399,12 +532,56 @@ namespace StitchingImage.Stitch_Tools
 
             return new OrderGraph
             {
-                Mode = mode,
-                Rows = rows,
+                Mode = opt.Mode,
+                Rows = stitchRows,
                 LinksById = links
             };
         }
-        #endregion
+        private static OrderedRow[] BuildStitchRows(OrderedRow[] rows, OrderOptions opt)
+        {
+            if (opt.Mode == OrderMode.Snake)
+                return rows;
+
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
+            bool spineLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
+            bool spineTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
+
+            var adjusted = new OrderedRow[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var seq = rows[i].Sequence?.ToArray() ?? Array.Empty<ImageInfo>();
+                if (seq.Length > 1)
+                {
+                    var head = seq[0];
+                    var tail = seq[seq.Length - 1];
+
+                    bool headOnSpine;
+                    if (horizontalMove)
+                    {
+                        headOnSpine = spineLeft
+                            ? head.XRobot <= tail.XRobot
+                            : head.XRobot >= tail.XRobot;
+                    }
+                    else
+                    {
+                        headOnSpine = spineTop
+                            ? head.YRobot >= tail.YRobot
+                            : head.YRobot <= tail.YRobot;
+                    }
+
+                    if (!headOnSpine)
+                        Array.Reverse(seq);
+                }
+
+                adjusted[i] = new OrderedRow
+                {
+                    RowIndex = rows[i].RowIndex,
+                    Sequence = seq
+                };
+            }
+
+            return adjusted;
+        }
         #endregion
     }
 

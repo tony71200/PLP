@@ -41,7 +41,7 @@ namespace StitchingImage.Stitch_Tools
         BottomLeft = 2,
         BottomRight = 3
     }
-    public enum RobotDirection
+    public enum RobotMovement
     {
         Left = 0,
         Right = 1,
@@ -67,7 +67,7 @@ namespace StitchingImage.Stitch_Tools
         /// </summary>
         public OrderMode Mode { get; set; } = OrderMode.Branch;
         public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
-        public RobotDirection RobotDirection { get; set; } = RobotDirection.Right;
+        public RobotMovement RobotMovement { get; set; } = RobotMovement.Right;
         public ClusterOrderMode ClusterOrder { get; set; } = ClusterOrderMode.Coordinates;
     }
 
@@ -77,7 +77,9 @@ namespace StitchingImage.Stitch_Tools
         public ImageInfo[] Points { get; set; }
         public Bounds2D Bounds { get; set; }
         public OrderGraph Graph { get; set; }
-        public double EstimateDistance { get; set; }
+        public double EstimateDistanceX { get; set; }
+
+        public double EstimateDistanceY { get; set; }
     }
 
     /// <summary>

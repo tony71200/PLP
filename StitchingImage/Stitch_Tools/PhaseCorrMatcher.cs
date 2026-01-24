@@ -13,7 +13,7 @@ namespace StitchingImage.Stitch_Tools
         public PhaseCorrMatcher(StitchingConfig cfg) : base(cfg) { }
 
         public override PairResult MatchPair(string imgAPath, string imgBPath,
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
@@ -28,7 +28,7 @@ namespace StitchingImage.Stitch_Tools
                 string aSide, bSide;
                 if (direction == Direction.Horizontal)
                 {
-                    if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
+                    if (dxRobot >= 0) { aSide = "right"; bSide = "left"; }
                     else { aSide = "left"; bSide = "right"; }
                 }
                 else
@@ -38,8 +38,8 @@ namespace StitchingImage.Stitch_Tools
                 }
 
                 int ax, ay, bx, by;
-                using (var aRoi = CropBorderRoi(imgAWork, aSide, _cfg.PhaseCorrFractionW, _cfg.PhaseCorrFractionH, _cfg.RoiMinPx, out ax, out ay))
-                using (var bRoi = CropBorderRoi(imgBWork, bSide, _cfg.PhaseCorrFractionW, _cfg.PhaseCorrFractionH, _cfg.RoiMinPx, out bx, out by))
+                using (var aRoi = CropBorderRoi2(imgAWork, aSide, _cfg.PhaseCorrFractionW /100d, _cfg.PhaseCorrFractionH / 100d, _cfg.RoiMinPx, out ax, out ay))
+                using (var bRoi = CropBorderRoi2(imgBWork, bSide, _cfg.PhaseCorrFractionW / 100d, _cfg.PhaseCorrFractionH / 100d, _cfg.RoiMinPx, out bx, out by))
                 using (var aGray = EnsureGray32F(aRoi))
                 using (var bGrayBase = EnsureGray32F(bRoi))
                 using (var bGray = new Mat())
@@ -73,11 +73,11 @@ namespace StitchingImage.Stitch_Tools
                     var tx = txWork / Math.Max(1e-9, scaleAWork);
                     var ty = tyWork / Math.Max(1e-9, scaleAWork);
 
-                    var hFull = Mat.Eye(3, 3, MatType.CV_64F);
+                    var hFull = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
                     hFull.Set(0, 2, tx);
                     hFull.Set(1, 2, ty);
 
-                    var mRigid = Mat.Eye(2, 3, MatType.CV_64F);
+                    var mRigid = Mat.Eye(2, 3, MatType.CV_64F).ToMat();
                     mRigid.Set(0, 2, tx);
                     mRigid.Set(1, 2, ty);
 
@@ -203,6 +203,54 @@ namespace StitchingImage.Stitch_Tools
             if (desiredScale <= 0.35) return (ImreadModes.ReducedColor4, 4);
             if (desiredScale <= 0.70) return (ImreadModes.ReducedColor2, 2);
             return (ImreadModes.Color, 1);
+        }
+
+        private static Mat CropBorderRoi2(Mat img, string side, double fractionWPercent, double fractionHPercent, int minPx, out int ox, out int oy)
+        {
+            fractionWPercent = Math.Max(0.01, fractionWPercent);
+            fractionHPercent = Math.Max(0.01, fractionHPercent);
+            minPx = Math.Max(1, minPx);
+
+            var h = img.Rows;
+            var w = img.Cols;
+            var cropW = Math.Max(minPx, (int)(w * fractionWPercent));
+            var cropH = Math.Max(minPx, (int)(h * fractionHPercent));
+            cropW = (int)Math.Min(w, cropW);
+            cropH = (int)Math.Min(h, cropH);
+
+            int x = 0;
+            int y = 0;
+
+            switch (side)
+            {
+                case "left":
+                    x = 0;
+                    y = 0;
+                    cropH = h;
+                    break;
+                case "right":
+                    x = (int)(w - cropW);
+                    y = 0;
+                    cropH = h;
+                    break;
+                case "top":
+                    x = 0;
+                    y = 0;
+                    cropW = w;
+                    break;
+                case "bottom":
+                    x = 0;
+                    y = (int)(h - cropH);
+                    cropW = w;
+                    break;
+                default:
+                    throw new ArgumentException("side must be left/right/top/bottom", nameof(side));
+            }
+
+            ox = x;
+            oy = y;
+            
+            return new Mat(img, new Rect(x, y, cropW, cropH));
         }
 
         private static Mat CropBorderRoi(Mat img, string side, int fractionW, int fractionH, int minPx, out int ox, out int oy)
