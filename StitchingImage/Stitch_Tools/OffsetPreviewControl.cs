@@ -96,7 +96,8 @@ namespace StitchingImage.Stitch_Tools
             {
                 if (comp.Graph?.LinksById == null || comp.Points == null)
                     continue;
-                var distance = comp.EstimateDistance;
+                var distanceX = comp.EstimateDistanceX;
+                var distanceY = comp.EstimateDistanceY;
                 var byId = comp.Points.ToDictionary(p => p.ImageId);
                 foreach (var kv in comp.Graph.LinksById)
                 {
@@ -107,12 +108,12 @@ namespace StitchingImage.Stitch_Tools
 
                     if (link.HNext.HasValue && byId.TryGetValue(link.HNext.Value, out var toH))
                     {
-                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, toH, distance));
+                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, toH, distanceX, distanceY));
                     }
 
                     if (link.VNext.HasValue && byId.TryGetValue(link.VNext.Value, out var toV))
                     {
-                        _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV, distance));
+                        _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV, distanceX, distanceY));
                     }
                 }
             }
@@ -302,10 +303,10 @@ namespace StitchingImage.Stitch_Tools
                         var dy = edge.To.YRobot - edge.From.YRobot;
                         var direction = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
 
-                        var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, edge.EstimateDistance, direction);
+                        var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, edge.EstimateDistanceX, edge.EstimateDistanceY, direction);
                         sw.Stop();
                         matchSeconds = sw.Elapsed.TotalSeconds;
-                        if (pr?.Eval == null || pr.MRigidBToA == null) // || !pr.Eval.IsMatch)
+                        if (pr?.Eval == null || pr.MRigidBToA == null || !pr.Eval.IsMatch)
                         {
                             var fail_tx = 0.0;
                             var fail_ty = 0.0;
@@ -392,7 +393,7 @@ namespace StitchingImage.Stitch_Tools
 
             using (var matcher = PairMatching.CreateMatcher(cfg.Clone()))
             {
-                var debug = matcher.MatchPairWithDebug(edge.From.FilePath, edge.To.FilePath, dxRobot, dyRobot, edge.EstimateDistance, directionHint);
+                var debug = matcher.MatchPairWithDebug(edge.From.FilePath, edge.To.FilePath, dxRobot, dyRobot, edge.EstimateDistanceX, edge.EstimateDistanceY, directionHint);
                 using (debug?.DebugInfo)
                 {
                     var info = debug?.DebugInfo;
@@ -746,13 +747,15 @@ namespace StitchingImage.Stitch_Tools
 
         private sealed class EdgeInfo
         {
-            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistance)
+            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistX, double estimateDistY)
             {
                 ComponentIndex = componentIndex;
                 Direction = direction;
                 From = from;
                 To = to;
-                EstimateDistance = estimateDistance;
+                EstimateDistanceX = estimateDistX;
+                EstimateDistanceY = estimateDistY;
+
             }
 
             public int ComponentIndex { get; }
@@ -760,7 +763,8 @@ namespace StitchingImage.Stitch_Tools
             public ImageInfo From { get; }
             public ImageInfo To { get; }
             public string Label => $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId}";
-            public double EstimateDistance { get; }
+            public double EstimateDistanceX { get; }
+            public double EstimateDistanceY { get; }
         }
 
         private void UpdateRobotInfo(EdgeInfo edge, TextBox deltaBox, TextBox distBox)
@@ -774,9 +778,9 @@ namespace StitchingImage.Stitch_Tools
             var dir = edge.Direction;
             var dx = edge.To.XRobot - edge.From.XRobot;
             var dy = edge.To.YRobot - edge.From.YRobot;
-            var dis = edge.EstimateDistance;
+            
             deltaBox.Text = $"dx={dx:0.###}, dy={dy:0.###}";
-            distBox.Text = (dir == EdgeDir.Horizontal) ?dis.ToString("0.###"): dis.ToString("0.###");
+            distBox.Text = (dir == EdgeDir.Horizontal) ?edge.EstimateDistanceX.ToString("0.###"): edge.EstimateDistanceY.ToString("0.###");
         }
 
         private void ManualKeyDown(object sender, KeyEventArgs e)
@@ -839,5 +843,9 @@ namespace StitchingImage.Stitch_Tools
             else nudVTy.Value = 0;
         }
 
+        private void button1_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }

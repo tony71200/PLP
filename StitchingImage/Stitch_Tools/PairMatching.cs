@@ -11,49 +11,7 @@ using OpenCvSharp.Features2D;
 namespace StitchingImage.Stitch_Tools
 {
     public enum Direction { Horizontal, Vertical }
-    public enum Method { Orb, Sift, Brisk, Manual, CoarseFine }
-
-    public sealed class StitchingConfig
-    {
-        public Method Method {  get; set; } = Method.CoarseFine;
-        public int OrbNFeatures { get; set; } = 500;
-
-        public double RatioTest { get; set; } = 0.75;
-        public bool AllowCloseSecondBest { get; set; } = true;
-        public double CloseDiff { get; set; } = 3.0;
-        public int MaxHomoMatches { get; set; } = 45;
-
-        public double WorkMegapix { get; set; } = 10.0;
-        public double CoarseWorkMegapix { get; set; } = 2.0;
-        public double FineWorkMegapix { get; set; } = 10.0;
-
-        public double RoiMatchFraction { get; set; } = 0.03;
-        public int RoiMinPx { get; set; } = 64;
-
-        public double RansacThresh { get; set; } = 5.0;
-        public double RansacConf { get; set; } = 0.995;
-        public int RansacMaxIters { get; set; } = 4000;
-
-        public int MinInliers { get; set; } = 4;
-        public double MinInlierRatio { get; set; } = 0.1;
-        public double MaxRmse { get; set; } = 10.0;
-        public double MinOverlapRatio { get; set; } = 0.01;
-        public double MaxAbsRotationDeg { get; set; } = 8.0;
-
-        public bool EnforceRobotDirection { get; set; } = true;
-        public double MinAbsTranslationForRobotCheck { get; set; } = 1.0;
-        public double MaxPerpOffsetPx { get; set; } = 10.0;
-        public bool PreferPerpOffsetConstraint { get; set; } = true;
-
-        public double ConvertAlpha { get; set; } = 1.0;
-        public double ConvertBeta { get; set; } = -15.0;
-        public double ManualOffsetHorizontalTx { get; set; }
-        public double ManualOffsetHorizontalTy { get; set; }
-        public double ManualOffsetVerticalTx { get; set; }
-        public double ManualOffsetVerticalTy { get; set; }
-
-        public StitchingConfig Clone() => (StitchingConfig)MemberwiseClone();
-    }
+    public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr }
 
     public sealed class PairEval
     {
@@ -123,14 +81,14 @@ namespace StitchingImage.Stitch_Tools
         }
 
         public abstract PairResult MatchPair(string imgAPath, string  imgBPath, 
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null);
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null);
 
         public virtual MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath,
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             return new MatchPairDebugResult
             {
-                Result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint),
+                Result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint),
                 DebugInfo = null
             };
         }
@@ -145,6 +103,8 @@ namespace StitchingImage.Stitch_Tools
                     return new ManualMatcher(cfg);
                 case Method.Brisk:
                     return new BriskMatcher(cfg);
+                case Method.PhaseCorr:
+                    return new PhaseCorrMatcher(cfg);
                 case Method.CoarseFine:
                     return new CoarseFineMatcher(cfg);
                 case Method.Sift:
@@ -167,7 +127,7 @@ namespace StitchingImage.Stitch_Tools
             {
                 if (Math.Abs(tx) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dxRobot) < 1e-9)
                     return true;
-                return Math.Sign(tx) == -Math.Sign(dxRobot);
+                return Math.Sign(tx) == Math.Sign(dxRobot);
             }
 
             if (Math.Abs(ty) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dyRobot) < 1e-9)
@@ -175,13 +135,14 @@ namespace StitchingImage.Stitch_Tools
             return Math.Sign(ty) == -Math.Sign(dyRobot);
         }
 
-        protected double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistance)
+        protected double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY)
         {
             var baseFrac = _cfg.RoiMatchFraction;
-            if (estimateDistance <= 0)
+            if (estimateDistX <= 0 || estimateDistY <=0)
                 return baseFrac;
 
             var actual = direction == Direction.Horizontal ? Math.Abs(dxRobot) : Math.Abs(dyRobot);
+            var estimateDistance = direction == Direction.Horizontal ? estimateDistX : estimateDistY;
             if (actual <= 1e-9)
                 return baseFrac;
 

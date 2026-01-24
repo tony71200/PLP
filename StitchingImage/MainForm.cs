@@ -1,4 +1,5 @@
-﻿using StitchingImage.Stitch_Tools;
+﻿using StitchingImage.Connection;
+using StitchingImage.Stitch_Tools;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -23,8 +24,11 @@ namespace StitchingImage
         private string _lastFolder;
         private string _outputFolder;
         private readonly StitchingConfig _matchConfig;
-        
-        
+        private readonly TcpConnectionManager _connectionManager = new TcpConnectionManager();
+
+        private const string DefaultHost = "127.0.0.1";
+        private const int DefaultPort = 9000;
+
         public MainForm(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
@@ -36,16 +40,19 @@ namespace StitchingImage
                 "ORB",
                 "SIFT",
                 "BRISK",
-                "Manual"
+                "Manual",
+                "PhaseCorr"
             });
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
             _cmbSaveMode.SelectedIndex = 0;
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
+            _cmbClusterOrder.SelectedIndex = 0;
             _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbCorner.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
+            _cmbClusterOrder.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
             SaveModeChanged(this, EventArgs.Empty);
             Logger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
@@ -56,9 +63,17 @@ namespace StitchingImage
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
+
+            _configGrid.Initialize(_matchConfig, SaveConfigChanges);
+            _connectionManager.StateChanged += (c,s) => OnConnectionStateChanged(c, s);
+            cnt_btn.Click += (s, e) => ToggleConnection();
+            tcp_txt.Text = "Disconnected";
         }
 
         private OrderMode CurrentMode => _cmbMode.SelectedIndex == 1 ? OrderMode.Branch : OrderMode.Snake;
+        private ClusterOrderMode CurrentClusterOrder => _cmbClusterOrder.SelectedIndex == 1
+            ? ClusterOrderMode.Position
+            : ClusterOrderMode.Coordinates;
         private StartCorner CurrentCorner
         {
             get
@@ -74,17 +89,17 @@ namespace StitchingImage
             }
         }
 
-        private RobotDirection CurrentRobotDir
+        private RobotMovement CurrentRobotDir
         {
             get
             {
                 switch (_cmbRobotDir.SelectedIndex)
                 {
-                    case 0: return RobotDirection.Left;
-                    case 1: return RobotDirection.Right;
-                    case 2: return RobotDirection.Up;
-                    case 3: return RobotDirection.Down;
-                    default: return RobotDirection.Right;
+                    case 0: return RobotMovement.Left;
+                    case 1: return RobotMovement.Right;
+                    case 2: return RobotMovement.Up;
+                    case 3: return RobotMovement.Down;
+                    default: return RobotMovement.Right;
                 }
             }
         }
@@ -108,11 +123,16 @@ namespace StitchingImage
                 case 4:
                     _matchConfig.Method = Method.Manual;
                     break;
+                case 5:
+                    _matchConfig.Method = Method.PhaseCorr;
+                    break;
                 default:
                     _matchConfig.Method = Method.CoarseFine;
                     break;
             }
             Logger.Info($"Match method set to {_matchConfig.Method}.");
+            _configGrid.RefreshValues();
+            SaveConfigChanges();
         }
 
         private static int MatchMethodIndex(Method method)
@@ -127,6 +147,8 @@ namespace StitchingImage
                     return 3;
                 case Method.Manual:
                     return 4;
+                case Method.PhaseCorr:
+                    return 5;
                 case Method.CoarseFine:
                 default:
                     return 0;
@@ -193,7 +215,8 @@ namespace StitchingImage
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
-                RobotDirection = CurrentRobotDir
+                RobotMovement = CurrentRobotDir,
+                ClusterOrder = CurrentClusterOrder
             };
 
             _current = RobotOrderer.BuildOrdersForGroup(_currentGroupId.Value, images, opt);
@@ -255,6 +278,8 @@ namespace StitchingImage
 
             _matchConfig.ConvertAlpha = (double)nudAlpha.Value;
             _matchConfig.ConvertBeta = (double)nudBeta.Value;
+            _configGrid.RefreshValues();
+            SaveConfigChanges();
         }
 
         private void MainForm_Load(object sender, EventArgs e)
@@ -268,7 +293,55 @@ namespace StitchingImage
             _settings.LastFolderPath = _lastFolder ?? string.Empty;
             _settings.MatchConfig = _matchConfig.Clone();
             _settings.Save();
+            _connectionManager.Dispose();
             Logger.Info("Application closed.");
+        }
+
+        private void SaveConfigChanges()
+        {
+            _settings.MatchConfig = _matchConfig.Clone();
+            _settings.Save();
+        }
+
+        private void ToggleConnection()
+        {
+            if (_connectionManager.State == ConnectionStateTCP.Connected || _connectionManager.State == ConnectionStateTCP.Connecting)
+            {
+                AppendProtocolMessage(_txtIspSent, $"[{DateTime.Now:HH:mm:ss}] Disconnect request");
+                _connectionManager.Stop();
+                return;
+            }
+
+            var attempts = 5;
+            var delay = TimeSpan.FromSeconds(2);
+            AppendProtocolMessage(_txtIspSent, $"[{DateTime.Now:HH:mm:ss}] Connect request to {DefaultHost}:{DefaultPort}");
+            _connectionManager.Start(DefaultHost, DefaultPort, attempts, delay);
+        }
+
+        private void OnConnectionStateChanged(ConnectionStateTCP state, string message)
+        {
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action(() => OnConnectionStateChanged(state, message)));
+                return;
+            }
+
+            tcp_txt.Text = message;
+            AppendProtocolMessage(_txtIspReceived, $"[{DateTime.Now:HH:mm:ss}] {message}");
+        }
+
+        private void AppendProtocolMessage(System.Windows.Forms.TextBox target, string message)
+        {
+            if (target == null)
+                return;
+
+            if (target.InvokeRequired)
+            {
+                target.BeginInvoke(new Action(() => AppendProtocolMessage(target, message)));
+                return;
+            }
+
+            target.AppendText(message + Environment.NewLine);
         }
 
         private void SaveModeChanged(object sender, EventArgs e)
@@ -310,7 +383,8 @@ namespace StitchingImage
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
-                RobotDirection = CurrentRobotDir
+                RobotMovement = CurrentRobotDir,
+                ClusterOrder = CurrentClusterOrder
             };
         }
 

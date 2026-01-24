@@ -114,7 +114,8 @@ namespace StitchingImage.Stitch_Tools
                             b.FilePath,
                             dxRobot: dx,
                             dyRobot: dy,
-                            estimateDistance: comp.EstimateDistance,
+                            estimateDistX: comp.EstimateDistanceX,
+                            estimateDistY: comp.EstimateDistanceY,
                             directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical));
 
                         swEdge.Stop();

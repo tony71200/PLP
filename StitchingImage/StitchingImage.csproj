@@ -108,6 +108,7 @@
     <Compile Include="MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Connection\TcpConnectionManager.cs" />
     <Compile Include="ProcessDialog.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -119,6 +120,9 @@
     <Compile Include="Stitch_Tools\AlignmentRefinement.cs" />
     <Compile Include="Stitch_Tools\AppSettings.cs" />
     <Compile Include="Stitch_Tools\CoarseFineMatcher.cs" />
+    <Compile Include="Stitch_Tools\ConfigGridControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
     <Compile Include="Stitch_Tools\BriskMatcher.cs" />
     <Compile Include="Stitch_Tools\ManualMatcher.cs" />
     <Compile Include="Stitch_Tools\Domain.cs" />
@@ -136,9 +140,11 @@
     <Compile Include="Stitch_Tools\OrderStitchRunner.cs" />
     <Compile Include="Stitch_Tools\ORBMatcher.cs" />
     <Compile Include="Stitch_Tools\PairMatching.cs" />
+    <Compile Include="Stitch_Tools\PhaseCorrMatcher.cs" />
     <Compile Include="Stitch_Tools\PathCanvasControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="Stitch_Tools\StitchingConfig.cs" />
     <Compile Include="Stitch_Tools\PathCanvasControl.Designer.cs">
       <DependentUpon>PathCanvasControl.cs</DependentUpon>
     </Compile>
