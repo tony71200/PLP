@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -27,14 +28,15 @@ namespace StitchingImage.Stitch_Tools
             if (dX <= 0) dX = 1.0;
             if (dY <= 0) dY = 1.0;
 
-            bool horizontalMove = (opt.RobotDirection == RobotDirection.Left || opt.RobotDirection == RobotDirection.Right);
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
             var rowTol = horizontalMove
                 ? Math.Max(1e-9, opt.RowFactor * dY)
                 : Math.Max(1e-9, opt.RowFactor * dX);
 
             var stepPrimary = horizontalMove ? dX : dY;
             var connectThrMax = Math.Max(1e-9, opt.GapFactor * stepPrimary);
-            var connectThrMin = Math.Max(1e-9, 0.3 * stepPrimary);
+            var primaryTol = Math.Max(1e-9, 0.3 * dX);
+            var secondaryTol = Math.Max(1e-9, 0.5 * dY);
 
             List<ImageInfo[]> comps;
             if (opt.ClusterOrder == ClusterOrderMode.Position)
@@ -43,7 +45,8 @@ namespace StitchingImage.Stitch_Tools
             }
             else
             {
-                comps = ConnectedComponents(images, connectThrMax, connectThrMin, horizontalMove);
+                comps = ConnectedComponents(images, connectThrMax, primaryTol, horizontalMove);
+                //comps = ConnectedComponentsGrid(images, connectThrMax, primaryTol, horizontalMove, secondaryTol);
                 comps.Sort((a, b) => CompareComponents(a, b, opt));
             }
 
@@ -62,7 +65,8 @@ namespace StitchingImage.Stitch_Tools
                     Points = pts,
                     Bounds = Bounds2D.FromPoints(pts),
                     Graph = graph,
-                    EstimateDistance = stepPrimary
+                    EstimateDistanceX = dX,
+                    EstimateDistanceY = dY,
                 });
             }
                 
@@ -126,7 +130,7 @@ namespace StitchingImage.Stitch_Tools
             var ba = Bounds2D.FromPoints(a);
             var bb = Bounds2D.FromPoints(b);
 
-            bool horizontalMove = (opt.RobotDirection == RobotDirection.Left || opt.RobotDirection == RobotDirection.Right);
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
 
             if (horizontalMove)
             {
@@ -152,6 +156,114 @@ namespace StitchingImage.Stitch_Tools
             double yaSecondary = startTopSecondary ? ba.MaxY : ba.MinY;
             double ybSecondary = startTopSecondary ? bb.MaxY : bb.MinY;
             return startTopSecondary ? ybSecondary.CompareTo(yaSecondary) : yaSecondary.CompareTo(ybSecondary);
+        }
+
+        private static List<ImageInfo[]> ConnectedComponentsGrid(ImageInfo[] pts,
+            double thrMax,
+            double thrMin,
+            bool horizontalMove,
+            double secondaryTol)
+        {
+            if (pts == null) throw new ArgumentNullException(nameof(pts));
+            if (pts.Length == 0) return new List<ImageInfo[]>();
+            if (thrMax <= 0) throw new ArgumentOutOfRangeException(nameof(thrMax));
+            if (thrMin < 0) throw new ArgumentOutOfRangeException(nameof(thrMin));
+            if (secondaryTol < 0) throw new ArgumentOutOfRangeException(nameof(secondaryTol));
+
+            int n = pts.Length;
+            var visited = new bool[n];
+            var comps = new List<ImageInfo[]>();
+
+            double cell = thrMax;
+
+            var buckets = new Dictionary<long, List<int>>(n * 2);
+            for (int i = 0; i < n; i++)
+            {
+                var (gx, gy) = GridCoord(pts[i].XRobot, pts[i].YRobot, cell);
+                long key = Pack(gx, gy);
+                if (!buckets.TryGetValue(key, out var list))
+                    buckets[key] = list = new List<int>(8);
+                list.Add(i);
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                if (visited[i]) continue;
+
+                var q = new Queue<int>();
+                var idxs = new List<int>();
+
+                visited[i] = true;
+                q.Enqueue(i);
+
+                while (q.Count > 0)
+                {
+                    int u = q.Dequeue();
+                    idxs.Add(u);
+
+                    var xu = pts[u].XRobot;
+                    var yu = pts[u].YRobot;
+
+                    var (ugx, ugy) = GridCoord(xu, yu, cell);
+
+                    // search neighbor cells (3x3)
+                    for (int dxCell = -1; dxCell <= 1; dxCell++)
+                    {
+                        for (int dyCell = -1; dyCell <= 1; dyCell++)
+                        {
+                            long key = Pack(ugx + dxCell, ugy + dyCell);
+                            if (!buckets.TryGetValue(key, out var cand)) continue;
+
+                            for (int ci = 0; ci < cand.Count; ci++)
+                            {
+                                int v = cand[ci];
+                                if (visited[v]) continue;
+                                if (v == u) continue;
+
+                                var xv = pts[v].XRobot;
+                                var yv = pts[v].YRobot;
+
+                                var dx = xu - xv;
+                                var dy = yu - yv;
+
+                                var primary = horizontalMove ? Math.Abs(dx) : Math.Abs(dy);
+                                var secondary = horizontalMove ? Math.Abs(dy) : Math.Abs(dx);
+
+                                // IMPORTANT: lock to row/col to prevent bridging
+                                if (secondary > secondaryTol) continue;
+
+                                // primary must be within thresholds (too small OR too big => split)
+                                if (primary < thrMin || primary > thrMax) continue;
+
+                                // optional: ensure Euclidean not crazy (kept, but not required if secondaryTol is tight)
+                                var d2 = dx * dx + dy * dy;
+                                if (d2 > thrMax * thrMax) continue;
+
+                                visited[v] = true;
+                                q.Enqueue(v);
+                            }
+                        }
+                    }
+                }
+                comps.Add(idxs.Select(k => pts[k]).ToArray());
+            }
+            return comps;
+        }
+
+        private static (int gx, int gy) GridCoord(double x, double y, double cell)
+        {
+            int gx = (int)Math.Floor(x / cell);
+            int gy = (int)Math.Floor(y / cell);
+            return (gx, gy);
+        }
+
+        // Pack two ints into one long key
+        private static long Pack(int a, int b)
+        {
+            unchecked
+            {
+                return ((long)a << 32) ^ (uint)b;
+            }
         }
 
         private static List<ImageInfo[]> ConnectedComponents(ImageInfo[] pts, double thrMax, double thrMin, bool horizontalMove)
@@ -185,7 +297,7 @@ namespace StitchingImage.Stitch_Tools
                         var dy = yu - pts[v].YRobot;
                         var d = Math.Sqrt(dx * dx + dy * dy);
                         var primaryDelta = horizontalMove ? Math.Abs(dx) : Math.Abs(dy);
-                        if (d <= thrMax && primaryDelta >= thrMin)
+                        if (d < thrMax && Math.Abs(dx) < thrMax && Math.Abs(dx) > thrMin)
                         {
                             visited[v] = true;
                             q.Enqueue(v);
@@ -202,7 +314,7 @@ namespace StitchingImage.Stitch_Tools
         private static OrderedRow[] BuildRowsByCoordinates(ImageInfo[] pts, double rowTol, OrderOptions opt)
         {
             var rows = ClusterRowsBySecondaryAxis(pts, rowTol, opt);
-            bool horizontalMove = (opt.RobotDirection == RobotDirection.Left || opt.RobotDirection == RobotDirection.Right);
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
 
             foreach (var row in rows)
             {
@@ -308,7 +420,7 @@ namespace StitchingImage.Stitch_Tools
 
         private static List<List<ImageInfo>> ClusterRowsBySecondaryAxis(ImageInfo[] pts, double rowTol, OrderOptions opt)
         {
-            bool horizontalMove = (opt.RobotDirection == RobotDirection.Left || opt.RobotDirection == RobotDirection.Right);
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
             bool startTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
             bool startLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
 
@@ -352,7 +464,7 @@ namespace StitchingImage.Stitch_Tools
 
         private static OrderedRow[] ApplySnakeDirection(List<List<ImageInfo>> rows, OrderOptions opt)
         {
-            bool forwardAscending = opt.RobotDirection == RobotDirection.Right || opt.RobotDirection == RobotDirection.Up;
+            bool forwardAscending = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Up;
 
             for (int r = 0; r < rows.Count; r++)
             {
@@ -430,7 +542,7 @@ namespace StitchingImage.Stitch_Tools
             if (opt.Mode == OrderMode.Snake)
                 return rows;
 
-            bool horizontalMove = (opt.RobotDirection == RobotDirection.Left || opt.RobotDirection == RobotDirection.Right);
+            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
             bool spineLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
             bool spineTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
 
@@ -470,7 +582,6 @@ namespace StitchingImage.Stitch_Tools
 
             return adjusted;
         }
-        #endregion
         #endregion
     }
 

@@ -52,13 +52,13 @@ namespace StitchingImage.Stitch_Tools
         }
 
         public override PairResult MatchPair(string imgAPath, string imgBPath, 
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
 
             var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
-            var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistance);
+            var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistX, estimateDistY);
 
             Size aOrig, bOrig;
             double scaleAWork, scaleBWork;
@@ -191,13 +191,13 @@ namespace StitchingImage.Stitch_Tools
         }
 
         public override MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath,
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
-            var result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+            var result = MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint);
             MatchDebugInfo debug = null;
             try
             {
-                debug = BuildDebugInfo(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+                debug = BuildDebugInfo(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint);
             }
             catch (Exception ex)
             {
@@ -381,13 +381,13 @@ namespace StitchingImage.Stitch_Tools
         }
 
         private MatchDebugInfo BuildDebugInfo(string imgAPath, string imgBPath,
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint)
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint)
         {
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
 
             var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
-            var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistance);
+            var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistX, estimateDistY);
 
             Size aOrig, bOrig;
             double scaleAWork, scaleBWork;
@@ -878,7 +878,7 @@ namespace StitchingImage.Stitch_Tools
 
             using (var matcher = new ORBMatcher(cfg))
             {
-                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy, comp.EstimateDistance);
+                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy, comp.EstimateDistanceX, comp.EstimateDistanceY);
                 try
                 {
                     var ev = res.Eval;

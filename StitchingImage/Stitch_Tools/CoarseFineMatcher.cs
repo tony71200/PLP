@@ -10,7 +10,7 @@ namespace StitchingImage.Stitch_Tools
     {
         public CoarseFineMatcher(StitchingConfig cfg) : base(cfg) { }
 
-        public override PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+        public override PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             var coarsecfg = _cfg.Clone();
             coarsecfg.Method = Method.Orb;
@@ -27,14 +27,14 @@ namespace StitchingImage.Stitch_Tools
             PairResult coarseRst;
             using (var coarse = new ORBMatcher(coarsecfg))
             {
-                coarseRst = coarse.MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+                coarseRst = coarse.MatchPair(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint);
             }
             if (coarseRst?.Eval == null || coarseRst.Eval.IsMatch) return coarseRst;
 
             PairResult fineRst;
             using (var fine = new ORBMatcher(finecfg))
             {
-                fineRst = fine.MatchPair(imgAPath,imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+                fineRst = fine.MatchPair(imgAPath,imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint);
             }
             if (fineRst?.Eval == null || !fineRst.Eval.IsMatch)
             {
@@ -45,7 +45,7 @@ namespace StitchingImage.Stitch_Tools
             return coarseRst;
         }
 
-        public override MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+        public override MatchPairDebugResult MatchPairWithDebug(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             var coarsecfg = _cfg.Clone();
             coarsecfg.Method = Method.Orb;
@@ -62,7 +62,7 @@ namespace StitchingImage.Stitch_Tools
             MatchPairDebugResult coarseRst;
             using (var coarse = new ORBMatcher(coarsecfg))
             {
-                coarseRst = coarse.MatchPairWithDebug(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+                coarseRst = coarse.MatchPairWithDebug(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint);
                 if (coarseRst?.DebugInfo != null)
                     coarseRst.DebugInfo.Stage = "coarse";
             }
@@ -71,7 +71,7 @@ namespace StitchingImage.Stitch_Tools
             MatchPairDebugResult fineRst;
             using (var fine = new ORBMatcher(finecfg))
             {
-                fineRst = fine.MatchPairWithDebug(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistance, directionHint);
+                fineRst = fine.MatchPairWithDebug(imgAPath, imgBPath, dxRobot, dyRobot, estimateDistX, estimateDistY, directionHint);
                 if (fineRst?.DebugInfo != null)
                     fineRst.DebugInfo.Stage = "fine";
             }

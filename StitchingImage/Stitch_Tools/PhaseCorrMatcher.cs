@@ -13,7 +13,7 @@ namespace StitchingImage.Stitch_Tools
         public PhaseCorrMatcher(StitchingConfig cfg) : base(cfg) { }
 
         public override PairResult MatchPair(string imgAPath, string imgBPath,
-            double dxRobot, double dyRobot, double estimateDistance, Direction? directionHint = null)
+            double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
@@ -73,11 +73,11 @@ namespace StitchingImage.Stitch_Tools
                     var tx = txWork / Math.Max(1e-9, scaleAWork);
                     var ty = tyWork / Math.Max(1e-9, scaleAWork);
 
-                    var hFull = Mat.Eye(3, 3, MatType.CV_64F);
+                    var hFull = Mat.Eye(3, 3, MatType.CV_64F).ToMat();
                     hFull.Set(0, 2, tx);
                     hFull.Set(1, 2, ty);
 
-                    var mRigid = Mat.Eye(2, 3, MatType.CV_64F);
+                    var mRigid = Mat.Eye(2, 3, MatType.CV_64F).ToMat();
                     mRigid.Set(0, 2, tx);
                     mRigid.Set(1, 2, ty);
 

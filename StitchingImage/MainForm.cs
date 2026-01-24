@@ -89,17 +89,17 @@ namespace StitchingImage
             }
         }
 
-        private RobotDirection CurrentRobotDir
+        private RobotMovement CurrentRobotDir
         {
             get
             {
                 switch (_cmbRobotDir.SelectedIndex)
                 {
-                    case 0: return RobotDirection.Left;
-                    case 1: return RobotDirection.Right;
-                    case 2: return RobotDirection.Up;
-                    case 3: return RobotDirection.Down;
-                    default: return RobotDirection.Right;
+                    case 0: return RobotMovement.Left;
+                    case 1: return RobotMovement.Right;
+                    case 2: return RobotMovement.Up;
+                    case 3: return RobotMovement.Down;
+                    default: return RobotMovement.Right;
                 }
             }
         }
@@ -215,7 +215,7 @@ namespace StitchingImage
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
-                RobotDirection = CurrentRobotDir,
+                RobotMovement = CurrentRobotDir,
                 ClusterOrder = CurrentClusterOrder
             };
 
@@ -383,7 +383,7 @@ namespace StitchingImage
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
-                RobotDirection = CurrentRobotDir,
+                RobotMovement = CurrentRobotDir,
                 ClusterOrder = CurrentClusterOrder
             };
         }
