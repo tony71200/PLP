@@ -79,8 +79,8 @@ namespace StitchingImage.Stitch_Tools
         public double ManualOffsetHorizontalTy { get; set; }
         public double ManualOffsetVerticalTx { get; set; }
         public double ManualOffsetVerticalTy { get; set; }
-        public int PhaseCorrFractionW { get; set; } = 20;
-        public int PhaseCorrFractionH { get; set; } = 2;
+        public int PhaseCorrFractionW { get; set; } = 3;
+        public int PhaseCorrFractionH { get; set; } = 3;
         public double PhaseCorrMinResponse { get; set; } = 0.1;
 
         public StitchingConfig Clone() => (StitchingConfig)MemberwiseClone();

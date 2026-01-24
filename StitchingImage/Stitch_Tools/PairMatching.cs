@@ -127,7 +127,7 @@ namespace StitchingImage.Stitch_Tools
             {
                 if (Math.Abs(tx) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dxRobot) < 1e-9)
                     return true;
-                return Math.Sign(tx) == -Math.Sign(dxRobot);
+                return Math.Sign(tx) == Math.Sign(dxRobot);
             }
 
             if (Math.Abs(ty) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dyRobot) < 1e-9)
