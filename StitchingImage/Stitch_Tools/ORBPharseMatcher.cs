@@ -119,12 +119,15 @@ namespace StitchingImage.Stitch_Tools
             {
                 gray.ConvertTo(gray8, MatType.CV_8U, 255.0);
                 Cv2.Threshold(gray8, mask, 0, 255, ThresholdTypes.Binary);
-                var points = Cv2.FindNonZero(mask);
-                if (points == null || points.Length == 0)
-                    return false;
+                using (var points = new Mat())
+                {
+                    Cv2.FindNonZero(mask, points); // Fix for CS7036: Provide the required 'idx' parameter
+                    if (points.Empty()) // Fix for CS0815: Check if points is empty instead of assigning void
+                        return false;
 
-                rect = Cv2.BoundingRect(points);
-                return rect.Width > 1 && rect.Height > 1;
+                    rect = Cv2.BoundingRect(points);
+                    return rect.Width > 1 && rect.Height > 1;
+                }
             }
         }
 

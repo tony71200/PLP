@@ -140,7 +140,7 @@ namespace StitchingImage.Stitch_Tools
                                 // regions and can throw when the warp degenerates or the ROI has insufficient signal.
                                 var hWorkForFull = hWork64;
                                 var hFull = HomographyFullFromScaled(hWorkForFull, scaleAWork, scaleBWork);
-                                TryEstimateSeamMask(imgAWork, imgBWork, hWorkForFull);
+                                //TryEstimateSeamMask(imgAWork, imgBWork, hWorkForFull);
 
                                 var tx_full_test = hFull.At<double>(0, 2);
                                 var ty_full_test = hFull.At<double>(1, 2);
