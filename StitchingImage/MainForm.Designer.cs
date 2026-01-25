@@ -624,7 +624,8 @@
             this._cmbMode.FormattingEnabled = true;
             this._cmbMode.Items.AddRange(new object[] {
             "Snake",
-            "Branch"});
+            "Branch",
+            "BranchDown"});
             this._cmbMode.Location = new System.Drawing.Point(84, 98);
             this._cmbMode.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
             this._cmbMode.Name = "_cmbMode";

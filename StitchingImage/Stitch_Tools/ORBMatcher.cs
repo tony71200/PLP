@@ -136,53 +136,52 @@ namespace StitchingImage.Stitch_Tools
                             {
                                 NormalizeHomographyInPlace(hWork64);
 
-                                using (var refinedWork = TryRefineWithEcc(aRoi, bRoi, hWork64))
+                                // ECC refinement removed: FindTransformECC is very sensitive to low-texture/low-overlap
+                                // regions and can throw when the warp degenerates or the ROI has insufficient signal.
+                                var hWorkForFull = hWork64;
+                                var hFull = HomographyFullFromScaled(hWorkForFull, scaleAWork, scaleBWork);
+                                //TryEstimateSeamMask(imgAWork, imgBWork, hWorkForFull);
+
+                                var tx_full_test = hFull.At<double>(0, 2);
+                                var ty_full_test = hFull.At<double>(1, 2);
+                                var nInliers = CountInliersAnyShape(inlierMask);
+                                var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
+
+                                var srcFullPts = srcWork.Select(p => new Point2f(p.X / (float)scaleBWork, p.Y / (float)scaleBWork)).ToArray();
+                                var dstFullPts = dstWork.Select(p => new Point2f(p.X / (float)scaleAWork, p.Y / (float)scaleAWork)).ToArray();
+
+                                var rmse = ComputeRmse(srcFullPts, dstFullPts, hFull, inlierMask);
+                                var overlap = OverlapRatio(aOrig, bOrig, hFull);
+
+                                var (dtheta, tx, ty) = PoseFromHomography(hFull);
+                                var ev = EvaluatePair(direction, dxRobot, dyRobot, kpA.Length, kpB.Length, matches.Count, nInliers, inlierRatio, rmse, overlap, dtheta, tx, ty);
+
+                                Mat mRigid;
+                                if (ev.IsMatch)
                                 {
-                                    var hWorkForFull = refinedWork ?? hWork64;
-                                    var hFull = HomographyFullFromScaled(hWorkForFull, scaleAWork, scaleBWork);
-                                    TryEstimateSeamMask(imgAWork, imgBWork, hWorkForFull);
-
-                                    var tx_full_test = hFull.At<double>(0, 2);
-                                    var ty_full_test = hFull.At<double>(1, 2);
-                                    var nInliers = CountInliersAnyShape(inlierMask);
-                                    var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
-
-                                    var srcFullPts = srcWork.Select(p => new Point2f(p.X / (float)scaleBWork, p.Y / (float)scaleBWork)).ToArray();
-                                    var dstFullPts = dstWork.Select(p => new Point2f(p.X / (float)scaleAWork, p.Y / (float)scaleAWork)).ToArray();
-
-                                    var rmse = ComputeRmse(srcFullPts, dstFullPts, hFull, inlierMask);
-                                    var overlap = OverlapRatio(aOrig, bOrig, hFull);
-
-                                    var (dtheta, tx, ty) = PoseFromHomography(hFull);
-                                    var ev = EvaluatePair(direction, dxRobot, dyRobot, kpA.Length, kpB.Length, matches.Count, nInliers, inlierRatio, rmse, overlap, dtheta, tx, ty);
-
-                                    Mat mRigid;
-                                    if (ev.IsMatch)
-                                    {
-                                        mRigid = BuildRigid(dtheta, tx, ty);
-                                    }
-                                    else
-                                    {
-                                        var rigid = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
-                                        mRigid = rigid.MRigid2x3;
-                                        dtheta = rigid.DThetaRad;
-                                        tx = rigid.Tx;
-                                        ty = rigid.Ty;
-                                    }
-
-                                    if (!ev.IsMatch)
-                                        Logger.Warning($"[MATCHING FAIL] {ev.Reason} tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
-                                    Logger.Info($"[MATCHING] tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
-                                    return new PairResult
-                                    {
-                                        HFullBToA = hFull,   // caller disposes
-                                        MRigidBToA = mRigid, // caller disposes
-                                        DThetaRad = dtheta,
-                                        Tx = tx,
-                                        Ty = ty,
-                                        Eval = ev
-                                    };
+                                    mRigid = BuildRigid(dtheta, tx, ty);
                                 }
+                                else
+                                {
+                                    var rigid = RigidFromInliersAnyShape(srcFullPts, dstFullPts, inlierMask);
+                                    mRigid = rigid.MRigid2x3;
+                                    dtheta = rigid.DThetaRad;
+                                    tx = rigid.Tx;
+                                    ty = rigid.Ty;
+                                }
+
+                                if (!ev.IsMatch)
+                                    Logger.Warning($"[MATCHING FAIL] {ev.Reason} tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
+                                Logger.Info($"[MATCHING] tx={tx:0.###} ty={ty:0.###} theta={dtheta:0.####}");
+                                return new PairResult
+                                {
+                                    HFullBToA = hFull,   // caller disposes
+                                    MRigidBToA = mRigid, // caller disposes
+                                    DThetaRad = dtheta,
+                                    Tx = tx,
+                                    Ty = ty,
+                                    Eval = ev
+                                };
                             }
                         }
                     }

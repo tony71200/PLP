@@ -101,7 +101,7 @@ namespace StitchingImage.Stitch_Tools
             this.layoutMain.Controls.Add(this.splitPreview, 0, 1);
             this.layoutMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.layoutMain.Location = new System.Drawing.Point(0, 0);
-            this.layoutMain.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.layoutMain.Margin = new System.Windows.Forms.Padding(6);
             this.layoutMain.Name = "layoutMain";
             this.layoutMain.RowCount = 2;
             this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
@@ -139,7 +139,7 @@ namespace StitchingImage.Stitch_Tools
             this.panelControls.Controls.Add(this.txtVMatchTime);
             this.panelControls.Dock = System.Windows.Forms.DockStyle.Fill;
             this.panelControls.Location = new System.Drawing.Point(6, 6);
-            this.panelControls.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.panelControls.Margin = new System.Windows.Forms.Padding(6);
             this.panelControls.Name = "panelControls";
             this.panelControls.Size = new System.Drawing.Size(1644, 290);
             this.panelControls.TabIndex = 0;
@@ -147,7 +147,7 @@ namespace StitchingImage.Stitch_Tools
             // button1
             // 
             this.button1.Location = new System.Drawing.Point(1454, 200);
-            this.button1.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.button1.Margin = new System.Windows.Forms.Padding(6);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(150, 48);
             this.button1.TabIndex = 37;
@@ -158,7 +158,7 @@ namespace StitchingImage.Stitch_Tools
             // btn_VMove
             // 
             this.btn_VMove.Location = new System.Drawing.Point(714, 117);
-            this.btn_VMove.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.btn_VMove.Margin = new System.Windows.Forms.Padding(6);
             this.btn_VMove.Name = "btn_VMove";
             this.btn_VMove.Size = new System.Drawing.Size(54, 48);
             this.btn_VMove.TabIndex = 36;
@@ -169,7 +169,7 @@ namespace StitchingImage.Stitch_Tools
             // btn_Hmove
             // 
             this.btn_Hmove.Location = new System.Drawing.Point(714, 56);
-            this.btn_Hmove.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.btn_Hmove.Margin = new System.Windows.Forms.Padding(6);
             this.btn_Hmove.Name = "btn_Hmove";
             this.btn_Hmove.Size = new System.Drawing.Size(54, 48);
             this.btn_Hmove.TabIndex = 35;
@@ -181,9 +181,9 @@ namespace StitchingImage.Stitch_Tools
             // 
             this.groupBox_Rst.Controls.Add(this.tableLayoutPanel2);
             this.groupBox_Rst.Location = new System.Drawing.Point(772, 15);
-            this.groupBox_Rst.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.groupBox_Rst.Margin = new System.Windows.Forms.Padding(6);
             this.groupBox_Rst.Name = "groupBox_Rst";
-            this.groupBox_Rst.Padding = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.groupBox_Rst.Padding = new System.Windows.Forms.Padding(6);
             this.groupBox_Rst.Size = new System.Drawing.Size(534, 167);
             this.groupBox_Rst.TabIndex = 1;
             this.groupBox_Rst.TabStop = false;
@@ -207,7 +207,7 @@ namespace StitchingImage.Stitch_Tools
             this.tableLayoutPanel2.Controls.Add(this.txtHTheta, 3, 0);
             this.tableLayoutPanel2.Controls.Add(this.txtHTy, 2, 0);
             this.tableLayoutPanel2.Location = new System.Drawing.Point(6, 38);
-            this.tableLayoutPanel2.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.tableLayoutPanel2.Margin = new System.Windows.Forms.Padding(6);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
             this.tableLayoutPanel2.RowCount = 2;
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
@@ -229,7 +229,7 @@ namespace StitchingImage.Stitch_Tools
             // txtVTheta
             // 
             this.txtVTheta.Location = new System.Drawing.Point(383, 49);
-            this.txtVTheta.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtVTheta.Margin = new System.Windows.Forms.Padding(6);
             this.txtVTheta.Name = "txtVTheta";
             this.txtVTheta.ReadOnly = true;
             this.txtVTheta.Size = new System.Drawing.Size(116, 31);
@@ -238,7 +238,7 @@ namespace StitchingImage.Stitch_Tools
             // txtVTy
             // 
             this.txtVTy.Location = new System.Drawing.Point(255, 49);
-            this.txtVTy.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtVTy.Margin = new System.Windows.Forms.Padding(6);
             this.txtVTy.Name = "txtVTy";
             this.txtVTy.ReadOnly = true;
             this.txtVTy.Size = new System.Drawing.Size(116, 31);
@@ -247,7 +247,7 @@ namespace StitchingImage.Stitch_Tools
             // txtVTx
             // 
             this.txtVTx.Location = new System.Drawing.Point(127, 49);
-            this.txtVTx.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtVTx.Margin = new System.Windows.Forms.Padding(6);
             this.txtVTx.Name = "txtVTx";
             this.txtVTx.ReadOnly = true;
             this.txtVTx.Size = new System.Drawing.Size(116, 31);
@@ -267,7 +267,7 @@ namespace StitchingImage.Stitch_Tools
             // txtHTx
             // 
             this.txtHTx.Location = new System.Drawing.Point(127, 6);
-            this.txtHTx.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtHTx.Margin = new System.Windows.Forms.Padding(6);
             this.txtHTx.Name = "txtHTx";
             this.txtHTx.ReadOnly = true;
             this.txtHTx.Size = new System.Drawing.Size(116, 31);
@@ -276,7 +276,7 @@ namespace StitchingImage.Stitch_Tools
             // txtHTheta
             // 
             this.txtHTheta.Location = new System.Drawing.Point(383, 6);
-            this.txtHTheta.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtHTheta.Margin = new System.Windows.Forms.Padding(6);
             this.txtHTheta.Name = "txtHTheta";
             this.txtHTheta.ReadOnly = true;
             this.txtHTheta.Size = new System.Drawing.Size(116, 31);
@@ -285,7 +285,7 @@ namespace StitchingImage.Stitch_Tools
             // txtHTy
             // 
             this.txtHTy.Location = new System.Drawing.Point(255, 6);
-            this.txtHTy.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtHTy.Margin = new System.Windows.Forms.Padding(6);
             this.txtHTy.Name = "txtHTy";
             this.txtHTy.ReadOnly = true;
             this.txtHTy.Size = new System.Drawing.Size(116, 31);
@@ -296,9 +296,9 @@ namespace StitchingImage.Stitch_Tools
             this.groupBox_Manual.AutoSize = true;
             this.groupBox_Manual.Controls.Add(this.tableLayoutPanel1);
             this.groupBox_Manual.Location = new System.Drawing.Point(428, 12);
-            this.groupBox_Manual.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.groupBox_Manual.Margin = new System.Windows.Forms.Padding(6);
             this.groupBox_Manual.Name = "groupBox_Manual";
-            this.groupBox_Manual.Padding = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.groupBox_Manual.Padding = new System.Windows.Forms.Padding(6);
             this.groupBox_Manual.Size = new System.Drawing.Size(280, 162);
             this.groupBox_Manual.TabIndex = 1;
             this.groupBox_Manual.TabStop = false;
@@ -315,7 +315,7 @@ namespace StitchingImage.Stitch_Tools
             this.tableLayoutPanel1.Controls.Add(this.nudHTy, 1, 0);
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(6, 30);
-            this.tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.tableLayoutPanel1.Margin = new System.Windows.Forms.Padding(6);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
             this.tableLayoutPanel1.RowCount = 2;
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
@@ -330,7 +330,7 @@ namespace StitchingImage.Stitch_Tools
             this.nudHTx.DecimalPlaces = 2;
             this.nudHTx.Dock = System.Windows.Forms.DockStyle.Fill;
             this.nudHTx.Location = new System.Drawing.Point(6, 6);
-            this.nudHTx.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.nudHTx.Margin = new System.Windows.Forms.Padding(6);
             this.nudHTx.Maximum = new decimal(new int[] {
             200000,
             0,
@@ -350,7 +350,7 @@ namespace StitchingImage.Stitch_Tools
             this.nudVTy.DecimalPlaces = 2;
             this.nudVTy.Dock = System.Windows.Forms.DockStyle.Fill;
             this.nudVTy.Location = new System.Drawing.Point(144, 49);
-            this.nudVTy.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.nudVTy.Margin = new System.Windows.Forms.Padding(6);
             this.nudVTy.Maximum = new decimal(new int[] {
             200000,
             0,
@@ -370,7 +370,7 @@ namespace StitchingImage.Stitch_Tools
             this.nudVTx.DecimalPlaces = 2;
             this.nudVTx.Dock = System.Windows.Forms.DockStyle.Fill;
             this.nudVTx.Location = new System.Drawing.Point(6, 49);
-            this.nudVTx.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.nudVTx.Margin = new System.Windows.Forms.Padding(6);
             this.nudVTx.Maximum = new decimal(new int[] {
             200000,
             0,
@@ -390,7 +390,7 @@ namespace StitchingImage.Stitch_Tools
             this.nudHTy.DecimalPlaces = 2;
             this.nudHTy.Dock = System.Windows.Forms.DockStyle.Fill;
             this.nudHTy.Location = new System.Drawing.Point(144, 6);
-            this.nudHTy.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.nudHTy.Margin = new System.Windows.Forms.Padding(6);
             this.nudHTy.Maximum = new decimal(new int[] {
             200000,
             0,
@@ -420,7 +420,7 @@ namespace StitchingImage.Stitch_Tools
             // 
             this.btnRun.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnRun.Location = new System.Drawing.Point(1454, 12);
-            this.btnRun.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.btnRun.Margin = new System.Windows.Forms.Padding(6);
             this.btnRun.Name = "btnRun";
             this.btnRun.Size = new System.Drawing.Size(184, 48);
             this.btnRun.TabIndex = 21;
@@ -431,7 +431,7 @@ namespace StitchingImage.Stitch_Tools
             // 
             this.btnDebug.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.btnDebug.Location = new System.Drawing.Point(1454, 67);
-            this.btnDebug.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.btnDebug.Margin = new System.Windows.Forms.Padding(6);
             this.btnDebug.Name = "btnDebug";
             this.btnDebug.Size = new System.Drawing.Size(184, 48);
             this.btnDebug.TabIndex = 22;
@@ -446,7 +446,7 @@ namespace StitchingImage.Stitch_Tools
             "Auto",
             "Manual"});
             this.cmbMode.Location = new System.Drawing.Point(160, 12);
-            this.cmbMode.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.cmbMode.Margin = new System.Windows.Forms.Padding(6);
             this.cmbMode.Name = "cmbMode";
             this.cmbMode.Size = new System.Drawing.Size(166, 33);
             this.cmbMode.TabIndex = 1;
@@ -476,7 +476,7 @@ namespace StitchingImage.Stitch_Tools
             this.cmbHorizontal.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbHorizontal.FormattingEnabled = true;
             this.cmbHorizontal.Location = new System.Drawing.Point(160, 71);
-            this.cmbHorizontal.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.cmbHorizontal.Margin = new System.Windows.Forms.Padding(6);
             this.cmbHorizontal.Name = "cmbHorizontal";
             this.cmbHorizontal.Size = new System.Drawing.Size(252, 33);
             this.cmbHorizontal.TabIndex = 3;
@@ -486,7 +486,7 @@ namespace StitchingImage.Stitch_Tools
             this.cmbVertical.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbVertical.FormattingEnabled = true;
             this.cmbVertical.Location = new System.Drawing.Point(160, 125);
-            this.cmbVertical.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.cmbVertical.Margin = new System.Windows.Forms.Padding(6);
             this.cmbVertical.Name = "cmbVertical";
             this.cmbVertical.Size = new System.Drawing.Size(252, 33);
             this.cmbVertical.TabIndex = 4;
@@ -514,7 +514,7 @@ namespace StitchingImage.Stitch_Tools
             // txtHRobotDelta
             // 
             this.txtHRobotDelta.Location = new System.Drawing.Point(204, 188);
-            this.txtHRobotDelta.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtHRobotDelta.Margin = new System.Windows.Forms.Padding(6);
             this.txtHRobotDelta.Name = "txtHRobotDelta";
             this.txtHRobotDelta.ReadOnly = true;
             this.txtHRobotDelta.Size = new System.Drawing.Size(336, 31);
@@ -523,7 +523,7 @@ namespace StitchingImage.Stitch_Tools
             // txtVRobotDelta
             // 
             this.txtVRobotDelta.Location = new System.Drawing.Point(204, 237);
-            this.txtVRobotDelta.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtVRobotDelta.Margin = new System.Windows.Forms.Padding(6);
             this.txtVRobotDelta.Name = "txtVRobotDelta";
             this.txtVRobotDelta.ReadOnly = true;
             this.txtVRobotDelta.Size = new System.Drawing.Size(336, 31);
@@ -542,7 +542,7 @@ namespace StitchingImage.Stitch_Tools
             // txtHRobotDist
             // 
             this.txtHRobotDist.Location = new System.Drawing.Point(720, 188);
-            this.txtHRobotDist.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtHRobotDist.Margin = new System.Windows.Forms.Padding(6);
             this.txtHRobotDist.Name = "txtHRobotDist";
             this.txtHRobotDist.ReadOnly = true;
             this.txtHRobotDist.Size = new System.Drawing.Size(136, 31);
@@ -551,7 +551,7 @@ namespace StitchingImage.Stitch_Tools
             // txtVRobotDist
             // 
             this.txtVRobotDist.Location = new System.Drawing.Point(720, 237);
-            this.txtVRobotDist.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtVRobotDist.Margin = new System.Windows.Forms.Padding(6);
             this.txtVRobotDist.Name = "txtVRobotDist";
             this.txtVRobotDist.ReadOnly = true;
             this.txtVRobotDist.Size = new System.Drawing.Size(136, 31);
@@ -570,7 +570,7 @@ namespace StitchingImage.Stitch_Tools
             // txtHOverlap
             // 
             this.txtHOverlap.Location = new System.Drawing.Point(1008, 188);
-            this.txtHOverlap.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtHOverlap.Margin = new System.Windows.Forms.Padding(6);
             this.txtHOverlap.Name = "txtHOverlap";
             this.txtHOverlap.ReadOnly = true;
             this.txtHOverlap.Size = new System.Drawing.Size(116, 31);
@@ -579,7 +579,7 @@ namespace StitchingImage.Stitch_Tools
             // txtVOverlap
             // 
             this.txtVOverlap.Location = new System.Drawing.Point(1008, 237);
-            this.txtVOverlap.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtVOverlap.Margin = new System.Windows.Forms.Padding(6);
             this.txtVOverlap.Name = "txtVOverlap";
             this.txtVOverlap.ReadOnly = true;
             this.txtVOverlap.Size = new System.Drawing.Size(116, 31);
@@ -598,7 +598,7 @@ namespace StitchingImage.Stitch_Tools
             // txtHMatchTime
             // 
             this.txtHMatchTime.Location = new System.Drawing.Point(1304, 188);
-            this.txtHMatchTime.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtHMatchTime.Margin = new System.Windows.Forms.Padding(6);
             this.txtHMatchTime.Name = "txtHMatchTime";
             this.txtHMatchTime.ReadOnly = true;
             this.txtHMatchTime.Size = new System.Drawing.Size(110, 31);
@@ -607,7 +607,7 @@ namespace StitchingImage.Stitch_Tools
             // txtVMatchTime
             // 
             this.txtVMatchTime.Location = new System.Drawing.Point(1304, 237);
-            this.txtVMatchTime.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.txtVMatchTime.Margin = new System.Windows.Forms.Padding(6);
             this.txtVMatchTime.Name = "txtVMatchTime";
             this.txtVMatchTime.ReadOnly = true;
             this.txtVMatchTime.Size = new System.Drawing.Size(110, 31);
@@ -617,7 +617,7 @@ namespace StitchingImage.Stitch_Tools
             // 
             this.splitPreview.Dock = System.Windows.Forms.DockStyle.Fill;
             this.splitPreview.Location = new System.Drawing.Point(6, 308);
-            this.splitPreview.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.splitPreview.Margin = new System.Windows.Forms.Padding(6);
             this.splitPreview.Name = "splitPreview";
             // 
             // splitPreview.Panel1
@@ -638,9 +638,9 @@ namespace StitchingImage.Stitch_Tools
             this.grpHorizontal.Controls.Add(this.previewHorizontal);
             this.grpHorizontal.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpHorizontal.Location = new System.Drawing.Point(0, 0);
-            this.grpHorizontal.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.grpHorizontal.Margin = new System.Windows.Forms.Padding(6);
             this.grpHorizontal.Name = "grpHorizontal";
-            this.grpHorizontal.Padding = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.grpHorizontal.Padding = new System.Windows.Forms.Padding(6);
             this.grpHorizontal.Size = new System.Drawing.Size(756, 519);
             this.grpHorizontal.TabIndex = 0;
             this.grpHorizontal.TabStop = false;
@@ -653,7 +653,7 @@ namespace StitchingImage.Stitch_Tools
             this.previewHorizontal.Location = new System.Drawing.Point(6, 30);
             this.previewHorizontal.ManualMode = false;
             this.previewHorizontal.ManualScaleToFull = 1D;
-            this.previewHorizontal.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.previewHorizontal.Margin = new System.Windows.Forms.Padding(6);
             this.previewHorizontal.Name = "previewHorizontal";
             this.previewHorizontal.Size = new System.Drawing.Size(744, 483);
             this.previewHorizontal.TabIndex = 0;
@@ -663,9 +663,9 @@ namespace StitchingImage.Stitch_Tools
             this.grpVertical.Controls.Add(this.previewVertical);
             this.grpVertical.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpVertical.Location = new System.Drawing.Point(0, 0);
-            this.grpVertical.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.grpVertical.Margin = new System.Windows.Forms.Padding(6);
             this.grpVertical.Name = "grpVertical";
-            this.grpVertical.Padding = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.grpVertical.Padding = new System.Windows.Forms.Padding(6);
             this.grpVertical.Size = new System.Drawing.Size(880, 519);
             this.grpVertical.TabIndex = 1;
             this.grpVertical.TabStop = false;
@@ -678,7 +678,7 @@ namespace StitchingImage.Stitch_Tools
             this.previewVertical.Location = new System.Drawing.Point(6, 30);
             this.previewVertical.ManualMode = false;
             this.previewVertical.ManualScaleToFull = 1D;
-            this.previewVertical.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.previewVertical.Margin = new System.Windows.Forms.Padding(6);
             this.previewVertical.Name = "previewVertical";
             this.previewVertical.Size = new System.Drawing.Size(868, 483);
             this.previewVertical.TabIndex = 0;
@@ -688,7 +688,7 @@ namespace StitchingImage.Stitch_Tools
             this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Controls.Add(this.layoutMain);
-            this.Margin = new System.Windows.Forms.Padding(6, 6, 6, 6);
+            this.Margin = new System.Windows.Forms.Padding(6);
             this.Name = "OffsetPreviewControl";
             this.Size = new System.Drawing.Size(1656, 833);
             this.layoutMain.ResumeLayout(false);

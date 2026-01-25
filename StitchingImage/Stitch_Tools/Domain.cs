@@ -31,7 +31,8 @@ namespace StitchingImage.Stitch_Tools
     public enum OrderMode
     {
         Snake = 0,
-        Branch = 1
+        Branch = 1,
+        BranchDown = 2
     }
 
     public enum StartCorner
@@ -87,6 +88,7 @@ namespace StitchingImage.Stitch_Tools
     /// - HNext: next node in the current row (directional).
     /// - VNext:
     ///   - Branch: head(row i) -> head(row i+1)
+    ///   - BranchDown: tail(row i) -> head(row i+1)
     ///   - Snake : tail(row i) -> head(row i+1)
     /// </summary>
     /// 

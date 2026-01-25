@@ -139,6 +139,7 @@
     </Compile>
     <Compile Include="Stitch_Tools\OrderStitchRunner.cs" />
     <Compile Include="Stitch_Tools\ORBMatcher.cs" />
+    <Compile Include="Stitch_Tools\ORBPharseMatcher.cs" />
     <Compile Include="Stitch_Tools\PairMatching.cs" />
     <Compile Include="Stitch_Tools\PhaseCorrMatcher.cs" />
     <Compile Include="Stitch_Tools\PathCanvasControl.cs">

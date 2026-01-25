@@ -38,6 +38,7 @@ namespace StitchingImage
             {
                 "Coarse+Fine",
                 "ORB",
+                "ORB+PhaseCorr",
                 "SIFT",
                 "BRISK",
                 "Manual",
@@ -70,7 +71,21 @@ namespace StitchingImage
             tcp_txt.Text = "Disconnected";
         }
 
-        private OrderMode CurrentMode => _cmbMode.SelectedIndex == 1 ? OrderMode.Branch : OrderMode.Snake;
+        private OrderMode CurrentMode
+        {
+            get
+            {
+                switch (_cmbMode.SelectedIndex)
+                {
+                    case 1:
+                        return OrderMode.Branch;
+                    case 2:
+                        return OrderMode.BranchDown;
+                    default:
+                        return OrderMode.Snake;
+                }
+            }
+        }
         private ClusterOrderMode CurrentClusterOrder => _cmbClusterOrder.SelectedIndex == 1
             ? ClusterOrderMode.Position
             : ClusterOrderMode.Coordinates;
@@ -115,15 +130,18 @@ namespace StitchingImage
                     _matchConfig.Method = Method.Orb;
                     break;
                 case 2:
-                    _matchConfig.Method = Method.Sift;
+                    _matchConfig.Method = Method.OrbPharse;
                     break;
                 case 3:
-                    _matchConfig.Method = Method.Brisk;
+                    _matchConfig.Method = Method.Sift;
                     break;
                 case 4:
-                    _matchConfig.Method = Method.Manual;
+                    _matchConfig.Method = Method.Brisk;
                     break;
                 case 5:
+                    _matchConfig.Method = Method.Manual;
+                    break;
+                case 6:
                     _matchConfig.Method = Method.PhaseCorr;
                     break;
                 default:
@@ -141,14 +159,16 @@ namespace StitchingImage
             {
                 case Method.Orb:
                     return 1;
-                case Method.Sift:
+                case Method.OrbPharse:
                     return 2;
-                case Method.Brisk:
+                case Method.Sift:
                     return 3;
-                case Method.Manual:
+                case Method.Brisk:
                     return 4;
-                case Method.PhaseCorr:
+                case Method.Manual:
                     return 5;
+                case Method.PhaseCorr:
+                    return 6;
                 case Method.CoarseFine:
                 default:
                     return 0;
