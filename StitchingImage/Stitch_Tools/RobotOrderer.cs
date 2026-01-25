@@ -513,6 +513,7 @@ namespace StitchingImage.Stitch_Tools
 
             // VNext:
             // - Branch: Head(row)->Head(next)
+            // - BranchDown: Tail(row)->Head(next)
             // - Snake : Tail(row)->Head(next)
             for (int r = 0; r < stitchRows.Length - 1; r++)
             {
@@ -596,6 +597,9 @@ namespace StitchingImage.Stitch_Tools
         /// Branch:
         ///   - horizontal edges per row
         ///   - vertical edges Head(row) -> Head(nextRow)
+        /// BranchDown:
+        ///   - horizontal edges per row
+        ///   - vertical edges Tail(row) -> Head(nextRow)
         /// </summary>
         /// 
         public static (List<int> From, List<int> To) Flatten(OrderGraph graph)
@@ -633,6 +637,14 @@ namespace StitchingImage.Stitch_Tools
                         if (head == null) continue;
 
                         from.Add(head.ImageId);
+                        to.Add(headNext.ImageId);
+                    }
+                    else if (graph.Mode == OrderMode.BranchDown)
+                    {
+                        var tail = rows[r].Tail;
+                        if (tail == null) continue;
+
+                        from.Add(tail.ImageId);
                         to.Add(headNext.ImageId);
                     }
                     else // Snake
