@@ -8,8 +8,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using StitchingImage.Stitch_Tools.RobotManager;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.DesignControls
 {
     public partial class PathCanvasControl : UserControl
     {

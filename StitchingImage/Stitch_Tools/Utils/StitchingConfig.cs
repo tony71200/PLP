@@ -2,10 +2,11 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using StitchingImage.Stitch_Tools.Matcher;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Utils
 {
-    public sealed class StitchingConfig
+    public sealed class StitchingConfig : IEditableConfig
     {
         private static readonly string[] ConfigKeys =
         {
@@ -40,6 +41,7 @@ namespace StitchingImage.Stitch_Tools
             nameof(ManualOffsetVerticalTy),
             nameof(PhaseCorrFractionW),
             nameof(PhaseCorrFractionH),
+            nameof(PhaseCorrFractionSpecial),
             nameof(PhaseCorrMinResponse)
         };
 
@@ -81,6 +83,7 @@ namespace StitchingImage.Stitch_Tools
         public double ManualOffsetVerticalTy { get; set; }
         public int PhaseCorrFractionW { get; set; } = 3;
         public int PhaseCorrFractionH { get; set; } = 3;
+        public int PhaseCorrFractionSpecial { get; set; } = 2;
         public double PhaseCorrMinResponse { get; set; } = 0.1;
 
         public StitchingConfig Clone() => (StitchingConfig)MemberwiseClone();
@@ -153,6 +156,8 @@ namespace StitchingImage.Stitch_Tools
                     return PhaseCorrFractionW;
                 case nameof(PhaseCorrFractionH):
                     return PhaseCorrFractionH;
+                case nameof(PhaseCorrFractionSpecial):
+                    return PhaseCorrFractionSpecial;
                 case nameof(PhaseCorrMinResponse):
                     return PhaseCorrMinResponse;
                 default:
@@ -423,6 +428,14 @@ namespace StitchingImage.Stitch_Tools
                             return true;
                         }
                         error = "Invalid PhaseCorrFractionH value.";
+                        return false;
+                    case nameof(PhaseCorrFractionSpecial):
+                        if (int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pcs))
+                        {
+                            PhaseCorrFractionSpecial = pcs;
+                            return true;
+                        }
+                        error = "Invalid PhaseCorrFractionSpecial value.";
                         return false;
                     case nameof(PhaseCorrMinResponse):
                         if (TryParseDouble(rawValue, out var pcMin))

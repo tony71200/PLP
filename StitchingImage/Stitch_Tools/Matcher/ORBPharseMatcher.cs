@@ -5,8 +5,9 @@
 // =======================================================
 using System;
 using OpenCvSharp;
+using StitchingImage.Stitch_Tools.Utils;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Matcher
 {
     /// <summary>
     /// ORB-based matcher with a PhaseCorrelate refinement on the overlap ROI.
@@ -189,83 +190,6 @@ namespace StitchingImage.Stitch_Tools
             m.Set<double>(1, 1, cos);
             m.Set<double>(1, 2, ty);
             return m;
-        }
-
-        private Mat ReadForWork(string path, double targetMegapix, out Size originalSize, out double workScale)
-        {
-            originalSize = EstimateOriginalSize(path);
-            if (originalSize.Width <= 0 || originalSize.Height <= 0)
-                throw new InvalidOperationException("Cannot estimate image size.");
-
-            var area = (double)originalSize.Width * originalSize.Height;
-            var targetPix = Math.Max(1.0, targetMegapix * 1_000_000.0);
-            var desiredScale = Math.Sqrt(targetPix / Math.Max(1.0, area));
-            desiredScale = Math.Max(1e-6, Math.Min(1.0, desiredScale));
-
-            var (mode, factor) = SelectReducedMode(desiredScale);
-
-            using (var tmp = Cv2.ImRead(path, mode))
-            {
-                if (tmp.Empty())
-                    throw new System.IO.FileNotFoundException("Cannot read image", path);
-
-                if (factor == 1)
-                    originalSize = new Size(tmp.Cols, tmp.Rows);
-
-                using (var adjusted = new Mat())
-                {
-                    Cv2.ConvertScaleAbs(tmp, adjusted, _cfg.ConvertAlpha, _cfg.ConvertBeta);
-
-                    var effectiveScaleFromOrig = 1.0 / factor;
-                    var residualScale = desiredScale / effectiveScaleFromOrig;
-                    residualScale = Math.Max(1e-6, Math.Min(1.0, residualScale));
-
-                    Mat work = Math.Abs(residualScale - 1.0) < 1e-9
-                        ? adjusted.Clone()
-                        : ResizeByScale(adjusted, residualScale);
-
-                    workScale = effectiveScaleFromOrig * residualScale;
-                    return work;
-                }
-            }
-        }
-
-        private static Size EstimateOriginalSize(string path)
-        {
-            using (var m8 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale8))
-            {
-                if (!m8.Empty()) return new Size(m8.Cols * 8, m8.Rows * 8);
-            }
-            using (var m4 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale4))
-            {
-                if (!m4.Empty()) return new Size(m4.Cols * 4, m4.Rows * 4);
-            }
-            using (var m2 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale2))
-            {
-                if (!m2.Empty()) return new Size(m2.Cols * 2, m2.Rows * 2);
-            }
-            using (var g = Cv2.ImRead(path, ImreadModes.Grayscale))
-            {
-                if (!g.Empty()) return new Size(g.Cols, g.Rows);
-            }
-            return new Size(0, 0);
-        }
-
-        private static (ImreadModes mode, int reductionFactor) SelectReducedMode(double desiredScale)
-        {
-            if (desiredScale <= 0.18) return (ImreadModes.ReducedColor8, 8);
-            if (desiredScale <= 0.35) return (ImreadModes.ReducedColor4, 4);
-            if (desiredScale <= 0.70) return (ImreadModes.ReducedColor2, 2);
-            return (ImreadModes.Color, 1);
-        }
-
-        private static Mat ResizeByScale(Mat img, double scale)
-        {
-            var nh = Math.Max(1, (int)Math.Round(img.Rows * scale));
-            var nw = Math.Max(1, (int)Math.Round(img.Cols * scale));
-            var dst = new Mat();
-            Cv2.Resize(img, dst, new Size(nw, nh), 0, 0, InterpolationFlags.Area);
-            return dst;
         }
 
         private static Mat EnsureGray32F(Mat src)

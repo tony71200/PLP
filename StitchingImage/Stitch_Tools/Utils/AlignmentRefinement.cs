@@ -1,7 +1,7 @@
 ﻿using System;
 using OpenCvSharp;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Utils
 {
     public static class AlignmentRefinement
     {

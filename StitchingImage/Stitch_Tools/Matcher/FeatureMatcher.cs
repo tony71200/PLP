@@ -1,5 +1,5 @@
-﻿// =======================================================
-// File: PLP\StitchingImage\Stitch_Tools\ORBMatcher.cs
+// =======================================================
+// File: StitchingImage/Stitch_Tools/Matcher/FeatureMatcher.cs
 // Target: .NET Framework 4.8
 // NuGet: OpenCvSharp4, OpenCvSharp4.runtime.win
 // =======================================================
@@ -8,50 +8,22 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenCvSharp;
 using OpenCvSharp.Features2D;
+using StitchingImage.Stitch_Tools.Utils;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Matcher
 {
-    public sealed class ORBMatcher : PairMatching
+    public abstract class FeatureMatcher : PairMatching
     {
-        private string _methodUsed;
-        public ORBMatcher(StitchingConfig cfg) : base(cfg)
+        protected FeatureMatcher(StitchingConfig cfg) : base(cfg)
         {
-            CreateDetector();
-            
+            _detector = CreateDetector();
         }
 
-        private void CreateDetector()
-        {
-            _detector?.Dispose();
-            _detector = null;
-            _methodUsed = "";
+        protected abstract Feature2D CreateDetector();
+        protected abstract NormTypes DescriptorNorm { get; }
+        protected abstract string StageName { get; }
 
-            if (_cfg.Method == Method.Sift)
-            {
-                try
-                {
-                    _detector = SIFT.Create();
-                    _methodUsed = "sift";
-                    return;
-                }
-                catch
-                {
-                    if (_cfg.Method == Method.Sift) throw;
-                }
-            }
-
-            if (_cfg.Method == Method.Brisk)
-            {
-                _detector = BRISK.Create();
-                _methodUsed = "brisk";
-                return;
-            }
-
-            _detector = ORB.Create(_cfg.OrbNFeatures);
-            _methodUsed = "orb";
-        }
-
-        public override PairResult MatchPair(string imgAPath, string imgBPath, 
+        public override PairResult MatchPair(string imgAPath, string imgBPath,
             double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
@@ -91,13 +63,13 @@ namespace StitchingImage.Stitch_Tools
                         DetectAndCompute(_detector, aRoi, out kpA, desA);
                         DetectAndCompute(_detector, bRoi, out kpB, desB);
 
-                        var matches = MatchKnn2(desA, desB, _methodUsed, _cfg.RatioTest, _cfg.AllowCloseSecondBest, _cfg.CloseDiff);
+                        var matches = MatchKnn2(desA, desB, DescriptorNorm, _cfg.RatioTest, _cfg.AllowCloseSecondBest, _cfg.CloseDiff);
                         if (matches.Count < 4)
                             return Fail("too_few_matches", kpA.Length, kpB.Length, matches.Count);
 
                         var filter = FilterMatchesByDirection(matches, kpA, kpB, ax, ay, bx, by, direction, scaleAWork);
-                        
-                        var best = filter.Count > 4 
+
+                        var best = filter.Count > 4
                             ? filter.Take(Math.Max(4, _cfg.MaxHomoMatches)).ToArray()
                             : matches.Take(Math.Max(4, _cfg.MaxHomoMatches)).ToArray();
 
@@ -130,8 +102,7 @@ namespace StitchingImage.Stitch_Tools
                         {
                             if (hWork.Empty() || inlierMask.Empty())
                                 return Fail("find_homography_failed", kpA.Length, kpB.Length, matches.Count);
-                            var tx_test = hWork.At<double>(0, 2);
-                            var ty_test = hWork.At<double>(1, 2);
+
                             using (var hWork64 = EnsureMat64F(hWork))
                             {
                                 NormalizeHomographyInPlace(hWork64);
@@ -142,8 +113,6 @@ namespace StitchingImage.Stitch_Tools
                                 var hFull = HomographyFullFromScaled(hWorkForFull, scaleAWork, scaleBWork);
                                 //TryEstimateSeamMask(imgAWork, imgBWork, hWorkForFull);
 
-                                var tx_full_test = hFull.At<double>(0, 2);
-                                var ty_full_test = hFull.At<double>(1, 2);
                                 var nInliers = CountInliersAnyShape(inlierMask);
                                 var inlierRatio = nInliers / (double)Math.Max(1, inlierMask.Rows);
 
@@ -210,10 +179,6 @@ namespace StitchingImage.Stitch_Tools
             };
         }
 
-        // -------------------------
-        // Read for work (RAM optimized)
-        // -------------------------
-
         private static Mat CreatePointMatNx2(Point2f[] pts)
         {
             var m = new Mat(pts.Length, 2, MatType.CV_32FC1);
@@ -224,77 +189,7 @@ namespace StitchingImage.Stitch_Tools
             }
             return m;
         }
-        private Mat ReadForWork(string path, double targetMegapix, out Size originalSize, out double workScale)
-        {
-            originalSize = EstimateOriginalSize(path);
-            if (originalSize.Width <= 0 || originalSize.Height <= 0)
-                throw new InvalidOperationException("Cannot estimate image size.");
 
-            var area = (double)originalSize.Width * originalSize.Height;
-            var targetPix = Math.Max(1.0, targetMegapix * 1_000_000.0);
-            var desiredScale = Math.Sqrt(targetPix / Math.Max(1.0, area));
-            desiredScale = Math.Max(1e-6, Math.Min(1.0, desiredScale));
-
-            var (mode, factor) = SelectReducedMode(desiredScale);
-
-            using (var tmp = Cv2.ImRead(path, mode))
-            {
-                if (tmp.Empty())
-                    throw new System.IO.FileNotFoundException("Cannot read image", path);
-
-                if (factor == 1)
-                    originalSize = new Size(tmp.Cols, tmp.Rows);
-
-                using (var adjusted = new Mat())
-                {
-                    Cv2.ConvertScaleAbs(tmp, adjusted, _cfg.ConvertAlpha, _cfg.ConvertBeta);
-
-                    var effectiveScaleFromOrig = 1.0 / factor;
-                    var residualScale = desiredScale / effectiveScaleFromOrig;
-                    residualScale = Math.Max(1e-6, Math.Min(1.0, residualScale));
-
-                    Mat work = Math.Abs(residualScale - 1.0) < 1e-9
-                        ? adjusted.Clone()
-                        : ResizeByScale(adjusted, residualScale);
-
-                    workScale = effectiveScaleFromOrig * residualScale;
-                    return work;
-                }
-            }
-        }
-
-        private static Size EstimateOriginalSize(string path)
-        {
-            using (var m8 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale8))
-            {
-                if (!m8.Empty()) return new Size(m8.Cols * 8, m8.Rows * 8);
-            }
-            using (var m4 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale4))
-            {
-                if (!m4.Empty()) return new Size(m4.Cols * 4, m4.Rows * 4);
-            }
-            using (var m2 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale2))
-            {
-                if (!m2.Empty()) return new Size(m2.Cols * 2, m2.Rows * 2);
-            }
-            using (var g = Cv2.ImRead(path, ImreadModes.Grayscale))
-            {
-                if (!g.Empty()) return new Size(g.Cols, g.Rows);
-            }
-            return new Size(0, 0);
-        }
-
-        private static (ImreadModes mode, int reductionFactor) SelectReducedMode(double desiredScale)
-        {
-            if (desiredScale <= 0.18) return (ImreadModes.ReducedColor8, 8);
-            if (desiredScale <= 0.35) return (ImreadModes.ReducedColor4, 4);
-            if (desiredScale <= 0.70) return (ImreadModes.ReducedColor2, 2);
-            return (ImreadModes.Color, 1);
-        }
-
-        // -------------------------
-        // ROI
-        // -------------------------
         private static Mat ExtractEdgeRoi(
             Mat imgWork,
             string side,          // "left/right/top/bottom"
@@ -333,9 +228,6 @@ namespace StitchingImage.Stitch_Tools
             return new Rect(0, y, w, rh);
         }
 
-        // -------------------------
-        // Feature + matching
-        // -------------------------
         private static void DetectAndCompute(Feature2D detector, Mat bgr, out KeyPoint[] kps, Mat des)
         {
             using (var gray = new Mat())
@@ -348,7 +240,7 @@ namespace StitchingImage.Stitch_Tools
         private static List<DMatch> MatchKnn2(
             Mat desA,
             Mat desB,
-            string methodUsed,
+            NormTypes norm,
             double ratio,
             bool allowCloseSecondBest,
             double closeDiff)
@@ -356,7 +248,6 @@ namespace StitchingImage.Stitch_Tools
             if (desA.Empty() || desB.Empty())
                 return new List<DMatch>();
 
-            var norm = (methodUsed == "sift") ? NormTypes.L2 : NormTypes.Hamming;
             using (var matcher = new BFMatcher(norm, crossCheck: false))
             {
                 var knn = matcher.KnnMatch(desA, desB, k: 2);
@@ -416,7 +307,7 @@ namespace StitchingImage.Stitch_Tools
                     DetectAndCompute(_detector, aRoi, out var kpA, desA);
                     DetectAndCompute(_detector, bRoi, out var kpB, desB);
 
-                    var matches = MatchKnn2(desA, desB, _methodUsed, _cfg.RatioTest, _cfg.AllowCloseSecondBest, _cfg.CloseDiff);
+                    var matches = MatchKnn2(desA, desB, DescriptorNorm, _cfg.RatioTest, _cfg.AllowCloseSecondBest, _cfg.CloseDiff);
                     var filtered = FilterMatchesByDirection(matches, kpA, kpB, ax, ay, bx, by, direction, scaleAWork);
                     var selectedPool = filtered.Count > 4 ? filtered : matches;
                     var selected = selectedPool.Take(Math.Max(1, Math.Max(4, _cfg.MaxHomoMatches))).ToArray();
@@ -431,7 +322,7 @@ namespace StitchingImage.Stitch_Tools
                         FilteredMatches = filtered.ToArray(),
                         SelectedMatches = selected,
                         Direction = direction,
-                        Stage = "orb"
+                        Stage = StageName
                     };
                 }
             }
@@ -473,9 +364,6 @@ namespace StitchingImage.Stitch_Tools
             return filtered.Count > 0 ? filtered : matches;
         }
 
-        // -------------------------
-        // Homography math
-        // -------------------------
         private static Mat EnsureMat64F(Mat h)
         {
             if (h.Type() == MatType.CV_64FC1) return h.Clone();
@@ -592,14 +480,6 @@ namespace StitchingImage.Stitch_Tools
             }
         }
 
-        private static int CountInliers(Mat mask)
-        {
-            int n = 0;
-            for (int i = 0; i < mask.Rows; i++)
-                if (mask.At<byte>(i, 0) != 0) n++;
-            return n;
-        }
-
         private static double ComputeRmse(Point2f[] src, Point2f[] dst, Mat hFull64, Mat mask)
         {
             var ok = new List<int>(src.Length);
@@ -674,10 +554,6 @@ namespace StitchingImage.Stitch_Tools
             return (iw * ih) / Math.Max(1e-12, (double)wa * ha);
         }
 
-        // -------------------------
-        // Rigid from inliers (SVD) - OpenCvSharp 4.11 safe
-        // -------------------------
-
         private static (Mat MRigid2x3, double DThetaRad, double Tx, double Ty) RigidFromInliersAnyShape(
             Point2f[] src, Point2f[] dst, Mat mask)
         {
@@ -692,13 +568,9 @@ namespace StitchingImage.Stitch_Tools
                 dstIn.Add(new Point2d(dst[i].X, dst[i].Y));
             }
 
-            // call your existing SVD rigid using srcIn/dstIn (same as python)
             return RigidFromPointLists(srcIn, dstIn);
         }
 
-        // Computes rigid transform (rotation + translation) that maps src -> dst
-        // using orthogonal Procrustes (SVD) in 2D.
-        // Returns: 2x3 affine matrix, dtheta(rad), tx, ty.
         private static (Mat MRigid2x3, double DThetaRad, double Tx, double Ty) RigidFromPointLists(
             IList<Point2d> srcIn,
             IList<Point2d> dstIn)
@@ -718,7 +590,6 @@ namespace StitchingImage.Stitch_Tools
             var srcMean = new Point2d(srcIn.Average(p => p.X), srcIn.Average(p => p.Y));
             var dstMean = new Point2d(dstIn.Average(p => p.X), dstIn.Average(p => p.Y));
 
-            // H = X^T Y (2x2), where X,Y are centered point matrices.
             double h00 = 0, h01 = 0, h10 = 0, h11 = 0;
 
             for (int i = 0; i < srcIn.Count; i++)
@@ -744,16 +615,13 @@ namespace StitchingImage.Stitch_Tools
 
                 Cv2.SVDecomp(H, W, U, Vt);
 
-                // R = Vt^T * U^T
                 using (var V = Vt.T().ToMat())
                 using (var Ut = U.T().ToMat())
                 using (var R = (V * Ut).ToMat())
                 {
-                    // Ensure proper rotation (det = +1)
                     var det = Cv2.Determinant(R);
                     if (det < 0)
                     {
-                        // flip last row of Vt then recompute
                         Vt.Set<double>(1, 0, -Vt.At<double>(1, 0));
                         Vt.Set<double>(1, 1, -Vt.At<double>(1, 1));
 
@@ -789,11 +657,7 @@ namespace StitchingImage.Stitch_Tools
             var dtheta = Math.Atan2(r10, r00);
             return (m, dtheta, tx, ty);
         }
-        
 
-        // -------------------------
-        // misc
-        // -------------------------
         private static PairResult Fail(string reason, int nKpA, int nKpB, int nMatches)
         {
             return new PairResult
@@ -810,7 +674,8 @@ namespace StitchingImage.Stitch_Tools
                     NInliers = 0,
                     InlierRatio = 0,
                     Rmse = double.PositiveInfinity,
-                    OverlapRatio = 0
+                    OverlapRatio = 0,
+                    Accuracy = 0
                 }
             };
         }
@@ -818,18 +683,8 @@ namespace StitchingImage.Stitch_Tools
         private static Direction DirectionFromRobotDelta(double dy, double dx)
             => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
 
-        private static Mat ResizeByScale(Mat img, double scale)
-        {
-            var nh = Math.Max(1, (int)Math.Round(img.Rows * scale));
-            var nw = Math.Max(1, (int)Math.Round(img.Cols * scale));
-            var dst = new Mat();
-            Cv2.Resize(img, dst, new Size(nw, nh), 0, 0, InterpolationFlags.Area);
-            return dst;
-        }
-
         private static bool IsInlier(Mat mask, int i)
         {
-            // mask can be Nx1 or 1xN depending on OpenCV path
             if (mask.Rows == 1 && mask.Cols > 1)
                 return mask.At<byte>(0, i) != 0;
 
@@ -843,54 +698,6 @@ namespace StitchingImage.Stitch_Tools
             for (int i = 0; i < total; i++)
                 if (IsInlier(mask, i)) n++;
             return n;
-        }
-    }
-
-    public static class PairTest
-    {
-        public static void TestOneEdge(OrderComponent comp, StitchingConfig cfg)
-        {
-            if (comp == null) throw new ArgumentNullException(nameof(comp));
-            if (comp.Graph == null || comp.Graph.LinksById == null) throw new ArgumentException("Component has no graph.");
-
-            var byId = comp.Points.ToDictionary(p => p.ImageId);
-
-            int fromId = -1, toId = -1;
-
-            foreach (var kv in comp.Graph.LinksById)
-            {
-                if (kv.Value.HNext.HasValue)
-                {
-                    fromId = kv.Key;
-                    toId = kv.Value.HNext.Value;
-                    break;
-                }
-            }
-            if (fromId < 0)
-                throw new InvalidOperationException("No HNext edge found.");
-
-            var a = byId[fromId];
-            var b = byId[toId];
-
-            var dx = b.XRobot - a.XRobot;
-            var dy = b.YRobot - a.YRobot;
-
-            using (var matcher = new ORBMatcher(cfg))
-            {
-                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy, comp.EstimateDistanceX, comp.EstimateDistanceY);
-                try
-                {
-                    var ev = res.Eval;
-                    
-                    System.Diagnostics.Debug.WriteLine(
-                        $"EDGE {fromId}->{toId} ok={ev.IsMatch} reason={ev.Reason} kpA={ev.NKpA} kpB={ev.NKpB} matches={ev.NMatches} inliers={ev.NInliers} rmse={ev.Rmse:0.###} overlap={ev.OverlapRatio:0.###}");
-                }
-                finally
-                {
-                    res.HFullBToA?.Dispose();
-                    res.MRigidBToA?.Dispose();
-                }
-            }
         }
     }
 }

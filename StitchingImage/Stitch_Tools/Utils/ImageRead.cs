@@ -8,43 +8,95 @@ using System.Drawing.Imaging;
 using OpenCvSharp;
 using System.IO;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Utils
 {
     public static class ImageRead
     {
+        public sealed class ImageReadException : Exception
+        {
+            public ImageReadException(string message, Exception innerException = null) : base(message, innerException)
+            {
+            }
+        }
+
         public static Mat ReadImage(string filename, ImreadModes mode)
         {
             /// <summary>
             /// Read image with OpenCvSharp; if failed, fallback to Bitmap and convert to Mat.
-            /// Returns empty Mat if all attempts fail.
+            /// Throws ImageReadException if all attempts fail.
             /// </summary>
-            /// 
             if (string.IsNullOrWhiteSpace(filename) || !File.Exists(filename))
-                return new Mat();
-            var image = new Mat();
+            {
+                var message = $"Image not found: {filename}";
+                Logger.Error(message);
+                throw new ImageReadException(message);
+            }
+
+            var reductionFactor = GetReductionFactor(mode);
             try
             {
                 using (var m = Cv2.ImRead(filename, mode))
-                    if (m != null && !m.Empty()) image = m.Clone();
+                {
+                    if (m != null && !m.Empty())
+                        return m.Clone();
+                }
             }
-            catch
+            catch (Exception ex)
             {
-                try
-                {
-                    using (var bmp = new Bitmap(filename))
-                    {
-                        var wantGray = WantsGray(mode);
-                        image = BitmapToMat(bmp, wantGray);
+                Logger.Warning($"OpenCV ImRead failed for {filename}: {ex.Message}");
+            }
 
-                    }
-
-                }
-                catch
+            try
+            {
+                using (var bmp = new Bitmap(filename))
                 {
-                    image =  new Mat();
+                    var wantGray = WantsGray(mode);
+                    var image = BitmapToMat(bmp, wantGray);
+                    if (image == null || image.Empty())
+                        throw new ImageReadException($"Bitmap conversion failed for {filename}.");
+
+                    if (reductionFactor > 1)
+                        return ResizeByFactor(image, reductionFactor);
+                    return image;
                 }
             }
-            return image;
+            catch (Exception ex)
+            {
+                var message = $"Failed to read image: {filename}";
+                Logger.Error(message, ex);
+                throw new ImageReadException(message, ex);
+            }
+        }
+
+        private static Mat ResizeByFactor(Mat src, int reductionFactor)
+        {
+            if (reductionFactor <= 1)
+                return src;
+
+            var nw = Math.Max(1, src.Cols / reductionFactor);
+            var nh = Math.Max(1, src.Rows / reductionFactor);
+            var resized = new Mat();
+            Cv2.Resize(src, resized, new OpenCvSharp.Size(nw, nh), 0, 0, InterpolationFlags.Area);
+            src.Dispose();
+            return resized;
+        }
+
+        private static int GetReductionFactor(ImreadModes mode)
+        {
+            switch (mode)
+            {
+                case ImreadModes.ReducedColor2:
+                case ImreadModes.ReducedGrayscale2:
+                    return 2;
+                case ImreadModes.ReducedColor4:
+                case ImreadModes.ReducedGrayscale4:
+                    return 4;
+                case ImreadModes.ReducedColor8:
+                case ImreadModes.ReducedGrayscale8:
+                    return 8;
+                default:
+                    return 1;
+            }
         }
 
         public static Mat BitmapToMat(Bitmap bmp, bool isGray)

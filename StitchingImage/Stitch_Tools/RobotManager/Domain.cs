@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.RobotManager
 {
     public sealed class ImageInfo
     {
@@ -81,6 +81,7 @@ namespace StitchingImage.Stitch_Tools
         public double EstimateDistanceX { get; set; }
 
         public double EstimateDistanceY { get; set; }
+        public HashSet<(int AId, int BId)> SpecialGapEdges { get; set; }
     }
 
     /// <summary>

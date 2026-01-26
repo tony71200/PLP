@@ -7,8 +7,9 @@
 using System;
 using OpenCvSharp;
 using OpenCvSharp.Features2D;
+using StitchingImage.Stitch_Tools.Utils;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Matcher
 {
     public enum Direction { Horizontal, Vertical }
     public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse }
@@ -23,6 +24,7 @@ namespace StitchingImage.Stitch_Tools
         public double InlierRatio { get; set; }
         public double Rmse { get; set; }
         public double OverlapRatio { get; set; }
+        public double Accuracy { get; set; }
         public string Reason { get; set; } = "ok";
     }
 
@@ -110,6 +112,7 @@ namespace StitchingImage.Stitch_Tools
                 case Method.CoarseFine:
                     return new CoarseFineMatcher(cfg);
                 case Method.Sift:
+                    return new SiftMatcher(cfg);
                 case Method.Orb:
                 default:
                     return new ORBMatcher(cfg);
@@ -179,6 +182,7 @@ namespace StitchingImage.Stitch_Tools
                 InlierRatio = inlierRatio,
                 Rmse = rmse,
                 OverlapRatio = overlap,
+                Accuracy = CalculateFeatureAccuracy(inlierRatio, rmse, overlap),
                 IsMatch = true,
                 Reason = "ok"
             };
@@ -197,7 +201,94 @@ namespace StitchingImage.Stitch_Tools
             return ev;
         }
 
+        protected Mat ReadForWork(string path, double targetMegapix, out Size originalSize, out double workScale)
+        {
+            originalSize = EstimateOriginalSize(path);
+            if (originalSize.Width <= 0 || originalSize.Height <= 0)
+                throw new InvalidOperationException("Cannot estimate image size.");
+
+            var area = (double)originalSize.Width * originalSize.Height;
+            var targetPix = Math.Max(1.0, targetMegapix * 1_000_000.0);
+            var desiredScale = Math.Sqrt(targetPix / Math.Max(1.0, area));
+            desiredScale = Math.Max(1e-6, Math.Min(1.0, desiredScale));
+
+            var (mode, factor) = ImageRead.SelectReducedMode(desiredScale);
+
+            using (var tmp = ImageRead.ReadImage(path, mode))
+            {
+                if (tmp.Empty())
+                    throw new System.IO.FileNotFoundException("Cannot read image", path);
+
+                if (factor == 1)
+                    originalSize = new Size(tmp.Cols, tmp.Rows);
+
+                using (var adjusted = new Mat())
+                {
+                    Cv2.ConvertScaleAbs(tmp, adjusted, _cfg.ConvertAlpha, _cfg.ConvertBeta);
+
+                    var effectiveScaleFromOrig = 1.0 / factor;
+                    var residualScale = desiredScale / effectiveScaleFromOrig;
+                    residualScale = Math.Max(1e-6, Math.Min(1.0, residualScale));
+
+                    Mat work = Math.Abs(residualScale - 1.0) < 1e-9
+                        ? adjusted.Clone()
+                        : ResizeByScale(adjusted, residualScale);
+
+                    workScale = effectiveScaleFromOrig * residualScale;
+                    return work;
+                }
+            }
+        }
+
+        protected static Size EstimateOriginalSize(string path)
+        {
+            using (var m8 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale8))
+            {
+                if (!m8.Empty()) return new Size(m8.Cols * 8, m8.Rows * 8);
+            }
+            using (var m4 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale4))
+            {
+                if (!m4.Empty()) return new Size(m4.Cols * 4, m4.Rows * 4);
+            }
+            using (var m2 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale2))
+            {
+                if (!m2.Empty()) return new Size(m2.Cols * 2, m2.Rows * 2);
+            }
+            using (var g = ImageRead.ReadImage(path, ImreadModes.Grayscale))
+            {
+                if (!g.Empty()) return new Size(g.Cols, g.Rows);
+            }
+            return new Size(0, 0);
+        }
+
+        protected static Mat ResizeByScale(Mat img, double scale)
+        {
+            var nh = Math.Max(1, (int)Math.Round(img.Rows * scale));
+            var nw = Math.Max(1, (int)Math.Round(img.Cols * scale));
+            var dst = new Mat();
+            Cv2.Resize(img, dst, new Size(nw, nh), 0, 0, InterpolationFlags.Area);
+            return dst;
+        }
+
         protected static double DegreesToRadians(double deg) => deg * Math.PI / 180.0;
+
+        protected static double Clamp01(double value)
+        {
+            if (value < 0) return 0;
+            if (value > 1) return 1;
+            return value;
+        }
+
+        private double CalculateFeatureAccuracy(double inlierRatio, double rmse, double overlap)
+        {
+            var inlierScore = Clamp01(inlierRatio);
+            var overlapScore = Clamp01(overlap);
+            var rmseScore = _cfg.MaxRmse > 1e-9
+                ? Clamp01(1.0 - (rmse / _cfg.MaxRmse))
+                : 0.0;
+
+            return Clamp01((0.5 * inlierScore) + (0.3 * overlapScore) + (0.2 * rmseScore));
+        }
 
         public static string ToHomoString(PairResult result)
         {
@@ -212,7 +303,7 @@ namespace StitchingImage.Stitch_Tools
                 return "match=unknown";
 
             var ev = result.Eval;
-            return $"match={(ev.IsMatch ? "ok" : "fail")}\treason={ev.Reason}\tinliers={ev.NInliers}/{Math.Max(1, ev.NMatches)}\tratio={ev.InlierRatio:0.###}\trmse={ev.Rmse:0.###}\toverlap={ev.OverlapRatio:0.###}";
+            return $"match={(ev.IsMatch ? "ok" : "fail")}\treason={ev.Reason}\tinliers={ev.NInliers}/{Math.Max(1, ev.NMatches)}\tratio={ev.InlierRatio:0.###}\trmse={ev.Rmse:0.###}\toverlap={ev.OverlapRatio:0.###}\taccuracy={ev.Accuracy:0.###}";
         }
     }
 }

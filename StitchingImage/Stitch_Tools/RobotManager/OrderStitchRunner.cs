@@ -9,8 +9,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using OpenCvSharp;
+using StitchingImage.Stitch_Tools.Matcher;
+using StitchingImage.Stitch_Tools.Utils;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.RobotManager
 {
     public enum EdgeDir { Horizontal, Vertical }
 
@@ -106,17 +108,35 @@ namespace StitchingImage.Stitch_Tools
 
                     var dx = b.XRobot - a.XRobot;
                     var dy = b.YRobot - a.YRobot;
+                    var isSpecialGap = comp.SpecialGapEdges != null
+                        && comp.SpecialGapEdges.Contains((e.AId, e.BId));
 
                     try
                     {
-                        var pr = matcher.MatchPair(
-                            a.FilePath,
-                            b.FilePath,
-                            dxRobot: dx,
-                            dyRobot: dy,
-                            estimateDistX: comp.EstimateDistanceX,
-                            estimateDistY: comp.EstimateDistanceY,
-                            directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical));
+                        PairResult pr;
+                        if (matcher is PhaseCorrMatcher phaseCorr)
+                        {
+                            pr = phaseCorr.MatchPairWithSpecialGap(
+                                a.FilePath,
+                                b.FilePath,
+                                dxRobot: dx,
+                                dyRobot: dy,
+                                estimateDistX: comp.EstimateDistanceX,
+                                estimateDistY: comp.EstimateDistanceY,
+                                directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical),
+                                isSpecialGap: isSpecialGap);
+                        }
+                        else
+                        {
+                            pr = matcher.MatchPair(
+                                a.FilePath,
+                                b.FilePath,
+                                dxRobot: dx,
+                                dyRobot: dy,
+                                estimateDistX: comp.EstimateDistanceX,
+                                estimateDistY: comp.EstimateDistanceY,
+                                directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical));
+                        }
 
                         swEdge.Stop();
 
