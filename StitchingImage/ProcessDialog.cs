@@ -1,4 +1,5 @@
-﻿using System;
+﻿using StitchingImage.Stitch_Tools;
+using System;
 using System.Diagnostics;
 using System.Windows.Forms;
 
@@ -12,6 +13,7 @@ namespace StitchingImage
         public ProcessDialog()
         {
             InitializeComponent();
+            Logger.Initialize(listB_Processing, Environment.CurrentDirectory + "/Log.txt");
             _stopwatch.Start();
         }
 

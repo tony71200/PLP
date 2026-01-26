@@ -377,7 +377,7 @@ namespace StitchingImage
             {
                 Description = "Select output folder for stitched images...",
                 ShowNewFolderButton = true,
-                SelectedPath = !string.IsNullOrWhiteSpace(_outputFolder) ? _outputFolder : ""
+                SelectedPath = !string.IsNullOrWhiteSpace(_outputFolder) ? _outputFolder : _lastFolder
             })
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
