@@ -13,13 +13,13 @@ namespace StitchingImage.Stitch_Tools.Utils
         public StitchingConfig MatchConfig { get; set; } = new StitchingConfig();
         public SystemConfig SystemConfig { get; set; } = new SystemConfig();
 
-        private static string SettingsDir =>
+        public static string SettingsDir =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StitchingOrderViewer48");
 
         private static string SettingsPath => Path.Combine(SettingsDir, "last_folder.txt");
         private static string MatchConfigPath => Path.Combine(SettingsDir, "match_config.yaml");
         private static string LegacyMatchConfigPath => Path.Combine(SettingsDir, "match_config.txt");
-        private static string SystemConfigPath => Path.Combine(SettingsDir, "system_config.yaml");
+        public static string SystemConfigPath => Path.Combine(SettingsDir, "system_config.yaml");
 
         public static AppSettings Load()
         {

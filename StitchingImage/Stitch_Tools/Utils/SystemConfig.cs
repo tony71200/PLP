@@ -13,7 +13,7 @@ namespace StitchingImage.Stitch_Tools.Utils
         Full = 1
     }
 
-    public sealed class SystemConfig : IEditableConfig
+    public sealed class SystemConfig : IEditableConfig, IReadOnlyConfigKeys
     {
         private static readonly string[] ConfigKeys =
         {
@@ -23,7 +23,6 @@ namespace StitchingImage.Stitch_Tools.Utils
             nameof(ConnectDelaySeconds),
             nameof(AutoLoadLastFolder),
             nameof(AutoLoadFolder),
-            nameof(OrderMode),
             nameof(ClusterOrderMode),
             nameof(Method),
             nameof(InvertX),
@@ -35,13 +34,21 @@ namespace StitchingImage.Stitch_Tools.Utils
             nameof(ComposeMegapix),
         };
 
+        private static readonly string[] ReadOnlyKeys =
+        {
+            nameof(ClusterOrderMode),
+            nameof(InvertX),
+            nameof(StartCorner),
+            nameof(RobotMovement),
+            nameof(SaveMode),
+        };
+
         public string RobotHost { get; set; } = "127.0.0.1";
         public int RobotPort { get; set; } = 9000;
         public int ConnectAttempts { get; set; } = 5;
         public double ConnectDelaySeconds { get; set; } = 2.0;
         public bool AutoLoadLastFolder { get; set; } = true;
         public string AutoLoadFolder { get; set; } = "";
-        public OrderMode OrderMode { get; set; } = OrderMode.Branch;
         public ClusterOrderMode ClusterOrderMode { get; set; } = ClusterOrderMode.Position;
         public Method Method { get; set; } = Method.PhaseCorr;
         public bool InvertX { get; set; } = true;
@@ -56,6 +63,8 @@ namespace StitchingImage.Stitch_Tools.Utils
         public SystemConfig Clone() => (SystemConfig)MemberwiseClone();
 
         public IEnumerable<string> GetKeys() => ConfigKeys;
+
+        public IEnumerable<string> GetReadOnlyKeys() => ReadOnlyKeys;
 
         public object GetValue(string key)
         {
@@ -73,8 +82,6 @@ namespace StitchingImage.Stitch_Tools.Utils
                     return AutoLoadLastFolder;
                 case nameof(AutoLoadFolder):
                     return AutoLoadFolder;
-                case nameof(OrderMode):
-                    return OrderMode;
                 case nameof(ClusterOrderMode):
                     return ClusterOrderMode;
                 case nameof(Method):
@@ -143,14 +150,6 @@ namespace StitchingImage.Stitch_Tools.Utils
                     case nameof(AutoLoadFolder):
                         AutoLoadFolder = rawValue?.Trim() ?? string.Empty;
                         return true;
-                    case nameof(OrderMode):
-                        if (TryParseEnum(rawValue, out OrderMode mode))
-                        {
-                            OrderMode = mode;
-                            return true;
-                        }
-                        error = "Invalid OrderMode value.";
-                        return false;
                     case nameof(ClusterOrderMode):
                         if (TryParseEnum(rawValue, out ClusterOrderMode clusterMode))
                         {

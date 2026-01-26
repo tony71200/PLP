@@ -75,12 +75,19 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             if (_config == null)
                 return;
 
+            var readOnlyKeys = (_config as IReadOnlyConfigKeys)?.GetReadOnlyKeys()
+                ?? Array.Empty<string>();
+            var readOnlySet = new HashSet<string>(readOnlyKeys);
+
             _isRefreshing = true;
             _grid.Rows.Clear();
             foreach (var key in _config.GetKeys())
             {
                 var value = _config.GetValue(key);
-                _grid.Rows.Add(key, FormatValue(value));
+                var rowIndex = _grid.Rows.Add(key, FormatValue(value));
+                var row = _grid.Rows[rowIndex];
+                if (readOnlySet.Contains(key))
+                    row.Cells[1].ReadOnly = true;
             }
             _isRefreshing = false;
         }
