@@ -76,7 +76,7 @@ namespace StitchingImage.Stitch_Tools.Utils
             var nw = Math.Max(1, src.Cols / reductionFactor);
             var nh = Math.Max(1, src.Rows / reductionFactor);
             var resized = new Mat();
-            Cv2.Resize(src, resized, new Size(nw, nh), 0, 0, InterpolationFlags.Area);
+            Cv2.Resize(src, resized, new OpenCvSharp.Size(nw, nh), 0, 0, InterpolationFlags.Area);
             src.Dispose();
             return resized;
         }
