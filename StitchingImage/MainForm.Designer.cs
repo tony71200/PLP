@@ -76,7 +76,6 @@
             this.tabPage_config = new System.Windows.Forms.TabPage();
             this.splitConfig = new System.Windows.Forms.SplitContainer();
             this.groupSystemConfig = new System.Windows.Forms.GroupBox();
-            this._btnOpenConfigLocation = new System.Windows.Forms.Button();
             this.groupStitchConfig = new System.Windows.Forms.GroupBox();
             this.tagPageProtocol = new System.Windows.Forms.TabPage();
             this.protocolLayout = new System.Windows.Forms.TableLayoutPanel();
@@ -95,6 +94,7 @@
             this._canvas = new StitchingImage.Stitch_Tools.DesignControls.PathCanvasControl();
             this._offsetPreview = new StitchingImage.Stitch_Tools.DesignControls.OffsetPreviewControl();
             this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
+            this._btnOpenConfigLocation = new System.Windows.Forms.Button();
             this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
@@ -550,6 +550,7 @@
             // IP_panel
             // 
             this.IP_panel.AutoScroll = true;
+            this.IP_panel.Controls.Add(this._btnOpenConfigLocation);
             this.IP_panel.Controls.Add(this.run_btn);
             this.IP_panel.Controls.Add(this._cmbMatchMethod);
             this.IP_panel.Controls.Add(this._lblMatchMethod);
@@ -576,6 +577,16 @@
             this.run_btn.Text = "Run";
             this.run_btn.UseVisualStyleBackColor = true;
             this.run_btn.Click += new System.EventHandler(this.run_btn_Click);
+            // 
+            // _btnOpenConfigLocation
+            // 
+            this._btnOpenConfigLocation.Location = new System.Drawing.Point(85, 96);
+            this._btnOpenConfigLocation.Name = "_btnOpenConfigLocation";
+            this._btnOpenConfigLocation.Size = new System.Drawing.Size(140, 23);
+            this._btnOpenConfigLocation.TabIndex = 11;
+            this._btnOpenConfigLocation.Text = "Open Location Config";
+            this._btnOpenConfigLocation.UseVisualStyleBackColor = true;
+            this._btnOpenConfigLocation.Click += new System.EventHandler(this.OpenConfigLocation);
             // 
             // _cmbMatchMethod
             // 
@@ -820,7 +831,6 @@
             // groupSystemConfig
             // 
             this.groupSystemConfig.Controls.Add(this._systemConfigGrid);
-            this.groupSystemConfig.Controls.Add(this._btnOpenConfigLocation);
             this.groupSystemConfig.Dock = System.Windows.Forms.DockStyle.Fill;
             this.groupSystemConfig.Location = new System.Drawing.Point(0, 0);
             this.groupSystemConfig.Name = "groupSystemConfig";
@@ -828,17 +838,6 @@
             this.groupSystemConfig.TabIndex = 0;
             this.groupSystemConfig.TabStop = false;
             this.groupSystemConfig.Text = "System Setting Config";
-            // 
-            // _btnOpenConfigLocation
-            // 
-            this._btnOpenConfigLocation.Dock = System.Windows.Forms.DockStyle.Top;
-            this._btnOpenConfigLocation.Location = new System.Drawing.Point(3, 18);
-            this._btnOpenConfigLocation.Name = "_btnOpenConfigLocation";
-            this._btnOpenConfigLocation.Size = new System.Drawing.Size(256, 28);
-            this._btnOpenConfigLocation.TabIndex = 1;
-            this._btnOpenConfigLocation.Text = "Open Location Config";
-            this._btnOpenConfigLocation.UseVisualStyleBackColor = true;
-            this._btnOpenConfigLocation.Click += new System.EventHandler(this.OpenConfigLocation);
             // 
             // groupStitchConfig
             // 
@@ -1040,9 +1039,9 @@
             // _systemConfigGrid
             // 
             this._systemConfigGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._systemConfigGrid.Location = new System.Drawing.Point(3, 46);
+            this._systemConfigGrid.Location = new System.Drawing.Point(3, 18);
             this._systemConfigGrid.Name = "_systemConfigGrid";
-            this._systemConfigGrid.Size = new System.Drawing.Size(256, 259);
+            this._systemConfigGrid.Size = new System.Drawing.Size(256, 287);
             this._systemConfigGrid.TabIndex = 0;
             // 
             // _configGrid
@@ -1163,10 +1162,10 @@
         private System.Windows.Forms.TabPage tabPage_config;
         private System.Windows.Forms.SplitContainer splitConfig;
         private System.Windows.Forms.GroupBox groupSystemConfig;
-        private System.Windows.Forms.Button _btnOpenConfigLocation;
         private Stitch_Tools.DesignControls.ConfigGridControl _systemConfigGrid;
         private System.Windows.Forms.GroupBox groupStitchConfig;
         private Stitch_Tools.DesignControls.ConfigGridControl _configGrid;
+        private System.Windows.Forms.Button _btnOpenConfigLocation;
         private System.Windows.Forms.TabPage tagPageProtocol;
         private System.Windows.Forms.TableLayoutPanel protocolLayout;
         private System.Windows.Forms.GroupBox groupAh01;
