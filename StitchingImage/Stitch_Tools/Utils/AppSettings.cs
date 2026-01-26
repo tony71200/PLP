@@ -5,12 +5,13 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Utils
 {
     public sealed class AppSettings
     {
         public string LastFolderPath { get; set; } = string.Empty;
         public StitchingConfig MatchConfig { get; set; } = new StitchingConfig();
+        public SystemConfig SystemConfig { get; set; } = new SystemConfig();
 
         private static string SettingsDir =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StitchingOrderViewer48");
@@ -18,6 +19,7 @@ namespace StitchingImage.Stitch_Tools
         private static string SettingsPath => Path.Combine(SettingsDir, "last_folder.txt");
         private static string MatchConfigPath => Path.Combine(SettingsDir, "match_config.yaml");
         private static string LegacyMatchConfigPath => Path.Combine(SettingsDir, "match_config.txt");
+        private static string SystemConfigPath => Path.Combine(SettingsDir, "system_config.yaml");
 
         public static AppSettings Load()
         {
@@ -38,6 +40,7 @@ namespace StitchingImage.Stitch_Tools
             }
 
             s.MatchConfig = LoadMatchConfig();
+            s.SystemConfig = LoadSystemConfig();
 
             return s;
         }
@@ -55,6 +58,7 @@ namespace StitchingImage.Stitch_Tools
             }
 
             SaveMatchConfig(MatchConfig);
+            SaveSystemConfig(SystemConfig);
         }
 
         private static StitchingConfig LoadMatchConfig()
@@ -106,6 +110,22 @@ namespace StitchingImage.Stitch_Tools
                 return;
 
             cfg.SaveToYaml(MatchConfigPath);
+        }
+
+        private static SystemConfig LoadSystemConfig()
+        {
+            if (File.Exists(SystemConfigPath))
+                return SystemConfig.LoadFromYaml(SystemConfigPath);
+
+            return new SystemConfig();
+        }
+
+        private static void SaveSystemConfig(SystemConfig cfg)
+        {
+            if (cfg == null)
+                return;
+
+            cfg.SaveToYaml(SystemConfigPath);
         }
     }
 }

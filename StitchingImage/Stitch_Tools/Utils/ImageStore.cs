@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using StitchingImage.Stitch_Tools.RobotManager;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Utils
 {
     public sealed class ImageStore
     {

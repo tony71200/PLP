@@ -2,7 +2,7 @@
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using StitchingImage.Stitch_Tools;
+using StitchingImage.Stitch_Tools.Utils;
 
 namespace StitchingImage.Connection
 {

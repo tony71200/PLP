@@ -1,4 +1,4 @@
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.DesignControls
 {
     partial class OffsetPreviewControl
     {
@@ -72,9 +72,9 @@ namespace StitchingImage.Stitch_Tools
             this.txtVMatchTime = new System.Windows.Forms.TextBox();
             this.splitPreview = new System.Windows.Forms.SplitContainer();
             this.grpHorizontal = new System.Windows.Forms.GroupBox();
-            this.previewHorizontal = new StitchingImage.Stitch_Tools.ImagePreviewControl();
+            this.previewHorizontal = new StitchingImage.Stitch_Tools.DesignControls.ImagePreviewControl();
             this.grpVertical = new System.Windows.Forms.GroupBox();
-            this.previewVertical = new StitchingImage.Stitch_Tools.ImagePreviewControl();
+            this.previewVertical = new StitchingImage.Stitch_Tools.DesignControls.ImagePreviewControl();
             this.layoutMain.SuspendLayout();
             this.panelControls.SuspendLayout();
             this.groupBox_Rst.SuspendLayout();

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.RobotManager
 {
     // (Connected-components + cluster rows by Y + new snake law)
     // =======================================================
@@ -59,6 +59,7 @@ namespace StitchingImage.Stitch_Tools
                     : BuildRowsByCoordinates(pts, rowTol, opt);
 
                 var graph = BuildGraph(rows, opt);
+                var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
                 components.Add(new OrderComponent
                 {
                     ComponentIndex = ci,
@@ -67,6 +68,7 @@ namespace StitchingImage.Stitch_Tools
                     Graph = graph,
                     EstimateDistanceX = dX,
                     EstimateDistanceY = dY,
+                    SpecialGapEdges = specialGapEdges,
                 });
             }
                 
@@ -77,6 +79,36 @@ namespace StitchingImage.Stitch_Tools
                 EstimateDistance = stepPrimary
                 
             };
+        }
+
+        private static HashSet<(int AId, int BId)> BuildSpecialGapEdges(OrderGraph graph, ImageInfo[] points, double estimateX)
+        {
+            var result = new HashSet<(int AId, int BId)>();
+            if (graph?.LinksById == null || points == null || points.Length == 0 || estimateX <= 0)
+                return result;
+
+            var byId = points.ToDictionary(p => p.ImageId);
+            foreach (var kv in graph.LinksById)
+            {
+                var fromId = kv.Key;
+                if (!byId.TryGetValue(fromId, out var from))
+                    continue;
+
+                if (kv.Value.HNext.HasValue && byId.TryGetValue(kv.Value.HNext.Value, out var toH))
+                    TryAddSpecial(result, from, toH, estimateX);
+
+                if (kv.Value.VNext.HasValue && byId.TryGetValue(kv.Value.VNext.Value, out var toV))
+                    TryAddSpecial(result, from, toV, estimateX);
+            }
+
+            return result;
+        }
+
+        private static void TryAddSpecial(HashSet<(int AId, int BId)> result, ImageInfo from, ImageInfo to, double estimateX)
+        {
+            var dx = Math.Abs(to.XRobot - from.XRobot);
+            if (dx < 2 * estimateX)
+                result.Add((from.ImageId, to.ImageId));
         }
 
         #region Logic in Order
@@ -513,22 +545,44 @@ namespace StitchingImage.Stitch_Tools
 
             // VNext:
             // - Branch: Head(row)->Head(next)
-            // - BranchDown: Tail(row)->Head(next)
+            // - BranchDown: link each column node to the node below it
             // - Snake : Tail(row)->Head(next)
             for (int r = 0; r < stitchRows.Length - 1; r++)
             {
-                var from = (opt.Mode == OrderMode.Branch) ? stitchRows[r].Head : stitchRows[r].Tail;
-                var to = stitchRows[r + 1].Head;
+                var currentSeq = stitchRows[r].Sequence ?? Array.Empty<ImageInfo>();
+                var nextSeq = stitchRows[r + 1].Sequence ?? Array.Empty<ImageInfo>();
 
-                if (from == null || to == null) continue;
-
-                NodeLinks nl;
-                if (!links.TryGetValue(from.ImageId, out nl))
+                if (opt.Mode == OrderMode.BranchDown)
                 {
-                    nl = new NodeLinks { ImageId = from.ImageId };
-                    links[from.ImageId] = nl;
+                    var count = Math.Min(currentSeq.Length, nextSeq.Length);
+                    for (int i = 0; i < count; i++)
+                    {
+                        var from = currentSeq[i];
+                        var to = nextSeq[i];
+                        if (from == null || to == null) continue;
+
+                        if (!links.TryGetValue(from.ImageId, out var nl))
+                        {
+                            nl = new NodeLinks { ImageId = from.ImageId };
+                            links[from.ImageId] = nl;
+                        }
+                        nl.VNext = to.ImageId;
+                    }
                 }
-                nl.VNext = to.ImageId;
+                else
+                {
+                    var from = (opt.Mode == OrderMode.Branch) ? stitchRows[r].Head : stitchRows[r].Tail;
+                    var to = stitchRows[r + 1].Head;
+
+                    if (from == null || to == null) continue;
+
+                    if (!links.TryGetValue(from.ImageId, out var nl))
+                    {
+                        nl = new NodeLinks { ImageId = from.ImageId };
+                        links[from.ImageId] = nl;
+                    }
+                    nl.VNext = to.ImageId;
+                }
             }
 
             return new OrderGraph
@@ -599,7 +653,7 @@ namespace StitchingImage.Stitch_Tools
         ///   - vertical edges Head(row) -> Head(nextRow)
         /// BranchDown:
         ///   - horizontal edges per row
-        ///   - vertical edges Tail(row) -> Head(nextRow)
+        ///   - vertical edges link each column node to the next row
         /// </summary>
         /// 
         public static (List<int> From, List<int> To) Flatten(OrderGraph graph)
@@ -641,11 +695,12 @@ namespace StitchingImage.Stitch_Tools
                     }
                     else if (graph.Mode == OrderMode.BranchDown)
                     {
-                        var tail = rows[r].Tail;
-                        if (tail == null) continue;
-
-                        from.Add(tail.ImageId);
-                        to.Add(headNext.ImageId);
+                        var count = Math.Min(seq.Length, nextSeq.Length);
+                        for (int i = 0; i < count; i++)
+                        {
+                            from.Add(seq[i].ImageId);
+                            to.Add(nextSeq[i].ImageId);
+                        }
                     }
                     else // Snake
                     {

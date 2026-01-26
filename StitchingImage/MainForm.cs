@@ -1,5 +1,7 @@
 ﻿using StitchingImage.Connection;
-using StitchingImage.Stitch_Tools;
+using StitchingImage.Stitch_Tools.Matcher;
+using StitchingImage.Stitch_Tools.RobotManager;
+using StitchingImage.Stitch_Tools.Utils;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -24,15 +26,14 @@ namespace StitchingImage
         private string _lastFolder;
         private string _outputFolder;
         private readonly StitchingConfig _matchConfig;
+        private readonly SystemConfig _systemConfig;
         private readonly TcpConnectionManager _connectionManager = new TcpConnectionManager();
-
-        private const string DefaultHost = "127.0.0.1";
-        private const int DefaultPort = 9000;
 
         public MainForm(AppSettings settings)
         {
             _settings = settings ?? new AppSettings();
             _matchConfig = _settings.MatchConfig?.Clone() ?? new StitchingConfig();
+            _systemConfig = _settings.SystemConfig?.Clone() ?? new SystemConfig();
             InitializeComponent();
             _cmbMatchMethod.Items.AddRange(new object[]
             {
@@ -66,6 +67,7 @@ namespace StitchingImage
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
             _configGrid.Initialize(_matchConfig, SaveConfigChanges);
+            _systemConfigGrid.Initialize(_systemConfig, SaveSystemConfigChanges);
             _connectionManager.StateChanged += (c,s) => OnConnectionStateChanged(c, s);
             cnt_btn.Click += (s, e) => ToggleConnection();
             tcp_txt.Text = "Disconnected";
@@ -304,7 +306,9 @@ namespace StitchingImage
 
         private void MainForm_Load(object sender, EventArgs e)
         {
-            if (!string.IsNullOrWhiteSpace(_settings.LastFolderPath) && Directory.Exists(_settings.LastFolderPath))
+            if (_systemConfig.AutoLoadLastFolder
+                && !string.IsNullOrWhiteSpace(_settings.LastFolderPath)
+                && Directory.Exists(_settings.LastFolderPath))
                 LoadFolder(_settings.LastFolderPath);
         }
 
@@ -312,6 +316,7 @@ namespace StitchingImage
         {
             _settings.LastFolderPath = _lastFolder ?? string.Empty;
             _settings.MatchConfig = _matchConfig.Clone();
+            _settings.SystemConfig = _systemConfig.Clone();
             _settings.Save();
             _connectionManager.Dispose();
             Logger.Info("Application closed.");
@@ -320,6 +325,12 @@ namespace StitchingImage
         private void SaveConfigChanges()
         {
             _settings.MatchConfig = _matchConfig.Clone();
+            _settings.Save();
+        }
+
+        private void SaveSystemConfigChanges()
+        {
+            _settings.SystemConfig = _systemConfig.Clone();
             _settings.Save();
         }
 
@@ -332,10 +343,13 @@ namespace StitchingImage
                 return;
             }
 
-            var attempts = 5;
-            var delay = TimeSpan.FromSeconds(2);
-            AppendProtocolMessage(_txtIspSent, $"[{DateTime.Now:HH:mm:ss}] Connect request to {DefaultHost}:{DefaultPort}");
-            _connectionManager.Start(DefaultHost, DefaultPort, attempts, delay);
+            var attempts = Math.Max(1, _systemConfig.ConnectAttempts);
+            var delaySeconds = Math.Max(0.1, _systemConfig.ConnectDelaySeconds);
+            var delay = TimeSpan.FromSeconds(delaySeconds);
+            var host = string.IsNullOrWhiteSpace(_systemConfig.RobotHost) ? "127.0.0.1" : _systemConfig.RobotHost;
+            var port = _systemConfig.RobotPort;
+            AppendProtocolMessage(_txtIspSent, $"[{DateTime.Now:HH:mm:ss}] Connect request to {host}:{port}");
+            _connectionManager.Start(host, port, attempts, delay);
         }
 
         private void OnConnectionStateChanged(ConnectionStateTCP state, string message)

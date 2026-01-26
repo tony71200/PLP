@@ -6,9 +6,12 @@ using System.Drawing;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using StitchingImage.Stitch_Tools.Matcher;
+using StitchingImage.Stitch_Tools.RobotManager;
+using StitchingImage.Stitch_Tools.Utils;
 using Point = OpenCvSharp.Point;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.DesignControls
 {
     public partial class OffsetPreviewControl : UserControl
     {

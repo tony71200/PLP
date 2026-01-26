@@ -120,41 +120,45 @@
     </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="Stitch_Tools\AlignmentRefinement.cs" />
-    <Compile Include="Stitch_Tools\AppSettings.cs" />
-    <Compile Include="Stitch_Tools\CoarseFineMatcher.cs" />
-    <Compile Include="Stitch_Tools\ConfigGridControl.cs">
+    <Compile Include="Stitch_Tools\Utils\AlignmentRefinement.cs" />
+    <Compile Include="Stitch_Tools\Utils\AppSettings.cs" />
+    <Compile Include="Stitch_Tools\Utils\IEditableConfig.cs" />
+    <Compile Include="Stitch_Tools\Matcher\CoarseFineMatcher.cs" />
+    <Compile Include="Stitch_Tools\Matcher\FeatureMatcher.cs" />
+    <Compile Include="Stitch_Tools\DesignControls\ConfigGridControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Stitch_Tools\BriskMatcher.cs" />
-    <Compile Include="Stitch_Tools\ImageRead.cs" />
-    <Compile Include="Stitch_Tools\ManualMatcher.cs" />
-    <Compile Include="Stitch_Tools\Domain.cs" />
-    <Compile Include="Stitch_Tools\FilenameParser.cs" />
-    <Compile Include="Stitch_Tools\ImageStore.cs" />
-    <Compile Include="Stitch_Tools\ImagePreviewControl.cs">
+    <Compile Include="Stitch_Tools\Matcher\BriskMatcher.cs" />
+    <Compile Include="Stitch_Tools\Utils\ImageRead.cs" />
+    <Compile Include="Stitch_Tools\Utils\SystemConfig.cs" />
+    <Compile Include="Stitch_Tools\Matcher\ManualMatcher.cs" />
+    <Compile Include="Stitch_Tools\RobotManager\Domain.cs" />
+    <Compile Include="Stitch_Tools\Utils\FilenameParser.cs" />
+    <Compile Include="Stitch_Tools\Utils\ImageStore.cs" />
+    <Compile Include="Stitch_Tools\DesignControls\ImagePreviewControl.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="Stitch_Tools\OffsetPreviewControl.cs">
+    <Compile Include="Stitch_Tools\DesignControls\OffsetPreviewControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Stitch_Tools\OffsetPreviewControl.Designer.cs">
+    <Compile Include="Stitch_Tools\DesignControls\OffsetPreviewControl.Designer.cs">
       <DependentUpon>OffsetPreviewControl.cs</DependentUpon>
     </Compile>
-    <Compile Include="Stitch_Tools\OrderStitchRunner.cs" />
-    <Compile Include="Stitch_Tools\ORBMatcher.cs" />
-    <Compile Include="Stitch_Tools\ORBPharseMatcher.cs" />
-    <Compile Include="Stitch_Tools\PairMatching.cs" />
-    <Compile Include="Stitch_Tools\PhaseCorrMatcher.cs" />
-    <Compile Include="Stitch_Tools\PathCanvasControl.cs">
+    <Compile Include="Stitch_Tools\RobotManager\OrderStitchRunner.cs" />
+    <Compile Include="Stitch_Tools\Matcher\ORBMatcher.cs" />
+    <Compile Include="Stitch_Tools\Matcher\ORBPharseMatcher.cs" />
+    <Compile Include="Stitch_Tools\Matcher\PairMatching.cs" />
+    <Compile Include="Stitch_Tools\Matcher\PhaseCorrMatcher.cs" />
+    <Compile Include="Stitch_Tools\Matcher\SiftMatcher.cs" />
+    <Compile Include="Stitch_Tools\DesignControls\PathCanvasControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Stitch_Tools\StitchingConfig.cs" />
-    <Compile Include="Stitch_Tools\PathCanvasControl.Designer.cs">
+    <Compile Include="Stitch_Tools\Utils\StitchingConfig.cs" />
+    <Compile Include="Stitch_Tools\DesignControls\PathCanvasControl.Designer.cs">
       <DependentUpon>PathCanvasControl.cs</DependentUpon>
     </Compile>
-    <Compile Include="Stitch_Tools\RobotOrderer.cs" />
-    <Compile Include="Stitch_Tools\Logger.cs" />
+    <Compile Include="Stitch_Tools\RobotManager\RobotOrderer.cs" />
+    <Compile Include="Stitch_Tools\Utils\Logger.cs" />
     <EmbeddedResource Include="MainForm.resx">
       <DependentUpon>MainForm.cs</DependentUpon>
     </EmbeddedResource>
@@ -170,10 +174,10 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
-    <EmbeddedResource Include="Stitch_Tools\OffsetPreviewControl.resx">
+    <EmbeddedResource Include="Stitch_Tools\DesignControls\OffsetPreviewControl.resx">
       <DependentUpon>OffsetPreviewControl.cs</DependentUpon>
     </EmbeddedResource>
-    <EmbeddedResource Include="Stitch_Tools\PathCanvasControl.resx">
+    <EmbeddedResource Include="Stitch_Tools\DesignControls\PathCanvasControl.resx">
       <DependentUpon>PathCanvasControl.cs</DependentUpon>
     </EmbeddedResource>
     <None Include="packages.config" />

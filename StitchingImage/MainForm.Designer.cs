@@ -69,14 +69,18 @@
             this.tabPage1 = new System.Windows.Forms.TabPage();
             this._lblStatus = new System.Windows.Forms.Label();
             this.splitOrderPrev = new System.Windows.Forms.SplitContainer();
-            this._canvas = new StitchingImage.Stitch_Tools.PathCanvasControl();
+            this._canvas = new StitchingImage.Stitch_Tools.DesignControls.PathCanvasControl();
             this._lstGroups = new System.Windows.Forms.ListBox();
             this.tabPage2 = new System.Windows.Forms.TabPage();
-            this._offsetPreview = new StitchingImage.Stitch_Tools.OffsetPreviewControl();
+            this._offsetPreview = new StitchingImage.Stitch_Tools.DesignControls.OffsetPreviewControl();
             this.LogtabPage = new System.Windows.Forms.TabPage();
             this.Log_ListBox = new System.Windows.Forms.ListBox();
             this.tabPage_config = new System.Windows.Forms.TabPage();
-            this._configGrid = new StitchingImage.Stitch_Tools.ConfigGridControl();
+            this.splitConfig = new System.Windows.Forms.SplitContainer();
+            this.groupSystemConfig = new System.Windows.Forms.GroupBox();
+            this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
+            this.groupStitchConfig = new System.Windows.Forms.GroupBox();
+            this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             this.tagPageProtocol = new System.Windows.Forms.TabPage();
             this.protocolLayout = new System.Windows.Forms.TableLayoutPanel();
             this.groupAh01 = new System.Windows.Forms.GroupBox();
@@ -113,6 +117,12 @@
             this.tabPage2.SuspendLayout();
             this.LogtabPage.SuspendLayout();
             this.tabPage_config.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.splitConfig)).BeginInit();
+            this.splitConfig.Panel1.SuspendLayout();
+            this.splitConfig.Panel2.SuspendLayout();
+            this.splitConfig.SuspendLayout();
+            this.groupSystemConfig.SuspendLayout();
+            this.groupStitchConfig.SuspendLayout();
             this.tagPageProtocol.SuspendLayout();
             this.protocolLayout.SuspendLayout();
             this.groupAh01.SuspendLayout();
@@ -801,7 +811,7 @@
             // 
             // tabPage_config
             // 
-            this.tabPage_config.Controls.Add(this._configGrid);
+            this.tabPage_config.Controls.Add(this.splitConfig);
             this.tabPage_config.Location = new System.Drawing.Point(4, 22);
             this.tabPage_config.Name = "tabPage_config";
             this.tabPage_config.Size = new System.Drawing.Size(789, 313);
@@ -809,12 +819,59 @@
             this.tabPage_config.Text = "Config";
             this.tabPage_config.UseVisualStyleBackColor = true;
             // 
+            // splitConfig
+            // 
+            this.splitConfig.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.splitConfig.Location = new System.Drawing.Point(0, 0);
+            this.splitConfig.Name = "splitConfig";
+            // 
+            // splitConfig.Panel1
+            // 
+            this.splitConfig.Panel1.Controls.Add(this.groupSystemConfig);
+            // 
+            // splitConfig.Panel2
+            // 
+            this.splitConfig.Panel2.Controls.Add(this.groupStitchConfig);
+            this.splitConfig.Size = new System.Drawing.Size(789, 313);
+            this.splitConfig.SplitterDistance = 262;
+            this.splitConfig.TabIndex = 0;
+            // 
+            // groupSystemConfig
+            // 
+            this.groupSystemConfig.Controls.Add(this._systemConfigGrid);
+            this.groupSystemConfig.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupSystemConfig.Location = new System.Drawing.Point(0, 0);
+            this.groupSystemConfig.Name = "groupSystemConfig";
+            this.groupSystemConfig.Size = new System.Drawing.Size(262, 313);
+            this.groupSystemConfig.TabIndex = 0;
+            this.groupSystemConfig.TabStop = false;
+            this.groupSystemConfig.Text = "System Setting Config";
+            // 
+            // _systemConfigGrid
+            // 
+            this._systemConfigGrid.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._systemConfigGrid.Location = new System.Drawing.Point(3, 17);
+            this._systemConfigGrid.Name = "_systemConfigGrid";
+            this._systemConfigGrid.Size = new System.Drawing.Size(256, 293);
+            this._systemConfigGrid.TabIndex = 0;
+            // 
+            // groupStitchConfig
+            // 
+            this.groupStitchConfig.Controls.Add(this._configGrid);
+            this.groupStitchConfig.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupStitchConfig.Location = new System.Drawing.Point(0, 0);
+            this.groupStitchConfig.Name = "groupStitchConfig";
+            this.groupStitchConfig.Size = new System.Drawing.Size(523, 313);
+            this.groupStitchConfig.TabIndex = 0;
+            this.groupStitchConfig.TabStop = false;
+            this.groupStitchConfig.Text = "Stitching Config";
+            // 
             // _configGrid
             // 
             this._configGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._configGrid.Location = new System.Drawing.Point(0, 0);
+            this._configGrid.Location = new System.Drawing.Point(3, 17);
             this._configGrid.Name = "_configGrid";
-            this._configGrid.Size = new System.Drawing.Size(789, 313);
+            this._configGrid.Size = new System.Drawing.Size(517, 293);
             this._configGrid.TabIndex = 0;
             // 
             // tagPageProtocol
@@ -1024,6 +1081,12 @@
             this.tabPage2.ResumeLayout(false);
             this.LogtabPage.ResumeLayout(false);
             this.tabPage_config.ResumeLayout(false);
+            this.splitConfig.Panel1.ResumeLayout(false);
+            this.splitConfig.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)(this.splitConfig)).EndInit();
+            this.splitConfig.ResumeLayout(false);
+            this.groupSystemConfig.ResumeLayout(false);
+            this.groupStitchConfig.ResumeLayout(false);
             this.tagPageProtocol.ResumeLayout(false);
             this.protocolLayout.ResumeLayout(false);
             this.groupAh01.ResumeLayout(false);
@@ -1052,7 +1115,7 @@
         private System.Windows.Forms.CheckBox _chkStartRTL;
         private System.Windows.Forms.SplitContainer splitOrderPrev;
         private System.Windows.Forms.ListBox _lstGroups;
-        private Stitch_Tools.PathCanvasControl _canvas;
+        private Stitch_Tools.DesignControls.PathCanvasControl _canvas;
         private System.Windows.Forms.Label _lblStatus;
         private System.Windows.Forms.Panel IP_panel;
         private System.Windows.Forms.Button cnt_btn;
@@ -1068,7 +1131,7 @@
         private System.Windows.Forms.Button run_btn;
         private System.Windows.Forms.Label _lblMatchMethod;
         private System.Windows.Forms.ComboBox _cmbMatchMethod;
-        private Stitch_Tools.OffsetPreviewControl _offsetPreview;
+        private Stitch_Tools.DesignControls.OffsetPreviewControl _offsetPreview;
         private System.Windows.Forms.Label _lblPreviewMp;
         private System.Windows.Forms.NumericUpDown _nudPreviewMp;
         private System.Windows.Forms.Label _lblSaveMode;
@@ -1086,7 +1149,11 @@
         private System.Windows.Forms.NumericUpDown nudAlpha;
         private System.Windows.Forms.Label label7;
         private System.Windows.Forms.TabPage tabPage_config;
-        private Stitch_Tools.ConfigGridControl _configGrid;
+        private System.Windows.Forms.SplitContainer splitConfig;
+        private System.Windows.Forms.GroupBox groupSystemConfig;
+        private Stitch_Tools.DesignControls.ConfigGridControl _systemConfigGrid;
+        private System.Windows.Forms.GroupBox groupStitchConfig;
+        private Stitch_Tools.DesignControls.ConfigGridControl _configGrid;
         private System.Windows.Forms.TabPage tagPageProtocol;
         private System.Windows.Forms.TableLayoutPanel protocolLayout;
         private System.Windows.Forms.GroupBox groupAh01;

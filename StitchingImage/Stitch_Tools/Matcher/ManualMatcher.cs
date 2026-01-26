@@ -1,7 +1,8 @@
 using System;
 using OpenCvSharp;
+using StitchingImage.Stitch_Tools.Utils;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.Matcher
 {
     public sealed class ManualMatcher : PairMatching
     {
@@ -35,7 +36,8 @@ namespace StitchingImage.Stitch_Tools
                     NInliers = 0,
                     InlierRatio = 0,
                     Rmse = 0,
-                    OverlapRatio = 0
+                    OverlapRatio = 0,
+                    Accuracy = 1.0
                 }
             };
         }

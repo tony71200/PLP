@@ -2,13 +2,14 @@
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
+using StitchingImage.Stitch_Tools.Utils;
 
-namespace StitchingImage.Stitch_Tools
+namespace StitchingImage.Stitch_Tools.DesignControls
 {
     public sealed class ConfigGridControl : UserControl
     {
         private readonly DataGridView _grid;
-        private StitchingConfig _config;
+        private IEditableConfig _config;
         private Action _saveAction;
         private bool _isRefreshing;
 
@@ -54,7 +55,7 @@ namespace StitchingImage.Stitch_Tools
             Controls.Add(_grid);
         }
 
-        public void Initialize(StitchingConfig config, Action saveAction)
+        public void Initialize(IEditableConfig config, Action saveAction)
         {
             _config = config;
             _saveAction = saveAction;

@@ -1,4 +1,4 @@
-﻿namespace StitchingImage.Stitch_Tools
+﻿namespace StitchingImage.Stitch_Tools.DesignControls
 {
     partial class PathCanvasControl
     {
