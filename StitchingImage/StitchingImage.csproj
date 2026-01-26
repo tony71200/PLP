@@ -145,6 +145,7 @@
       <DependentUpon>OffsetPreviewControl.cs</DependentUpon>
     </Compile>
     <Compile Include="Stitch_Tools\RobotManager\OrderStitchRunner.cs" />
+    <Compile Include="Stitch_Tools\RobotManager\StitchingImage.cs" />
     <Compile Include="Stitch_Tools\Matcher\ORBMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\ORBPharseMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\PairMatching.cs" />

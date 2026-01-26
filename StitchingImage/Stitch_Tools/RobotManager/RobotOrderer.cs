@@ -529,6 +529,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             for (int r = 0; r < stitchRows.Length; r++)
             {
                 var seq = stitchRows[r].Sequence ?? new ImageInfo[0];
+                if (opt.Mode == OrderMode.BranchDown && r != 0)
+                    continue;
                 for (int i = 0; i < seq.Length; i++)
                 {
                     var id = seq[i].ImageId;
@@ -670,10 +672,13 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 if (seq.Length == 0) continue;
 
                 // Horizontal edges in-row
-                for (int i = 0; i < seq.Length - 1; i++)
+                if (graph.Mode != OrderMode.BranchDown || r == 0)
                 {
-                    from.Add(seq[i].ImageId);
-                    to.Add(seq[i + 1].ImageId);
+                    for (int i = 0; i < seq.Length - 1; i++)
+                    {
+                        from.Add(seq[i].ImageId);
+                        to.Add(seq[i + 1].ImageId);
+                    }
                 }
 
                 // Vertical edge to next row (if any)

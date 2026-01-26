@@ -2,6 +2,7 @@
 using StitchingImage.Stitch_Tools.Matcher;
 using StitchingImage.Stitch_Tools.RobotManager;
 using StitchingImage.Stitch_Tools.Utils;
+using StitchingImageRunner = StitchingImage.Stitch_Tools.RobotManager.StitchingImage;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -28,6 +29,7 @@ namespace StitchingImage
         private readonly StitchingConfig _matchConfig;
         private readonly SystemConfig _systemConfig;
         private readonly TcpConnectionManager _connectionManager = new TcpConnectionManager();
+        private bool _applyingSystemConfig;
 
         public MainForm(AppSettings settings)
         {
@@ -48,7 +50,7 @@ namespace StitchingImage
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
-            _cmbSaveMode.SelectedIndex = 0;
+            ApplySystemConfigToUi();
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
             _cmbClusterOrder.SelectedIndex = 0;
             _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
@@ -56,13 +58,13 @@ namespace StitchingImage
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbClusterOrder.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
-            SaveModeChanged(this, EventArgs.Empty);
             Logger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
             Logger.Info("Application initialized.");
             _offsetPreview.SetMatchConfig(_matchConfig);
             UpdateMatchMethod();
             nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
+            _nudPreviewMp.ValueChanged += (s, e) => UpdateSystemConfigFromUi();
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
@@ -332,6 +334,7 @@ namespace StitchingImage
         {
             _settings.SystemConfig = _systemConfig.Clone();
             _settings.Save();
+            ApplySystemConfigToUi();
         }
 
         private void ToggleConnection()
@@ -383,6 +386,7 @@ namespace StitchingImage
             var previewEnabled = CurrentSaveMode == SaveMode.Preview;
             _nudPreviewMp.Enabled = previewEnabled;
             _lblPreviewMp.Enabled = previewEnabled;
+            UpdateSystemConfigFromUi();
         }
 
         private void SelectOutputFolder(object sender, EventArgs e)
@@ -400,13 +404,31 @@ namespace StitchingImage
             }
         }
 
-        public enum SaveMode
+        private SaveMode CurrentSaveMode => _cmbSaveMode.SelectedIndex == 1 ? SaveMode.Full : SaveMode.Preview;
+        private void ApplySystemConfigToUi()
         {
-            Preview = 0,
-            Full = 1
+            _applyingSystemConfig = true;
+
+            _cmbSaveMode.SelectedIndex = _systemConfig.SaveMode == SaveMode.Full ? 1 : 0;
+
+            var previewMp = (decimal)Math.Max((double)_nudPreviewMp.Minimum,
+                Math.Min((double)_nudPreviewMp.Maximum, _systemConfig.ComposeMegapix));
+            _nudPreviewMp.Value = previewMp;
+
+            SaveModeChanged(this, EventArgs.Empty);
+            _applyingSystemConfig = false;
         }
 
-        private SaveMode CurrentSaveMode => _cmbSaveMode.SelectedIndex == 1 ? SaveMode.Full : SaveMode.Preview;
+        private void UpdateSystemConfigFromUi()
+        {
+            if (_applyingSystemConfig)
+                return;
+
+            _systemConfig.SaveMode = CurrentSaveMode;
+            _systemConfig.ComposeMegapix = (double)_nudPreviewMp.Value;
+            _systemConfigGrid.RefreshValues();
+            SaveSystemConfigChanges();
+        }
 
         private OrderOptions BuildOrderOptions()
         {
@@ -438,19 +460,21 @@ namespace StitchingImage
             {
                 MatchCfg = matchCfg,
                 UseRigidForGlobal = true,
-                ComposeMegapix = (double)_nudPreviewMp.Value,
                 MaxCanvasMegapix = 250,
                 FallbackOffsetHorizontal = (-15, -339),
                 FallbackOffsetVertical = (-311, -13)
             };
 
-            if (CurrentSaveMode == SaveMode.Full)
-            {
-                cfg.ComposeMegapix = 1_000_000;
-                cfg.MaxCanvasMegapix = 1_000_000;
-            }
-
             return cfg;
+        }
+
+        private StitchingImageRunner BuildStitcher()
+        {
+            return new StitchingImageRunner
+            {
+                SaveMode = CurrentSaveMode,
+                ComposeMegapix = _systemConfig.ComposeMegapix
+            };
         }
 
         private bool TryEnsureOutputFolder(out string outputFolder)
@@ -524,6 +548,7 @@ namespace StitchingImage
             }
 
             var runCfg = BuildRunConfig();
+            var stitcher = BuildStitcher();
             run_btn.Enabled = false;
             Logger.Info($"Run stitching: method={runCfg.MatchCfg.Method} alpha={runCfg.MatchCfg.ConvertAlpha:0.###} beta={runCfg.MatchCfg.ConvertBeta:0.###} h(tx,ty)=({runCfg.MatchCfg.ManualOffsetHorizontalTx:0.###},{runCfg.MatchCfg.ManualOffsetHorizontalTy:0.###}) v(tx,ty)=({runCfg.MatchCfg.ManualOffsetVerticalTx:0.###},{runCfg.MatchCfg.ManualOffsetVerticalTy:0.###})");
 
@@ -543,9 +568,9 @@ namespace StitchingImage
                             var outputPath = Path.Combine(outputFolder, $"group{job.GroupId}_order{job.Component.ComponentIndex}.tiff");
                             dialog.UpdateStatus(orderIndex, job.GroupId, job.Component.ComponentIndex, job.Component.Points?.Length ?? 0);
 
-                            using (var res = OrderStitchRunner.TestOneComponentAndStitch(job.Component, runCfg, outputPath))
+                            using (var res = OrderStitchRunner.TestOneComponentAndStitch(job.Component, runCfg, stitcher, outputPath))
                             {
-                                Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, out={res.OutputPath}");
+                                Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, Save(ms)={res.SaveMs:0.##}, out={res.OutputPath}");
                                 var bad = res.EdgeTransforms.Count(er => !er.Ok);
                                 Debug.WriteLine($"Edges total={res.EdgeTransforms.Count}, bad={bad}, fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
                                 Logger.Info($"Component {job.Component.ComponentIndex}: edges={res.EdgeTransforms.Count} bad={bad} fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
