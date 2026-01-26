@@ -400,7 +400,7 @@ namespace StitchingImage
             }
         }
 
-        private enum SaveMode
+        public enum SaveMode
         {
             Preview = 0,
             Full = 1

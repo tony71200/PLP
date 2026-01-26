@@ -1,5 +1,8 @@
+using StitchingImage.Stitch_Tools.Matcher;
+using StitchingImage.Stitch_Tools.RobotManager;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using System.IO;
 
@@ -13,7 +16,16 @@ namespace StitchingImage.Stitch_Tools.Utils
             nameof(RobotPort),
             nameof(ConnectAttempts),
             nameof(ConnectDelaySeconds),
-            nameof(AutoLoadLastFolder)
+            nameof(AutoLoadLastFolder),
+            nameof(AutoLoadFolder),
+            nameof(OrderMode),
+            nameof(ClusterOrderMode),
+            nameof(Method),
+            nameof(InvertX),
+            nameof(StartCorner),
+            nameof(RobotMovement),
+            nameof(GapFactor),
+            nameof(GapRow),
         };
 
         public string RobotHost { get; set; } = "127.0.0.1";
@@ -21,6 +33,16 @@ namespace StitchingImage.Stitch_Tools.Utils
         public int ConnectAttempts { get; set; } = 5;
         public double ConnectDelaySeconds { get; set; } = 2.0;
         public bool AutoLoadLastFolder { get; set; } = true;
+        public string AutoLoadFolder { get; set; } = "";
+        public OrderMode OrderMode { get; set; } = OrderMode.Branch;
+        public ClusterOrderMode ClusterOrderMode { get; set; } = ClusterOrderMode.Position;
+        public Method Method { get; set; } = Method.PhaseCorr;
+        public bool InvertX { get; set; } = true;
+        public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
+        public RobotMovement RobotMovement { get; set; } = RobotMovement.Left;
+        public double GapFactor { get; set; } = 2.0d;
+        public double GapRow { get; set; } = 0.6d;
+        
 
         public SystemConfig Clone() => (SystemConfig)MemberwiseClone();
 
@@ -40,6 +62,24 @@ namespace StitchingImage.Stitch_Tools.Utils
                     return ConnectDelaySeconds;
                 case nameof(AutoLoadLastFolder):
                     return AutoLoadLastFolder;
+                case nameof(AutoLoadFolder):
+                    return AutoLoadFolder;
+                case nameof(OrderMode):
+                    return OrderMode;
+                case nameof(ClusterOrderMode):
+                    return ClusterOrderMode;
+                case nameof(Method):
+                    return Method;
+                case nameof(InvertX):
+                    return InvertX;
+                case nameof(StartCorner):
+                    return StartCorner;
+                case nameof(RobotMovement):
+                    return RobotMovement;
+                case nameof(GapFactor):
+                    return GapFactor;
+                case nameof(GapRow):
+                    return GapRow;
                 default:
                     return string.Empty;
             }

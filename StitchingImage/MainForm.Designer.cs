@@ -246,9 +246,9 @@
             this.label5.AutoSize = true;
             this.label5.Location = new System.Drawing.Point(3, 30);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(52, 12);
+            this.label5.Size = new System.Drawing.Size(59, 12);
             this.label5.TabIndex = 10;
-            this.label5.Text = "Robot Dir";
+            this.label5.Text = "Robot Mov";
             // 
             // _cmbRobotDir
             // 
@@ -681,7 +681,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(193, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(166, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain
