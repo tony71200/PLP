@@ -2,13 +2,18 @@ using StitchingImage.Stitch_Tools.Matcher;
 using StitchingImage.Stitch_Tools.RobotManager;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.Eventing.Reader;
 using System.Globalization;
 using System.IO;
 
 namespace StitchingImage.Stitch_Tools.Utils
 {
-    public sealed class SystemConfig : IEditableConfig
+    public enum SaveMode
+    {
+        Preview = 0,
+        Full = 1
+    }
+
+    public sealed class SystemConfig : IEditableConfig, IReadOnlyConfigKeys
     {
         private static readonly string[] ConfigKeys =
         {
@@ -18,7 +23,6 @@ namespace StitchingImage.Stitch_Tools.Utils
             nameof(ConnectDelaySeconds),
             nameof(AutoLoadLastFolder),
             nameof(AutoLoadFolder),
-            nameof(OrderMode),
             nameof(ClusterOrderMode),
             nameof(Method),
             nameof(InvertX),
@@ -26,6 +30,17 @@ namespace StitchingImage.Stitch_Tools.Utils
             nameof(RobotMovement),
             nameof(GapFactor),
             nameof(GapRow),
+            nameof(SaveMode),
+            nameof(ComposeMegapix),
+        };
+
+        private static readonly string[] ReadOnlyKeys =
+        {
+            nameof(ClusterOrderMode),
+            nameof(InvertX),
+            nameof(StartCorner),
+            nameof(RobotMovement),
+            nameof(SaveMode),
         };
 
         public string RobotHost { get; set; } = "127.0.0.1";
@@ -34,7 +49,6 @@ namespace StitchingImage.Stitch_Tools.Utils
         public double ConnectDelaySeconds { get; set; } = 2.0;
         public bool AutoLoadLastFolder { get; set; } = true;
         public string AutoLoadFolder { get; set; } = "";
-        public OrderMode OrderMode { get; set; } = OrderMode.Branch;
         public ClusterOrderMode ClusterOrderMode { get; set; } = ClusterOrderMode.Position;
         public Method Method { get; set; } = Method.PhaseCorr;
         public bool InvertX { get; set; } = true;
@@ -42,11 +56,15 @@ namespace StitchingImage.Stitch_Tools.Utils
         public RobotMovement RobotMovement { get; set; } = RobotMovement.Left;
         public double GapFactor { get; set; } = 2.0d;
         public double GapRow { get; set; } = 0.6d;
+        public SaveMode SaveMode { get; set; } = SaveMode.Preview;
+        public double ComposeMegapix { get; set; } = 10.0d;
         
 
         public SystemConfig Clone() => (SystemConfig)MemberwiseClone();
 
         public IEnumerable<string> GetKeys() => ConfigKeys;
+
+        public IEnumerable<string> GetReadOnlyKeys() => ReadOnlyKeys;
 
         public object GetValue(string key)
         {
@@ -64,8 +82,6 @@ namespace StitchingImage.Stitch_Tools.Utils
                     return AutoLoadLastFolder;
                 case nameof(AutoLoadFolder):
                     return AutoLoadFolder;
-                case nameof(OrderMode):
-                    return OrderMode;
                 case nameof(ClusterOrderMode):
                     return ClusterOrderMode;
                 case nameof(Method):
@@ -80,6 +96,10 @@ namespace StitchingImage.Stitch_Tools.Utils
                     return GapFactor;
                 case nameof(GapRow):
                     return GapRow;
+                case nameof(SaveMode):
+                    return SaveMode;
+                case nameof(ComposeMegapix):
+                    return ComposeMegapix;
                 default:
                     return string.Empty;
             }
@@ -126,6 +146,81 @@ namespace StitchingImage.Stitch_Tools.Utils
                             return true;
                         }
                         error = "Invalid AutoLoadLastFolder value.";
+                        return false;
+                    case nameof(AutoLoadFolder):
+                        AutoLoadFolder = rawValue?.Trim() ?? string.Empty;
+                        return true;
+                    case nameof(ClusterOrderMode):
+                        if (TryParseEnum(rawValue, out ClusterOrderMode clusterMode))
+                        {
+                            ClusterOrderMode = clusterMode;
+                            return true;
+                        }
+                        error = "Invalid ClusterOrderMode value.";
+                        return false;
+                    case nameof(Method):
+                        if (TryParseEnum(rawValue, out Method method))
+                        {
+                            Method = method;
+                            return true;
+                        }
+                        error = "Invalid Method value.";
+                        return false;
+                    case nameof(InvertX):
+                        if (TryParseBool(rawValue, out var invertX))
+                        {
+                            InvertX = invertX;
+                            return true;
+                        }
+                        error = "Invalid InvertX value.";
+                        return false;
+                    case nameof(StartCorner):
+                        if (TryParseEnum(rawValue, out StartCorner corner))
+                        {
+                            StartCorner = corner;
+                            return true;
+                        }
+                        error = "Invalid StartCorner value.";
+                        return false;
+                    case nameof(RobotMovement):
+                        if (TryParseEnum(rawValue, out RobotMovement movement))
+                        {
+                            RobotMovement = movement;
+                            return true;
+                        }
+                        error = "Invalid RobotMovement value.";
+                        return false;
+                    case nameof(GapFactor):
+                        if (double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var gap))
+                        {
+                            GapFactor = gap;
+                            return true;
+                        }
+                        error = "Invalid GapFactor value.";
+                        return false;
+                    case nameof(GapRow):
+                        if (double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var gapRow))
+                        {
+                            GapRow = gapRow;
+                            return true;
+                        }
+                        error = "Invalid GapRow value.";
+                        return false;
+                    case nameof(SaveMode):
+                        if (TryParseEnum(rawValue, out SaveMode saveMode))
+                        {
+                            SaveMode = saveMode;
+                            return true;
+                        }
+                        error = "Invalid SaveMode value.";
+                        return false;
+                    case nameof(ComposeMegapix):
+                        if (double.TryParse(rawValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var composeMp))
+                        {
+                            ComposeMegapix = composeMp;
+                            return true;
+                        }
+                        error = "Invalid ComposeMegapix value.";
                         return false;
                     default:
                         error = $"Unknown key: {key}.";
@@ -211,6 +306,15 @@ namespace StitchingImage.Stitch_Tools.Utils
                 return true;
             }
             value = false;
+            return false;
+        }
+
+        private static bool TryParseEnum<TEnum>(string rawValue, out TEnum value) where TEnum : struct
+        {
+            if (!string.IsNullOrWhiteSpace(rawValue) && Enum.TryParse(rawValue.Trim(), true, out value))
+                return true;
+
+            value = default;
             return false;
         }
 

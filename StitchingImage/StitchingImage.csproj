@@ -123,6 +123,7 @@
     <Compile Include="Stitch_Tools\Utils\AlignmentRefinement.cs" />
     <Compile Include="Stitch_Tools\Utils\AppSettings.cs" />
     <Compile Include="Stitch_Tools\Utils\IEditableConfig.cs" />
+    <Compile Include="Stitch_Tools\Utils\IReadOnlyConfigKeys.cs" />
     <Compile Include="Stitch_Tools\Matcher\CoarseFineMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\FeatureMatcher.cs" />
     <Compile Include="Stitch_Tools\DesignControls\ConfigGridControl.cs">
@@ -145,6 +146,7 @@
       <DependentUpon>OffsetPreviewControl.cs</DependentUpon>
     </Compile>
     <Compile Include="Stitch_Tools\RobotManager\OrderStitchRunner.cs" />
+    <Compile Include="Stitch_Tools\RobotManager\StitchingImage.cs" />
     <Compile Include="Stitch_Tools\Matcher\ORBMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\ORBPharseMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\PairMatching.cs" />

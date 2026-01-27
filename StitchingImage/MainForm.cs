@@ -2,6 +2,7 @@
 using StitchingImage.Stitch_Tools.Matcher;
 using StitchingImage.Stitch_Tools.RobotManager;
 using StitchingImage.Stitch_Tools.Utils;
+using StitchingImageRunner = StitchingImage.Stitch_Tools.RobotManager.StitchingImage;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -11,6 +12,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Forms;
@@ -28,6 +30,14 @@ namespace StitchingImage
         private readonly StitchingConfig _matchConfig;
         private readonly SystemConfig _systemConfig;
         private readonly TcpConnectionManager _connectionManager = new TcpConnectionManager();
+        private bool _applyingSystemConfig;
+        private FileSystemWatcher _systemConfigWatcher;
+        private bool _isStitching;
+        private bool _pendingSystemConfigReload;
+        private bool _reloadScheduled;
+        private bool _reloadInProgress;
+        private DateTime _lastSystemConfigWriteUtc;
+        private CancellationTokenSource _stitchCts;
 
         public MainForm(AppSettings settings)
         {
@@ -48,7 +58,7 @@ namespace StitchingImage
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
-            _cmbSaveMode.SelectedIndex = 0;
+            ApplySystemConfigToUi();
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
             _cmbClusterOrder.SelectedIndex = 0;
             _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
@@ -56,13 +66,14 @@ namespace StitchingImage
             _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbClusterOrder.SelectedIndexChanged += (s, e) => RecomputeCurrent();
             _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
-            SaveModeChanged(this, EventArgs.Empty);
-            Logger.Initialize(Log_ListBox, Environment.CurrentDirectory + "/Log.txt");
+            var logFileName = $"Log_{DateTime.Now:yyyyMMdd}.txt";
+            Logger.Initialize(Log_ListBox, Path.Combine(Environment.CurrentDirectory, logFileName));
             Logger.Info("Application initialized.");
             _offsetPreview.SetMatchConfig(_matchConfig);
             UpdateMatchMethod();
             nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
+            _nudPreviewMp.ValueChanged += (s, e) => UpdateSystemConfigFromUi();
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
@@ -71,6 +82,7 @@ namespace StitchingImage
             _connectionManager.StateChanged += (c,s) => OnConnectionStateChanged(c, s);
             cnt_btn.Click += (s, e) => ToggleConnection();
             tcp_txt.Text = "Disconnected";
+            StartSystemConfigWatcher();
         }
 
         private OrderMode CurrentMode
@@ -225,6 +237,8 @@ namespace StitchingImage
 
         private void RecomputeCurrent()
         {
+            if (_applyingSystemConfig)
+                return;
             if (_currentGroupId == null) return;
 
             ImageInfo[] images;
@@ -284,6 +298,8 @@ namespace StitchingImage
 
         private void _chkInvertX_CheckedChanged(object sender, EventArgs e)
         {
+            if (_applyingSystemConfig)
+                return;
             RecomputeCurrent();
             ReloadCurrentFolderIfAny();
         }
@@ -319,6 +335,7 @@ namespace StitchingImage
             _settings.SystemConfig = _systemConfig.Clone();
             _settings.Save();
             _connectionManager.Dispose();
+            _systemConfigWatcher?.Dispose();
             Logger.Info("Application closed.");
         }
 
@@ -330,8 +347,10 @@ namespace StitchingImage
 
         private void SaveSystemConfigChanges()
         {
+            _lastSystemConfigWriteUtc = DateTime.UtcNow;
             _settings.SystemConfig = _systemConfig.Clone();
             _settings.Save();
+            ApplySystemConfigToUi();
         }
 
         private void ToggleConnection()
@@ -362,6 +381,11 @@ namespace StitchingImage
 
             tcp_txt.Text = message;
             AppendProtocolMessage(_txtIspReceived, $"[{DateTime.Now:HH:mm:ss}] {message}");
+            if (_isStitching && !string.IsNullOrWhiteSpace(message)
+                && message.IndexOf("STOP", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                StopStitching("TCP/IP stop request received.");
+            }
         }
 
         private void AppendProtocolMessage(System.Windows.Forms.TextBox target, string message)
@@ -378,11 +402,27 @@ namespace StitchingImage
             target.AppendText(message + Environment.NewLine);
         }
 
+        private void NotifyAh01(string message)
+        {
+            AppendProtocolMessage(_txtAh01Sent, $"[{DateTime.Now:HH:mm:ss}] {message}");
+        }
+
+        private void StopStitching(string reason)
+        {
+            if (!_isStitching)
+                return;
+
+            Logger.Warning($"Stitching cancel requested: {reason}");
+            NotifyAh01($"Stop stitching: {reason}");
+            _stitchCts?.Cancel();
+        }
+
         private void SaveModeChanged(object sender, EventArgs e)
         {
             var previewEnabled = CurrentSaveMode == SaveMode.Preview;
             _nudPreviewMp.Enabled = previewEnabled;
             _lblPreviewMp.Enabled = previewEnabled;
+            UpdateSystemConfigFromUi();
         }
 
         private void SelectOutputFolder(object sender, EventArgs e)
@@ -400,13 +440,180 @@ namespace StitchingImage
             }
         }
 
-        public enum SaveMode
+        private SaveMode CurrentSaveMode => _cmbSaveMode.SelectedIndex == 1 ? SaveMode.Full : SaveMode.Preview;
+        private void ApplySystemConfigToUi()
         {
-            Preview = 0,
-            Full = 1
+            _applyingSystemConfig = true;
+
+            _cmbSaveMode.SelectedIndex = _systemConfig.SaveMode == SaveMode.Full ? 1 : 0;
+
+            _chkInvertX.Checked = _systemConfig.InvertX;
+            _cmbClusterOrder.SelectedIndex = _systemConfig.ClusterOrderMode == ClusterOrderMode.Position ? 1 : 0;
+
+            _cmbCorner.SelectedIndex = GetCornerIndex(_systemConfig.StartCorner);
+            _cmbRobotDir.SelectedIndex = GetRobotDirIndex(_systemConfig.RobotMovement);
+
+            var previewMp = (decimal)Math.Max((double)_nudPreviewMp.Minimum,
+                Math.Min((double)_nudPreviewMp.Maximum, _systemConfig.ComposeMegapix));
+            _nudPreviewMp.Value = previewMp;
+
+            SaveModeChanged(this, EventArgs.Empty);
+            _applyingSystemConfig = false;
         }
 
-        private SaveMode CurrentSaveMode => _cmbSaveMode.SelectedIndex == 1 ? SaveMode.Full : SaveMode.Preview;
+        private static int GetCornerIndex(StartCorner corner)
+        {
+            switch (corner)
+            {
+                case StartCorner.TopRight:
+                    return 1;
+                case StartCorner.BottomLeft:
+                    return 2;
+                case StartCorner.BottomRight:
+                    return 3;
+                default:
+                    return 0;
+            }
+        }
+
+        private static int GetRobotDirIndex(RobotMovement movement)
+        {
+            switch (movement)
+            {
+                case RobotMovement.Left:
+                    return 0;
+                case RobotMovement.Right:
+                    return 1;
+                case RobotMovement.Up:
+                    return 2;
+                case RobotMovement.Down:
+                    return 3;
+                default:
+                    return 1;
+            }
+        }
+
+        private void UpdateSystemConfigFromUi()
+        {
+            if (_applyingSystemConfig)
+                return;
+
+            _systemConfig.SaveMode = CurrentSaveMode;
+            _systemConfig.ComposeMegapix = (double)_nudPreviewMp.Value;
+            _systemConfigGrid.RefreshValues();
+            SaveSystemConfigChanges();
+        }
+
+        private void StartSystemConfigWatcher()
+        {
+            var configDir = AppSettings.SettingsDir;
+            Directory.CreateDirectory(configDir);
+
+            _systemConfigWatcher = new FileSystemWatcher(configDir)
+            {
+                Filter = Path.GetFileName(AppSettings.SystemConfigPath),
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size
+            };
+
+            _systemConfigWatcher.Changed += OnSystemConfigFileChanged;
+            _systemConfigWatcher.Created += OnSystemConfigFileChanged;
+            _systemConfigWatcher.Renamed += OnSystemConfigFileChanged;
+            _systemConfigWatcher.EnableRaisingEvents = true;
+        }
+
+        private void OnSystemConfigFileChanged(object sender, FileSystemEventArgs e)
+        {
+            if (IsDisposed)
+                return;
+
+            var elapsed = DateTime.UtcNow - _lastSystemConfigWriteUtc;
+            if (elapsed < TimeSpan.FromMilliseconds(300))
+                return;
+
+            ScheduleSystemConfigReload($"File {e.ChangeType}");
+        }
+
+        private void ScheduleSystemConfigReload(string reason)
+        {
+            if (_reloadScheduled)
+                return;
+
+            _reloadScheduled = true;
+            Task.Run(async () =>
+            {
+                await Task.Delay(300);
+                if (IsDisposed)
+                    return;
+
+                BeginInvoke(new Action(() =>
+                {
+                    _reloadScheduled = false;
+                    if (_isStitching)
+                    {
+                        _pendingSystemConfigReload = true;
+                        Logger.Info($"System config change detected ({reason}). Will reload after stitching completes.");
+                        NotifyAh01("System config update queued (waiting for stitching to finish).");
+                        return;
+                    }
+
+                    ReloadSystemConfig($"Detected change ({reason}).");
+                }));
+            });
+        }
+
+        private void ReloadSystemConfig(string reason)
+        {
+            if (_reloadInProgress)
+                return;
+
+            _reloadInProgress = true;
+            try
+            {
+                Logger.Info($"Reloading system config: {reason}");
+                NotifyAh01("System config updating...");
+
+                var loaded = SystemConfig.LoadFromYaml(AppSettings.SystemConfigPath);
+                ApplySystemConfigValues(loaded);
+
+                Logger.Info("System config reloaded successfully.");
+                NotifyAh01("System config update completed.");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Failed to reload system config.", ex);
+                NotifyAh01($"System config update failed: {ex.Message}");
+            }
+            finally
+            {
+                _reloadInProgress = false;
+            }
+        }
+
+        private void ApplySystemConfigValues(SystemConfig source)
+        {
+            if (source == null)
+                return;
+
+            _systemConfig.RobotHost = source.RobotHost;
+            _systemConfig.RobotPort = source.RobotPort;
+            _systemConfig.ConnectAttempts = source.ConnectAttempts;
+            _systemConfig.ConnectDelaySeconds = source.ConnectDelaySeconds;
+            _systemConfig.AutoLoadLastFolder = source.AutoLoadLastFolder;
+            _systemConfig.AutoLoadFolder = source.AutoLoadFolder;
+            _systemConfig.ClusterOrderMode = source.ClusterOrderMode;
+            _systemConfig.Method = source.Method;
+            _systemConfig.InvertX = source.InvertX;
+            _systemConfig.StartCorner = source.StartCorner;
+            _systemConfig.RobotMovement = source.RobotMovement;
+            _systemConfig.GapFactor = source.GapFactor;
+            _systemConfig.GapRow = source.GapRow;
+            _systemConfig.SaveMode = source.SaveMode;
+            _systemConfig.ComposeMegapix = source.ComposeMegapix;
+
+            _settings.SystemConfig = _systemConfig.Clone();
+            _systemConfigGrid.RefreshValues();
+            ApplySystemConfigToUi();
+        }
 
         private OrderOptions BuildOrderOptions()
         {
@@ -438,19 +645,21 @@ namespace StitchingImage
             {
                 MatchCfg = matchCfg,
                 UseRigidForGlobal = true,
-                ComposeMegapix = (double)_nudPreviewMp.Value,
                 MaxCanvasMegapix = 250,
                 FallbackOffsetHorizontal = (-15, -339),
                 FallbackOffsetVertical = (-311, -13)
             };
 
-            if (CurrentSaveMode == SaveMode.Full)
-            {
-                cfg.ComposeMegapix = 1_000_000;
-                cfg.MaxCanvasMegapix = 1_000_000;
-            }
-
             return cfg;
+        }
+
+        private StitchingImageRunner BuildStitcher()
+        {
+            return new StitchingImageRunner
+            {
+                SaveMode = CurrentSaveMode,
+                ComposeMegapix = _systemConfig.ComposeMegapix
+            };
         }
 
         private bool TryEnsureOutputFolder(out string outputFolder)
@@ -524,13 +733,18 @@ namespace StitchingImage
             }
 
             var runCfg = BuildRunConfig();
+            var stitcher = BuildStitcher();
             run_btn.Enabled = false;
+            _isStitching = true;
             Logger.Info($"Run stitching: method={runCfg.MatchCfg.Method} alpha={runCfg.MatchCfg.ConvertAlpha:0.###} beta={runCfg.MatchCfg.ConvertBeta:0.###} h(tx,ty)=({runCfg.MatchCfg.ManualOffsetHorizontalTx:0.###},{runCfg.MatchCfg.ManualOffsetHorizontalTy:0.###}) v(tx,ty)=({runCfg.MatchCfg.ManualOffsetVerticalTx:0.###},{runCfg.MatchCfg.ManualOffsetVerticalTy:0.###})");
 
             using (var dialog = new ProcessDialog())
             {
                 dialog.SetTotalOrders(jobs.Count);
                 dialog.Show(this);
+                _stitchCts = new CancellationTokenSource();
+                var token = _stitchCts.Token;
+                dialog.CancelRequested += () => StopStitching("Processing dialog closed.");
 
                 try
                 {
@@ -539,21 +753,26 @@ namespace StitchingImage
                         var orderIndex = 0;
                         foreach (var job in jobs)
                         {
+                            token.ThrowIfCancellationRequested();
                             orderIndex++;
                             var outputPath = Path.Combine(outputFolder, $"group{job.GroupId}_order{job.Component.ComponentIndex}.tiff");
                             dialog.UpdateStatus(orderIndex, job.GroupId, job.Component.ComponentIndex, job.Component.Points?.Length ?? 0);
 
-                            using (var res = OrderStitchRunner.TestOneComponentAndStitch(job.Component, runCfg, outputPath))
+                            using (var res = OrderStitchRunner.TestOneComponentAndStitch(job.Component, runCfg, stitcher, outputPath))
                             {
-                                Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, out={res.OutputPath}");
+                                Debug.WriteLine($"Matching(ms)={res.MatchingMs:0.##}, Stitching(ms)={res.StitchingMs:0.##}, Save(ms)={res.SaveMs:0.##}, out={res.OutputPath}");
                                 var bad = res.EdgeTransforms.Count(er => !er.Ok);
                                 Debug.WriteLine($"Edges total={res.EdgeTransforms.Count}, bad={bad}, fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
                                 Logger.Info($"Component {job.Component.ComponentIndex}: edges={res.EdgeTransforms.Count} bad={bad} fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
                             }
                         }
-                    });
+                    }, token);
 
                     dialog.MarkCompleted();
+                }
+                catch (OperationCanceledException)
+                {
+                    Logger.Warning("Stitching cancelled by user.");
                 }
                 catch (Exception ex)
                 {
@@ -564,7 +783,37 @@ namespace StitchingImage
                 {
                     dialog.Close();
                     run_btn.Enabled = true;
+                    _isStitching = false;
+                    _stitchCts?.Dispose();
+                    _stitchCts = null;
+                    if (_pendingSystemConfigReload)
+                    {
+                        _pendingSystemConfigReload = false;
+                        ReloadSystemConfig("Pending update after stitching.");
+                    }
                 }
+            }
+        }
+
+        private void OpenConfigLocation(object sender, EventArgs e)
+        {
+            try
+            {
+                var configDir = AppSettings.SettingsDir;
+                Directory.CreateDirectory(configDir);
+
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = configDir,
+                    UseShellExecute = true
+                });
+
+                Logger.Info($"Opened config folder: {configDir}");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Failed to open config folder.", ex);
+                MessageBox.Show(this, $"Failed to open config folder: {ex.Message}", "Config", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

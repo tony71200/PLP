@@ -95,6 +95,12 @@
             this._lblIspReceived = new System.Windows.Forms.Label();
             this._txtIspSent = new System.Windows.Forms.TextBox();
             this._txtIspReceived = new System.Windows.Forms.TextBox();
+            this._canvas = new StitchingImage.Stitch_Tools.DesignControls.PathCanvasControl();
+            this._offsetPreview = new StitchingImage.Stitch_Tools.DesignControls.OffsetPreviewControl();
+            this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
+            this._btnOpenConfigLocation = new System.Windows.Forms.Button();
+            this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
+
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -549,6 +555,7 @@
             // IP_panel
             // 
             this.IP_panel.AutoScroll = true;
+            this.IP_panel.Controls.Add(this._btnOpenConfigLocation);
             this.IP_panel.Controls.Add(this.run_btn);
             this.IP_panel.Controls.Add(this._cmbMatchMethod);
             this.IP_panel.Controls.Add(this._lblMatchMethod);
@@ -575,6 +582,16 @@
             this.run_btn.Text = "Run";
             this.run_btn.UseVisualStyleBackColor = true;
             this.run_btn.Click += new System.EventHandler(this.run_btn_Click);
+            // 
+            // _btnOpenConfigLocation
+            // 
+            this._btnOpenConfigLocation.Location = new System.Drawing.Point(85, 96);
+            this._btnOpenConfigLocation.Name = "_btnOpenConfigLocation";
+            this._btnOpenConfigLocation.Size = new System.Drawing.Size(140, 23);
+            this._btnOpenConfigLocation.TabIndex = 11;
+            this._btnOpenConfigLocation.Text = "Open Location Config";
+            this._btnOpenConfigLocation.UseVisualStyleBackColor = true;
+            this._btnOpenConfigLocation.Click += new System.EventHandler(this.OpenConfigLocation);
             // 
             // _cmbMatchMethod
             // 
@@ -1153,6 +1170,7 @@
         private Stitch_Tools.DesignControls.ConfigGridControl _systemConfigGrid;
         private System.Windows.Forms.GroupBox groupStitchConfig;
         private Stitch_Tools.DesignControls.ConfigGridControl _configGrid;
+        private System.Windows.Forms.Button _btnOpenConfigLocation;
         private System.Windows.Forms.TabPage tagPageProtocol;
         private System.Windows.Forms.TableLayoutPanel protocolLayout;
         private System.Windows.Forms.GroupBox groupAh01;
