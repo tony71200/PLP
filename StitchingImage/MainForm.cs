@@ -36,6 +36,7 @@ namespace StitchingImage
         private bool _reloadScheduled;
         private bool _reloadInProgress;
         private DateTime _lastSystemConfigWriteUtc;
+        private CancellationTokenSource _stitchCts;
 
         public MainForm(AppSettings settings)
         {
@@ -235,6 +236,8 @@ namespace StitchingImage
 
         private void RecomputeCurrent()
         {
+            if (_applyingSystemConfig)
+                return;
             if (_currentGroupId == null) return;
 
             ImageInfo[] images;
@@ -294,6 +297,8 @@ namespace StitchingImage
 
         private void _chkInvertX_CheckedChanged(object sender, EventArgs e)
         {
+            if (_applyingSystemConfig)
+                return;
             RecomputeCurrent();
             ReloadCurrentFolderIfAny();
         }
@@ -375,6 +380,11 @@ namespace StitchingImage
 
             tcp_txt.Text = message;
             AppendProtocolMessage(_txtIspReceived, $"[{DateTime.Now:HH:mm:ss}] {message}");
+            if (_isStitching && !string.IsNullOrWhiteSpace(message)
+                && message.IndexOf("STOP", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                StopStitching("TCP/IP stop request received.");
+            }
         }
 
         private void AppendProtocolMessage(System.Windows.Forms.TextBox target, string message)
@@ -394,6 +404,16 @@ namespace StitchingImage
         private void NotifyAh01(string message)
         {
             AppendProtocolMessage(_txtAh01Sent, $"[{DateTime.Now:HH:mm:ss}] {message}");
+        }
+
+        private void StopStitching(string reason)
+        {
+            if (!_isStitching)
+                return;
+
+            Logger.Warning($"Stitching cancel requested: {reason}");
+            NotifyAh01($"Stop stitching: {reason}");
+            _stitchCts?.Cancel();
         }
 
         private void SaveModeChanged(object sender, EventArgs e)
@@ -426,12 +446,50 @@ namespace StitchingImage
 
             _cmbSaveMode.SelectedIndex = _systemConfig.SaveMode == SaveMode.Full ? 1 : 0;
 
+            _chkInvertX.Checked = _systemConfig.InvertX;
+            _cmbClusterOrder.SelectedIndex = _systemConfig.ClusterOrderMode == ClusterOrderMode.Position ? 1 : 0;
+
+            _cmbCorner.SelectedIndex = GetCornerIndex(_systemConfig.StartCorner);
+            _cmbRobotDir.SelectedIndex = GetRobotDirIndex(_systemConfig.RobotMovement);
+
             var previewMp = (decimal)Math.Max((double)_nudPreviewMp.Minimum,
                 Math.Min((double)_nudPreviewMp.Maximum, _systemConfig.ComposeMegapix));
             _nudPreviewMp.Value = previewMp;
 
             SaveModeChanged(this, EventArgs.Empty);
             _applyingSystemConfig = false;
+        }
+
+        private static int GetCornerIndex(StartCorner corner)
+        {
+            switch (corner)
+            {
+                case StartCorner.TopRight:
+                    return 1;
+                case StartCorner.BottomLeft:
+                    return 2;
+                case StartCorner.BottomRight:
+                    return 3;
+                default:
+                    return 0;
+            }
+        }
+
+        private static int GetRobotDirIndex(RobotMovement movement)
+        {
+            switch (movement)
+            {
+                case RobotMovement.Left:
+                    return 0;
+                case RobotMovement.Right:
+                    return 1;
+                case RobotMovement.Up:
+                    return 2;
+                case RobotMovement.Down:
+                    return 3;
+                default:
+                    return 1;
+            }
         }
 
         private void UpdateSystemConfigFromUi()
@@ -683,6 +741,9 @@ namespace StitchingImage
             {
                 dialog.SetTotalOrders(jobs.Count);
                 dialog.Show(this);
+                _stitchCts = new CancellationTokenSource();
+                var token = _stitchCts.Token;
+                dialog.CancelRequested += () => StopStitching("Processing dialog closed.");
 
                 try
                 {
@@ -691,6 +752,7 @@ namespace StitchingImage
                         var orderIndex = 0;
                         foreach (var job in jobs)
                         {
+                            token.ThrowIfCancellationRequested();
                             orderIndex++;
                             var outputPath = Path.Combine(outputFolder, $"group{job.GroupId}_order{job.Component.ComponentIndex}.tiff");
                             dialog.UpdateStatus(orderIndex, job.GroupId, job.Component.ComponentIndex, job.Component.Points?.Length ?? 0);
@@ -703,9 +765,13 @@ namespace StitchingImage
                                 Logger.Info($"Component {job.Component.ComponentIndex}: edges={res.EdgeTransforms.Count} bad={bad} fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
                             }
                         }
-                    });
+                    }, token);
 
                     dialog.MarkCompleted();
+                }
+                catch (OperationCanceledException)
+                {
+                    Logger.Warning("Stitching cancelled by user.");
                 }
                 catch (Exception ex)
                 {
@@ -717,6 +783,8 @@ namespace StitchingImage
                     dialog.Close();
                     run_btn.Enabled = true;
                     _isStitching = false;
+                    _stitchCts?.Dispose();
+                    _stitchCts = null;
                     if (_pendingSystemConfigReload)
                     {
                         _pendingSystemConfigReload = false;

@@ -9,6 +9,9 @@ namespace StitchingImage
     {
         private readonly Stopwatch _stopwatch = new Stopwatch();
         private int _totalOrders = 1;
+        private bool _completed;
+
+        public event Action CancelRequested;
 
         public ProcessDialog()
         {
@@ -58,6 +61,16 @@ namespace StitchingImage
             _progressBar.Value = _totalOrders;
             _lblTitle.Text = "Stitching completed";
             _lblElapsed.Text = $"Elapsed: {_stopwatch.Elapsed:hh\\:mm\\:ss}";
+            _completed = true;
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            base.OnFormClosing(e);
+            if (_completed)
+                return;
+
+            CancelRequested?.Invoke();
         }
     }
 }
