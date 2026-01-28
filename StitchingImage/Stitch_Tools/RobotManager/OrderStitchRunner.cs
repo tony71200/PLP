@@ -186,7 +186,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
             swMatchTotal.Stop();
 
-            var stitchResult = stitcher.Stitch(comp, edgeResults, cfg, outputPath);
+            //var stitchResult = stitcher.Stitch(comp, edgeResults, cfg, outputPath);
+            var stitchResult = stitcher.StitchHalcon(comp, edgeResults, cfg, outputPath);
             Logger.Info($"Finished component {comp.ComponentIndex} matching={swMatchTotal.Elapsed.TotalMilliseconds:0.##}ms stitching={stitchResult.StitchingMs:0.##}ms saving={stitchResult.SaveMs:0.##}ms output={outputPath}");
 
             return new OrderRunResult

@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using HalconDotNet;
+using System.Xml.Linq;
 
 namespace StitchingImage.Stitch_Tools.RobotManager
 {
@@ -20,7 +22,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
         public SaveMode SaveMode { get; set; } = SaveMode.Preview;
         public double ComposeMegapix { get; set; } = 10.0;
-
+        #region Stitching Image
         public StitchingImageResult Stitch(OrderComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
             if (comp == null) throw new ArgumentNullException(nameof(comp));
@@ -238,6 +240,242 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
         }
 
+        /// <summary>
+        /// Stitch using HALCON gen_projective_mosaic, with the same input/output contract as <see cref="Stitch"/>.
+        /// Requires a reference to HalconDotNet.
+        /// </summary>
+        public StitchingImageResult StitchHalcon(OrderComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
+        {
+            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            if (transforms == null) throw new ArgumentNullException(nameof(transforms));
+            if (cfg == null) throw new ArgumentNullException(nameof(cfg));
+            if (string.IsNullOrWhiteSpace(outPath)) throw new ArgumentNullException(nameof(outPath));
+            if (comp.Graph == null) throw new ArgumentException("Component.Graph is null.");
+            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("Component.Points empty.");
+
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? ".");
+            StitchingImageResult result = null;
+
+            
+            
+            var swStitch = Stopwatch.StartNew();
+
+            var nodes = comp.Points.ToDictionary(p => p.ImageId);
+            var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
+            var rootId = GuessRootId(comp.Graph, nodes);
+            if (!nodes.ContainsKey(rootId)) rootId = nodes.Keys.Min();
+
+            var imageIdsInOrder = comp.Points.Select(p => p.ImageId).ToList();
+            var idxById = imageIdsInOrder
+                .Select((id, i) => (id, idx1: i + 1))
+                .ToDictionary(x => x.id, x => x.idx1);
+
+            var startImage = idxById[rootId];
+
+            var adj = EnumerateEdges(comp.Graph)
+                .GroupBy(e => e.AId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var tfByEdge = transforms.ToDictionary(t => (t.AId, t.BId), t => t);
+
+            var poseFull = new Dictionary<int, Mat> { [rootId] = Eye3x3() };
+            var q = new Queue<int>();
+            q.Enqueue(rootId);
+            var verticalSamples = new List<(double Tx, double Ty)>();
+            var horizontalBuckets = new Dictionary<int, List<(double Tx, double Ty)>>();
+            double prevGoodTheta = 0.0;
+
+            var usedEdgeMatricesFull = new List<(int SrcIdx1, int DstIdx1, Mat HBToA_Full_Cv)>();
+
+            while (q.Count > 0)
+            {
+                var aId = q.Dequeue();
+                var aInfo = nodes[aId];
+
+                if (!adj.TryGetValue(aId, out var outs)) continue;
+
+                var Ha = poseFull[aId];
+                var thetaA = ThetaFromH(Ha);
+                var thetaUse = (Math.Abs(thetaA) > 1e-9) ? thetaA : prevGoodTheta;
+
+                foreach (var e in outs)
+                {
+                    var bId = e.BId;
+                    if (poseFull.ContainsKey(bId)) continue;
+
+                    var bInfo = nodes[bId];
+                    var dx = bInfo.XRobot - aInfo.XRobot;
+                    var dy = bInfo.YRobot - aInfo.YRobot;
+
+                    Mat HBToA = null;
+
+                    if (tfByEdge.TryGetValue((aId, bId), out var t) && t.Ok)
+                    {
+                        prevGoodTheta = t.ThetaRad;
+
+                        if (e.Direction == EdgeDir.Vertical)
+                        {
+                            verticalSamples.Add((t.Tx, t.Ty));
+                        }
+                        else
+                        {
+                            var key = (int)Math.Floor(aInfo.YRobot / 1000.0);
+                            if (!horizontalBuckets.TryGetValue(key, out var bucket))
+                                horizontalBuckets[key] = bucket = new List<(double Tx, double Ty)>();
+                            bucket.Add((t.Tx, t.Ty));
+                        }
+
+                        if (cfg.UseRigidForGlobal && t.MRigidBToA != null && !t.MRigidBToA.Empty())
+                            HBToA = ToHomography(t.MRigidBToA);
+                        else
+                            HBToA = t.HBToA_Full.Clone();
+                    }
+                    else
+                    {
+                        if (!TryGetCachedFallback(aInfo, e.Direction, thetaUse, verticalSamples, horizontalBuckets, out HBToA, out var src))
+                        {
+                            var aSize = EstimateOriginalSize(aInfo.FilePath);
+                            HBToA = FallbackBToA(e.Direction, aSize, thetaUse, dx, dy, cfg);
+                            src = "cfg_fallback";
+                        }
+
+                        if (tfByEdge.TryGetValue((aId, bId), out var t2))
+                        {
+                            t2.UsedFallback = true;
+                            t2.Reason = src;
+                        }
+
+                        var fbTx = HBToA.At<double>(0, 2);
+                        var fbTy = HBToA.At<double>(1, 2);
+                        Logger.Info($"[MATCHING FAILS: {aId}->{bId}] use {src} tx/ty={fbTx:0.###}/{fbTy:0.###} theta={thetaUse:0.####}");
+                    }
+                    poseFull[bId] = (Ha * HBToA).ToMat();
+
+                    usedEdgeMatricesFull.Add((
+                        SrcIdx1: idxById[bId],
+                        DstIdx1: idxById[aId],
+                        HBToA_Full_Cv: HBToA.Clone()
+                    ));
+
+                    HBToA.Dispose();
+                    q.Enqueue(bId);
+                }
+            }
+
+            if (usedEdgeMatricesFull.Count == 0)
+            {
+                Logger.Error("\"No usable edge transforms found for gen_projective_mosaic.");
+                throw new InvalidOperationException("No usable edge transforms found for gen_projective_mosaic.");
+            }
+
+            var composeTargetMp = SaveMode == SaveMode.Full ? FullMegapix : ComposeMegapix;
+            var maxCanvasMp = SaveMode == SaveMode.Full ? FullMegapix : cfg.MaxCanvasMegapix;
+
+            var rootSize = sizesFull[rootId];
+            var composeScale = TargetMegapixScale(rootSize, composeTargetMp);
+            composeScale = Clamp01(composeScale);
+
+            HObject images = null;
+            HObject mosaic = null;
+
+            try
+            {
+                HOperatorSet.GenEmptyObj(out images);
+                // 2) concat images exactly in imageIdsInOrder
+                foreach (var id in imageIdsInOrder)
+                {
+                    var path = nodes[id].FilePath;
+
+                    HObject img;
+                    HOperatorSet.ReadImage(out img, path);
+
+                    if (composeScale < 0.999999)
+                    {
+                        HObject imgScaled;
+                        HOperatorSet.ZoomImageFactor(img, out imgScaled, composeScale, composeScale, "bilinear");
+                        img.Dispose();
+                        img = imgScaled;
+                    }
+
+                    HObject tmp;
+                    HOperatorSet.ConcatObj(images, img, out tmp);
+                    images.Dispose();
+                    images = tmp;
+
+                    img.Dispose();
+                }
+
+                using (var S = ScaleMat(composeScale))
+                using (var SInv = ScaleMat(1.0 / composeScale))
+                {
+                    HTuple mappingSource = new HTuple();
+                    HTuple mappingDest = new HTuple();
+                    HTuple homMatrices2D = new HTuple();
+
+                    foreach (var e in usedEdgeMatricesFull)
+                    {
+                        mappingSource = mappingSource.TupleConcat(e.SrcIdx1);
+                        mappingDest = mappingDest.TupleConcat(e.DstIdx1);
+
+                        using (var HscaledCv = ScaleHomographyCv(e.HBToA_Full_Cv, S, SInv))
+                        {
+                            var hHalcon9 = ToHalconProjective9RowMajorFromCv(HscaledCv);
+                            homMatrices2D = homMatrices2D.TupleConcat(new HTuple(hHalcon9));
+                        }
+                    }
+                    HOperatorSet.GenProjectiveMosaic(
+                        images,
+                        out mosaic,
+                        new HTuple(startImage),
+                        mappingSource,
+                        mappingDest,
+                        homMatrices2D,
+                        new HTuple("default"),
+                        new HTuple("false"),
+                        out _);
+                }
+                swStitch.Stop();
+
+                HOperatorSet.GetImageSize(mosaic, out HTuple wT, out HTuple hT);
+                var mosaicW = (int)wT.D;
+                var mosaicH = (int)hT.D;
+
+                var scaleCanvas = TargetMegapixScale(new Size(mosaicW, mosaicH), maxCanvasMp);
+                scaleCanvas = Clamp01(scaleCanvas);
+
+                if (scaleCanvas < 0.999999)
+                {
+                    HObject mosaicScaled;
+                    HOperatorSet.ZoomImageFactor(mosaic, out mosaicScaled, scaleCanvas, scaleCanvas, "bilinear");
+                    mosaic.Dispose();
+                    mosaic = mosaicScaled;
+                }
+
+                var swSave = Stopwatch.StartNew();
+                WriteHalconImage(outPath, mosaic);
+                swSave.Stop();
+                result =  new StitchingImageResult
+                {
+                    StitchingMs = swStitch.Elapsed.TotalMilliseconds,
+                    SaveMs = swSave.Elapsed.TotalMilliseconds
+                };
+            }
+            catch (Exception e)
+            {
+                Logger.Error($"Error {nameof(StitchHalcon)}", e);
+            }
+            finally
+            {
+                if (mosaic != null) mosaic.Dispose();
+                if (images != null) images.Dispose();
+                foreach (var kv in poseFull.Values) kv.Dispose();
+                foreach (var e in usedEdgeMatricesFull) e.HBToA_Full_Cv.Dispose();
+            }
+            return result ?? throw new InvalidOperationException("StitchHalcon ended without producing a result.");
+        }
+        #endregion
+
+        #region Helper
         private void SaveCanvas(string path, Mat canvas)
         {
             if (canvas == null || canvas.Empty())
@@ -501,5 +739,63 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             H.Set<double>(1, 2, M2x3.At<double>(1, 2));
             return H;
         }
+        #endregion
+
+        #region Help Halcon
+        private static Mat ScaleHomographyCv(Mat Hcv, Mat S, Mat SInv)
+        {
+            using (var tmp = (S * Hcv).ToMat())
+                return (tmp * SInv).ToMat();
+        }
+
+        private static double[] ToHalconProjective9RowMajorFromCv(Mat Hcv)
+        {
+            if (Hcv == null || Hcv.Empty() || Hcv.Rows != 3 || Hcv.Cols != 3)
+                throw new ArgumentException("Hcv must be 3x3 CV_64F.", nameof(Hcv));
+
+            using (var P = Eye3x3())
+            {
+                P.Set<double>(0, 0, 0); P.Set<double>(0, 1, 1);
+                P.Set<double>(1, 0, 1); P.Set<double>(1, 1, 0);
+                using (var tmp = (P * Hcv).ToMat())
+                using (var Hh = (tmp * P).ToMat())
+                {
+                    return new[]
+                        {
+                            Hh.At<double>(0,0), Hh.At<double>(0,1), Hh.At<double>(0,2),
+                            Hh.At<double>(1,0), Hh.At<double>(1,1), Hh.At<double>(1,2),
+                            Hh.At<double>(2,0), Hh.At<double>(2,1), Hh.At<double>(2,2),
+                        };
+                }
+            }
+        }
+
+        private void WriteHalconImage(string path, HObject image)
+        {
+            if (image == null) throw new ArgumentNullException(nameof(image));
+            var format = HalconFormatFromPath(path, SaveMode);
+            HOperatorSet.WriteImage(image, new HTuple(format), new HTuple(0), new HTuple(path));
+        }
+
+        private static string HalconFormatFromPath(string path, SaveMode mode)
+        {
+            var ext = (Path.GetExtension(path) ?? string.Empty).Trim().ToLowerInvariant();
+
+            if (mode == SaveMode.Full)
+                return "bigtiff none";
+            switch (ext)
+            {
+                case ".tif":
+                case ".tiff": return "tiff";
+                case ".jpg":
+                case ".jpeg":
+                case ".jp2":
+                case ".png":
+                    return "png";
+                default:
+                    return "tiff";
+            }
+        }
+        #endregion
     }
 }
