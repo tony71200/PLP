@@ -1,5 +1,5 @@
 # PLP (StitchingImage)
-
+## Detail Version: 0.0.5: This is the version apply HalconDoNet library (Please install Halcon 25.05 from MVTech first use)
 ## English
 ### Overview
 This repository contains a Windows Forms application for loading robot-captured images, generating stitch orders, matching tiles, and composing a stitched output image. It also includes tooling for robot order generation, matching algorithms, and configuration management.
@@ -47,6 +47,7 @@ StitchingImage/
 ---
 
 ## 中文
+## 詳細版本：0.0.5：此版本應用了 HalconDoNet 程式庫（請先從 MVTech 安裝 Halcon 25.05）
 ### 概述
 该仓库包含一个 Windows Forms 应用，用于加载机器人拍摄的图像、生成拼接顺序、执行匹配并输出拼接结果图像。同时包含排序、匹配算法与配置管理等工具代码。
 
