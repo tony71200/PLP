@@ -16,6 +16,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Controls;
 using System.Windows.Forms;
+using System.Xml.Serialization;
 
 namespace StitchingImage
 {
@@ -58,13 +59,29 @@ namespace StitchingImage
             _cmbMode.SelectedIndex = 1;
             _cmbCorner.SelectedIndex = 0;
             _cmbRobotDir.SelectedIndex = 1;
+            _cmbClusterOrder.SelectedIndex = 1;
             ApplySystemConfigToUi();
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
-            _cmbClusterOrder.SelectedIndex = 0;
-            _cmbMode.SelectedIndexChanged += (s, e) => RecomputeCurrent();
-            _cmbCorner.SelectedIndexChanged += (s, e) => RecomputeCurrent();
-            _cmbRobotDir.SelectedIndexChanged += (s, e) => RecomputeCurrent();
-            _cmbClusterOrder.SelectedIndexChanged += (s, e) => RecomputeCurrent();
+            _cmbMode.SelectedIndexChanged += (s, e) =>
+            {
+                RecomputeCurrent();
+                UpdateOrderMode();
+            };
+            _cmbCorner.SelectedIndexChanged += (s, e) =>
+            {
+                RecomputeCurrent();
+                UpdateCorner();
+            };
+            _cmbRobotDir.SelectedIndexChanged += (s, e) =>
+            {
+                RecomputeCurrent();
+                UpdateRobotDir();
+            };
+            _cmbClusterOrder.SelectedIndexChanged += (s, e) =>
+            {
+                RecomputeCurrent();
+                UpdateClusterOrder();
+            };
             _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
             var logFileName = $"Log_{DateTime.Now:yyyyMMdd}.txt";
             Logger.Initialize(Log_ListBox, Path.Combine(Environment.CurrentDirectory, logFileName));
@@ -91,18 +108,46 @@ namespace StitchingImage
             {
                 switch (_cmbMode.SelectedIndex)
                 {
-                    case 1:
-                        return OrderMode.Branch;
+                    case 0:
+                        return OrderMode.Snake;
                     case 2:
                         return OrderMode.BranchDown;
                     default:
-                        return OrderMode.Snake;
+                        return OrderMode.Branch;
                 }
             }
+        }
+
+        private void UpdateOrderMode()
+        {
+            switch (_cmbMode.SelectedIndex)
+            {
+                case 0:
+                    _systemConfig.OrderMode = OrderMode.Snake; break;
+                case 2:
+                    _systemConfig.OrderMode = OrderMode.BranchDown; break;
+                default:
+                    _systemConfig.OrderMode = OrderMode.Branch; break;
+            }
+            _systemConfigGrid.RefreshValues();
+            SaveSystemConfigChanges();
         }
         private ClusterOrderMode CurrentClusterOrder => _cmbClusterOrder.SelectedIndex == 1
             ? ClusterOrderMode.Position
             : ClusterOrderMode.Coordinates;
+        private void UpdateClusterOrder()
+        {
+            switch (_cmbClusterOrder.SelectedIndex)
+            {
+                case 0:
+                    _systemConfig.ClusterOrderMode = ClusterOrderMode.Coordinates; break;
+                case 1:
+                default:
+                    _systemConfig.ClusterOrderMode = ClusterOrderMode.Position; break;
+            }
+            _systemConfigGrid.RefreshValues();
+            SaveSystemConfigChanges();
+        }
         private StartCorner CurrentCorner
         {
             get
@@ -118,6 +163,25 @@ namespace StitchingImage
             }
         }
 
+        private void UpdateCorner()
+        {
+            switch (_cmbCorner.SelectedIndex)
+            {
+                case 0:
+                    _systemConfig.StartCorner = StartCorner.TopLeft; break;
+                case 1:
+                    _systemConfig.StartCorner = StartCorner.TopRight; break;
+                case 2:
+                    _systemConfig.StartCorner = StartCorner.BottomLeft; break;
+                case 3:
+                    _systemConfig.StartCorner = StartCorner.BottomRight; break;
+                default: _systemConfig.StartCorner = StartCorner.TopLeft; break;
+            }
+            Logger.Info($"StartCorner set to {_systemConfig.StartCorner}.");
+            _systemConfigGrid.RefreshValues();
+            SaveSystemConfigChanges();
+        }
+
         private RobotMovement CurrentRobotDir
         {
             get
@@ -131,6 +195,24 @@ namespace StitchingImage
                     default: return RobotMovement.Right;
                 }
             }
+        }
+        private void UpdateRobotDir()
+        {
+            switch (_cmbRobotDir.SelectedIndex)
+            {
+                case 0:
+                    _systemConfig.RobotMovement = RobotMovement.Left; break;
+                case 1:
+                    _systemConfig.RobotMovement = RobotMovement.Right; break;
+                case 2:
+                    _systemConfig.RobotMovement = RobotMovement.Up; break;
+                case 3:
+                    _systemConfig.RobotMovement = RobotMovement.Down; break;
+                default: _systemConfig.RobotMovement = RobotMovement.Left; break;
+            }
+            Logger.Info($"RobotMovement set to {_systemConfig.RobotMovement}.");
+            _systemConfigGrid.RefreshValues();
+            SaveSystemConfigChanges();
         }
 
         private void UpdateMatchMethod()
@@ -171,6 +253,8 @@ namespace StitchingImage
         {
             switch (method)
             {
+                case Method.CoarseFine:
+                    return 0;
                 case Method.Orb:
                     return 1;
                 case Method.OrbPharse:
@@ -182,10 +266,8 @@ namespace StitchingImage
                 case Method.Manual:
                     return 5;
                 case Method.PhaseCorr:
-                    return 6;
-                case Method.CoarseFine:
                 default:
-                    return 0;
+                    return 6;
             }
         }
         private void ReloadCurrentFolderIfAny()
@@ -289,11 +371,13 @@ namespace StitchingImage
         private void _nudGap_ValueChanged(object sender, EventArgs e)
         {
             RecomputeCurrent();
+            UpdateSystemConfigFromUi();
         }
 
         private void _nudRow_ValueChanged(object sender, EventArgs e)
         {
             RecomputeCurrent();
+            UpdateSystemConfigFromUi();
         }
 
         private void _chkInvertX_CheckedChanged(object sender, EventArgs e)
@@ -459,6 +543,7 @@ namespace StitchingImage
 
             SaveModeChanged(this, EventArgs.Empty);
             _applyingSystemConfig = false;
+            RecomputeCurrent();
         }
 
         private static int GetCornerIndex(StartCorner corner)
@@ -500,6 +585,8 @@ namespace StitchingImage
 
             _systemConfig.SaveMode = CurrentSaveMode;
             _systemConfig.ComposeMegapix = (double)_nudPreviewMp.Value;
+            _systemConfig.GapFactor = (double)_nudGap.Value;
+            _systemConfig.GapRow = (double)_nudRow.Value;
             _systemConfigGrid.RefreshValues();
             SaveSystemConfigChanges();
         }
@@ -601,7 +688,7 @@ namespace StitchingImage
             _systemConfig.AutoLoadLastFolder = source.AutoLoadLastFolder;
             _systemConfig.AutoLoadFolder = source.AutoLoadFolder;
             _systemConfig.ClusterOrderMode = source.ClusterOrderMode;
-            _systemConfig.Method = source.Method;
+            _systemConfig.OrderMode = source.OrderMode;
             _systemConfig.InvertX = source.InvertX;
             _systemConfig.StartCorner = source.StartCorner;
             _systemConfig.RobotMovement = source.RobotMovement;

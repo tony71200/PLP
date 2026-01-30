@@ -471,7 +471,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 foreach (var kv in poseFull.Values) kv.Dispose();
                 foreach (var e in usedEdgeMatricesFull) e.HBToA_Full_Cv.Dispose();
             }
-            return result ?? throw new InvalidOperationException("StitchHalcon ended without producing a result.");
+            return result;
         }
         #endregion
 

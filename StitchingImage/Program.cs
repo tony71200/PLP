@@ -1,8 +1,5 @@
 ﻿using StitchingImage.Stitch_Tools.Utils;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace StitchingImage
@@ -15,11 +12,41 @@ namespace StitchingImage
         [STAThread]
         static void Main()
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            var settings = AppSettings.Load();
-            Logger.Info("Program start.");
-            Application.Run(new MainForm(settings));
+            // Tony 30/01/2026: Add global exception handlers to keep app running and report errors via log/message box.
+            Application.ThreadException += (sender, args) =>
+            {
+                ErrorReporter.Report(
+                    ErrorCodeUI.MainUiThreadException,
+                    "Unhandled UI Error",
+                    "UI thread encountered an unexpected error.",
+                    args.Exception);
+            };
+            AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
+            {
+                ErrorReporter.Report(
+                    ErrorCodeUI.MainUnhandledException,
+                    "Unhandled Error",
+                    "Unexpected error occurred.",
+                    args.ExceptionObject as Exception);
+            };
+
+            // Tony 30/01/2026: Wrap startup in try/catch to avoid crash on initialization errors.
+            try
+            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                var settings = AppSettings.Load();
+                Logger.Info("Program start.");
+                Application.Run(new MainForm(settings));
+            }
+            catch (Exception ex)
+            {
+                ErrorReporter.Report(
+                    ErrorCodeUI.MainStartupFailed,
+                    "Startup Error",
+                    "Failed to start application.",
+                    ex);
+            }
         }
     }
 }

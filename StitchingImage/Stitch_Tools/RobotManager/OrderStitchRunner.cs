@@ -186,8 +186,49 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
             swMatchTotal.Stop();
 
-            //var stitchResult = stitcher.Stitch(comp, edgeResults, cfg, outputPath);
-            var stitchResult = stitcher.StitchHalcon(comp, edgeResults, cfg, outputPath);
+            // Tony 30/01/2026: Prefer HALCON when available; otherwise fall back to OpenCV without crashing.
+            StitchingImageResult stitchResult = null;
+            if (HalconLibraryManager.TryFindHalconFolder(out var halconFolder, out var missing))
+            {
+                try
+                {
+                    stitchResult = stitcher.StitchHalcon(comp, edgeResults, cfg, outputPath);
+                    Logger.Info($"HALCON stitch completed using libraries from: {halconFolder}");
+                }
+                catch (Exception ex)
+                {
+                    ErrorReporter.Report(
+                        ErrorCodeUI.FuncHalconStitchFailed,
+                        "HALCON Stitch Error",
+                        "HALCON stitching failed. Falling back to OpenCV Stitch.",
+                        ex);
+                }
+            }
+            else
+            {
+                ErrorReporter.Report(
+                    ErrorCodeUI.FuncHalconLibrariesMissing,
+                    "HALCON Libraries Missing",
+                    $"{missing} Falling back to OpenCV Stitch.");
+            }
+
+            if (stitchResult == null)
+            {
+                try
+                {
+                    stitchResult = stitcher.Stitch(comp, edgeResults, cfg, outputPath);
+                    Logger.Info("Fallback OpenCV stitch completed.");
+                }
+                catch (Exception ex)
+                {
+                    ErrorReporter.Report(
+                        ErrorCodeUI.FuncFallbackStitchFailed,
+                        "OpenCV Stitch Error",
+                        "OpenCV stitching failed. Output may be incomplete.",
+                        ex);
+                    stitchResult = new StitchingImageResult();
+                }
+            }
             Logger.Info($"Finished component {comp.ComponentIndex} matching={swMatchTotal.Elapsed.TotalMilliseconds:0.##}ms stitching={stitchResult.StitchingMs:0.##}ms saving={stitchResult.SaveMs:0.##}ms output={outputPath}");
 
             return new OrderRunResult
