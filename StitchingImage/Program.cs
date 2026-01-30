@@ -16,7 +16,7 @@ namespace StitchingImage
             Application.ThreadException += (sender, args) =>
             {
                 ErrorReporter.Report(
-                    ErrorCodeUI.MainUiThreadException,
+                    ErrorCodePLP.MainUiThreadException,
                     "Unhandled UI Error",
                     "UI thread encountered an unexpected error.",
                     args.Exception);
@@ -24,7 +24,7 @@ namespace StitchingImage
             AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
             {
                 ErrorReporter.Report(
-                    ErrorCodeUI.MainUnhandledException,
+                    ErrorCodePLP.MainUnhandledException,
                     "Unhandled Error",
                     "Unexpected error occurred.",
                     args.ExceptionObject as Exception);
@@ -42,7 +42,7 @@ namespace StitchingImage
             catch (Exception ex)
             {
                 ErrorReporter.Report(
-                    ErrorCodeUI.MainStartupFailed,
+                    ErrorCodePLP.MainStartupFailed,
                     "Startup Error",
                     "Failed to start application.",
                     ex);
