@@ -1,7 +1,7 @@
 // Tony 30/01/2026: Define centralized error codes for easier log tracing.
 namespace StitchingImage.Stitch_Tools.Utils
 {
-    public static class ErrorCode
+    public static class ErrorCodeUI
     {
         // Main flow errors (MAI)
         public const string MainStartupFailed = "MAI001";

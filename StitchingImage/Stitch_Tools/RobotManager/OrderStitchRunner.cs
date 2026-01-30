@@ -198,7 +198,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 catch (Exception ex)
                 {
                     ErrorReporter.Report(
-                        ErrorCode.FuncHalconStitchFailed,
+                        ErrorCodeUI.FuncHalconStitchFailed,
                         "HALCON Stitch Error",
                         "HALCON stitching failed. Falling back to OpenCV Stitch.",
                         ex);
@@ -207,7 +207,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             else
             {
                 ErrorReporter.Report(
-                    ErrorCode.FuncHalconLibrariesMissing,
+                    ErrorCodeUI.FuncHalconLibrariesMissing,
                     "HALCON Libraries Missing",
                     $"{missing} Falling back to OpenCV Stitch.");
             }
@@ -222,7 +222,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 catch (Exception ex)
                 {
                     ErrorReporter.Report(
-                        ErrorCode.FuncFallbackStitchFailed,
+                        ErrorCodeUI.FuncFallbackStitchFailed,
                         "OpenCV Stitch Error",
                         "OpenCV stitching failed. Output may be incomplete.",
                         ex);
