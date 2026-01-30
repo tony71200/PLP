@@ -1,3 +1,4 @@
+// Tony 30/01/2026: Provide unified error reporting with log + MessageBox and optional line info.
 using System;
 using System.Diagnostics;
 using System.IO;

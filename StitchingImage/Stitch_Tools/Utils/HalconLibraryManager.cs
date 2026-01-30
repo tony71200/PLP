@@ -1,3 +1,4 @@
+// Tony 30/01/2026: Handle local HALCON DLL discovery for runtime fallback logic.
 using System;
 using System.IO;
 

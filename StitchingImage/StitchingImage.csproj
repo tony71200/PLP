@@ -63,6 +63,7 @@
     <StartupObject />
   </PropertyGroup>
   <ItemGroup>
+    <!-- Tony 30/01/2026: Use local HALCON DLLs from ExternalLibraries/Halcon. -->
     <Reference Include="halcondotnetxl">
       <HintPath>ExternalLibraries\Halcon\halcondotnetxl.dll</HintPath>
     </Reference>
@@ -225,6 +226,7 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Tony 30/01/2026: Copy local HALCON assets to output when present. -->
     <Content Include="ExternalLibraries\Halcon\README.md">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
