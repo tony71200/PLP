@@ -24,7 +24,7 @@ namespace StitchingImage.Stitch_Tools.Utils
             nameof(AutoLoadLastFolder),
             nameof(AutoLoadFolder),
             nameof(ClusterOrderMode),
-            nameof(Method),
+            nameof(OrderMode),
             nameof(InvertX),
             nameof(StartCorner),
             nameof(RobotMovement),
@@ -36,6 +36,7 @@ namespace StitchingImage.Stitch_Tools.Utils
 
         private static readonly string[] ReadOnlyKeys =
         {
+            nameof(OrderMode),
             nameof(ClusterOrderMode),
             nameof(InvertX),
             nameof(StartCorner),
@@ -50,7 +51,7 @@ namespace StitchingImage.Stitch_Tools.Utils
         public bool AutoLoadLastFolder { get; set; } = true;
         public string AutoLoadFolder { get; set; } = "";
         public ClusterOrderMode ClusterOrderMode { get; set; } = ClusterOrderMode.Position;
-        public Method Method { get; set; } = Method.PhaseCorr;
+        public OrderMode OrderMode { get; set; } = OrderMode.Branch;
         public bool InvertX { get; set; } = true;
         public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
         public RobotMovement RobotMovement { get; set; } = RobotMovement.Left;
@@ -84,8 +85,8 @@ namespace StitchingImage.Stitch_Tools.Utils
                     return AutoLoadFolder;
                 case nameof(ClusterOrderMode):
                     return ClusterOrderMode;
-                case nameof(Method):
-                    return Method;
+                case nameof(OrderMode):
+                    return OrderMode;
                 case nameof(InvertX):
                     return InvertX;
                 case nameof(StartCorner):
@@ -158,13 +159,13 @@ namespace StitchingImage.Stitch_Tools.Utils
                         }
                         error = "Invalid ClusterOrderMode value.";
                         return false;
-                    case nameof(Method):
-                        if (TryParseEnum(rawValue, out Method method))
+                    case nameof(OrderMode):
+                        if (TryParseEnum(rawValue, out OrderMode orderMode))
                         {
-                            Method = method;
+                            OrderMode = orderMode;
                             return true;
                         }
-                        error = "Invalid Method value.";
+                        error = "Invalid OrderMode value.";
                         return false;
                     case nameof(InvertX):
                         if (TryParseBool(rawValue, out var invertX))

@@ -122,6 +122,8 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Stitch_Tools\Utils\AlignmentRefinement.cs" />
     <Compile Include="Stitch_Tools\Utils\AppSettings.cs" />
+    <Compile Include="Stitch_Tools\Utils\ErrorCodePLP.cs" />
+    <Compile Include="Stitch_Tools\Utils\ErrorReporter.cs" />
     <Compile Include="Stitch_Tools\Utils\IEditableConfig.cs" />
     <Compile Include="Stitch_Tools\Utils\IReadOnlyConfigKeys.cs" />
     <Compile Include="Stitch_Tools\Matcher\CoarseFineMatcher.cs" />
