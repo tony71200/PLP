@@ -64,10 +64,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="halcondotnetxl">
-      <HintPath>C:\Users\tony_0712\AppData\Local\Programs\MVTec\HALCON-25.05-Progress\bin\dotnet35\halcondotnetxl.dll</HintPath>
+      <HintPath>ExternalLibraries\Halcon\halcondotnetxl.dll</HintPath>
     </Reference>
     <Reference Include="hdevenginedotnetxl">
-      <HintPath>C:\Users\tony_0712\AppData\Local\Programs\MVTec\HALCON-25.05-Progress\bin\dotnet35\hdevenginedotnetxl.dll</HintPath>
+      <HintPath>ExternalLibraries\Halcon\hdevenginedotnetxl.dll</HintPath>
     </Reference>
     <Reference Include="JpegLibrary, Version=0.4.0.0, Culture=neutral, PublicKeyToken=de87648d2f33c03a, processorArchitecture=MSIL">
       <HintPath>..\packages\JpegLibrary.0.4.32\lib\net461\JpegLibrary.dll</HintPath>
@@ -147,6 +147,9 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Stitch_Tools\Utils\AlignmentRefinement.cs" />
     <Compile Include="Stitch_Tools\Utils\AppSettings.cs" />
+    <Compile Include="Stitch_Tools\Utils\ErrorCode.cs" />
+    <Compile Include="Stitch_Tools\Utils\ErrorReporter.cs" />
+    <Compile Include="Stitch_Tools\Utils\HalconLibraryManager.cs" />
     <Compile Include="Stitch_Tools\Utils\IEditableConfig.cs" />
     <Compile Include="Stitch_Tools\Utils\IReadOnlyConfigKeys.cs" />
     <Compile Include="Stitch_Tools\Matcher\CoarseFineMatcher.cs" />
@@ -221,7 +224,14 @@
   <ItemGroup>
     <None Include="App.config" />
   </ItemGroup>
-  <ItemGroup />
+  <ItemGroup>
+    <Content Include="ExternalLibraries\Halcon\README.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="ExternalLibraries\Halcon\*.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>

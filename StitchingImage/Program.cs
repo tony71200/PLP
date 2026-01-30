@@ -1,8 +1,5 @@
 ﻿using StitchingImage.Stitch_Tools.Utils;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace StitchingImage
@@ -15,11 +12,39 @@ namespace StitchingImage
         [STAThread]
         static void Main()
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            var settings = AppSettings.Load();
-            Logger.Info("Program start.");
-            Application.Run(new MainForm(settings));
+            Application.ThreadException += (sender, args) =>
+            {
+                ErrorReporter.Report(
+                    ErrorCode.MainUiThreadException,
+                    "Unhandled UI Error",
+                    "UI thread encountered an unexpected error.",
+                    args.Exception);
+            };
+            AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
+            {
+                ErrorReporter.Report(
+                    ErrorCode.MainUnhandledException,
+                    "Unhandled Error",
+                    "Unexpected error occurred.",
+                    args.ExceptionObject as Exception);
+            };
+
+            try
+            {
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                var settings = AppSettings.Load();
+                Logger.Info("Program start.");
+                Application.Run(new MainForm(settings));
+            }
+            catch (Exception ex)
+            {
+                ErrorReporter.Report(
+                    ErrorCode.MainStartupFailed,
+                    "Startup Error",
+                    "Failed to start application.",
+                    ex);
+            }
         }
     }
 }
