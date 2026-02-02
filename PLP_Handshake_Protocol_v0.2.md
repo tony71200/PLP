@@ -2,7 +2,7 @@
 # PLP Handshake Protocol Specification (v0.2)
 
 ## 1. Overview
-This document defines the application-level handshake protocol between **AH01** (controller/host PC) and **ISP** (Image Stitching Process).  
+This document defines the application-level handshake protocol between **AH01** (controller/Client PC) and **ISP** (Image Stitching Process: Host).  
 The protocol is JSON-based and is used to:
 - Check connection status (Heartbeat)
 - Trigger and control image stitching processes
@@ -11,8 +11,8 @@ The protocol is JSON-based and is used to:
 ---
 
 ## 2. Participants
-- **AH01**: Host PC / Robot controller that sends commands
-- **ISP**: Image Stitching Process that executes tasks and returns responses
+- **AH01**: Client PC / Robot controller that sends commands
+- **ISP**: Host: Image Stitching Process that executes tasks and returns responses
 
 ---
 
