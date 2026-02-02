@@ -220,23 +220,26 @@ namespace StitchingImage.Connection
             var buffer = new byte[4096];
             try
             {
-                using var stream = client.GetStream();
-                while (!token.IsCancellationRequested && client.Connected)
+                using (var stream = client.GetStream())
                 {
-                    if (!stream.DataAvailable)
+                    while (!token.IsCancellationRequested && client.Connected)
                     {
-                        await Task.Delay(200, token);
-                        continue;
+                        if (!stream.DataAvailable)
+                        {
+                            await Task.Delay(200, token);
+                            continue;
+                        }
+
+                        var read = await stream.ReadAsync(buffer, 0, buffer.Length, token);
+                        if (read <= 0)
+                            break;
+
+                        var payload = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
+                        Logger.Info($"DEBUG received payload: {payload}");
+                        Logger.Info("DEBUG simulated execution for received command.");
                     }
-
-                    var read = await stream.ReadAsync(buffer, 0, buffer.Length, token);
-                    if (read <= 0)
-                        break;
-
-                    var payload = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
-                    Logger.Info($"DEBUG received payload: {payload}");
-                    Logger.Info("DEBUG simulated execution for received command.");
                 }
+                    
             }
             catch (OperationCanceledException)
             {
