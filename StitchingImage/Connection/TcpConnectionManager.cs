@@ -18,8 +18,9 @@ namespace StitchingImage.Connection
     {
         private readonly object _lock = new object();
         private TcpClient _client;
+        private TcpListener _listener;
         private CancellationTokenSource _cts;
-        private Task _connectTask;
+        private Task _listenTask;
 
         public event Action<ConnectionStateTCP, string> StateChanged;
 
@@ -30,7 +31,8 @@ namespace StitchingImage.Connection
             Stop();
 
             _cts = new CancellationTokenSource();
-            _connectTask = Task.Run(() => ConnectLoop(host, port, maxAttempts, delay, _cts.Token));
+            // Tony 20260202 Switch to TCP host listener (ISP role).
+            _listenTask = Task.Run(() => ListenLoop(host, port, maxAttempts, delay, _cts.Token));
         }
 
         public void Stop()
@@ -41,9 +43,12 @@ namespace StitchingImage.Connection
                 _cts = null;
             }
 
+            // Tony 20260202 Stop listener before waiting to unblock AcceptTcpClient.
+            CloseListener();
+
             try
             {
-                _connectTask?.Wait(500);
+                _listenTask?.Wait(500);
             }
             catch
             {
@@ -51,47 +56,41 @@ namespace StitchingImage.Connection
             }
             finally
             {
-                _connectTask = null;
+                _listenTask = null;
             }
 
             CloseClient();
             UpdateState(ConnectionStateTCP.Disconnected, "Disconnected");
         }
 
-        private void ConnectLoop(string host, int port, int maxAttempts, TimeSpan delay, CancellationToken token)
+        private void ListenLoop(string host, int port, int maxAttempts, TimeSpan delay, CancellationToken token)
         {
-            UpdateState(ConnectionStateTCP.Connecting, $"Connecting to {host}:{port}...");
-            Logger.Info($"TCP connect loop started. Target={host}:{port}, attempts={maxAttempts}, delay={delay.TotalSeconds}s");
+            var bindAddress = ResolveBindAddress(host);
+            var bindLabel = bindAddress == System.Net.IPAddress.Any ? "0.0.0.0" : bindAddress.ToString();
+            // Tony 20260202 Start TCP host listener with retry support.
+            UpdateState(ConnectionStateTCP.Connecting, $"Starting TCP host on {bindLabel}:{port}...");
+            Logger.Info($"TCP listen loop started. Bind={bindLabel}:{port}, attempts={maxAttempts}, delay={delay.TotalSeconds}s");
 
             for (var attempt = 1; attempt <= maxAttempts && !token.IsCancellationRequested; attempt++)
             {
                 try
                 {
-                    UpdateState(ConnectionStateTCP.Connecting, $"Attempt {attempt}/{maxAttempts} -> {host}:{port}");
-                    Logger.Info($"TCP connect attempt {attempt}/{maxAttempts} to {host}:{port}");
-
-                    var client = new TcpClient();
-                    var connectTask = client.ConnectAsync(host, port);
-                    var completed = Task.WhenAny(connectTask, Task.Delay(TimeSpan.FromSeconds(3), token)).Result;
-
-                    if (completed == connectTask && client.Connected)
+                    UpdateState(ConnectionStateTCP.Connecting, $"Attempt {attempt}/{maxAttempts} -> {bindLabel}:{port}");
+                    Logger.Info($"TCP listen attempt {attempt}/{maxAttempts} on {bindLabel}:{port}");
+                    var listener = new TcpListener(bindAddress, port);
+                    listener.Start();
+                    lock (_lock)
                     {
-                        lock (_lock)
-                        {
-                            _client = client;
-                        }
-
-                        UpdateState(ConnectionStateTCP.Connected, $"Connected to {host}:{port}");
-                        Logger.Info($"TCP connected to {host}:{port}");
-                        return;
+                        _listener = listener;
                     }
 
-                    client.Close();
-                    Logger.Warning($"TCP connect timeout {attempt}/{maxAttempts}.");
+                    UpdateState(ConnectionStateTCP.Connected, $"Listening on {bindLabel}:{port}");
+                    Logger.Info($"TCP listener started on {bindLabel}:{port}");
+                    break;
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning($"TCP connect failed {attempt}/{maxAttempts}: {ex.Message}");
+                    Logger.Warning($"TCP listen failed {attempt}/{maxAttempts}: {ex.Message}");
                 }
 
                 if (attempt < maxAttempts && !token.IsCancellationRequested)
@@ -107,8 +106,50 @@ namespace StitchingImage.Connection
                 }
             }
 
-            UpdateState(ConnectionStateTCP.Failed, $"Failed to connect to {host}:{port}");
-            Logger.Warning($"TCP connect failed after {maxAttempts} attempts.");
+            if (_listener == null)
+            {
+                UpdateState(ConnectionStateTCP.Failed, $"Failed to start host on {bindLabel}:{port}");
+                Logger.Warning($"TCP listener failed after {maxAttempts} attempts.");
+                return;
+            }
+
+            while (!token.IsCancellationRequested)
+            {
+                try
+                {
+                    var client = _listener.AcceptTcpClient();
+                    if (token.IsCancellationRequested)
+                    {
+                        client.Close();
+                        break;
+                    }
+
+                    lock (_lock)
+                    {
+                        _client?.Close();
+                        _client = client;
+                    }
+
+                    var remoteEndPoint = client.Client?.RemoteEndPoint?.ToString() ?? "unknown";
+                    // Tony 20260202 Update state when AH01 connects to ISP host.
+                    UpdateState(ConnectionStateTCP.Connected, $"Client connected: {remoteEndPoint}");
+                    Logger.Info($"TCP client connected from {remoteEndPoint}");
+
+#if DEBUG
+                    _ = DebugReceiveLoop(client, token);
+#endif
+                }
+                catch (SocketException ex)
+                {
+                    if (token.IsCancellationRequested)
+                        break;
+                    Logger.Warning($"TCP accept failed: {ex.Message}");
+                }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
+            }
         }
 
         private void CloseClient()
@@ -132,6 +173,84 @@ namespace StitchingImage.Connection
                 }
             }
         }
+
+        private void CloseListener()
+        {
+            // Tony 20260202 Ensure TCP listener shuts down cleanly.
+            lock (_lock)
+            {
+                if (_listener == null)
+                    return;
+
+                try
+                {
+                    _listener.Stop();
+                }
+                catch
+                {
+                    // ignore
+                }
+                finally
+                {
+                    _listener = null;
+                }
+            }
+        }
+
+        private static System.Net.IPAddress ResolveBindAddress(string host)
+        {
+            // Tony 20260202 Default to binding on any interface when host is empty.
+            if (string.IsNullOrWhiteSpace(host) || host == "0.0.0.0")
+            {
+                return System.Net.IPAddress.Any;
+            }
+
+            if (System.Net.IPAddress.TryParse(host, out var address))
+            {
+                return address;
+            }
+
+            return System.Net.IPAddress.Any;
+        }
+
+#if DEBUG
+        private static async Task DebugReceiveLoop(TcpClient client, CancellationToken token)
+        {
+            // Tony 20260202 DEBUG-only: simulate processing when a payload is received.
+            var buffer = new byte[4096];
+            try
+            {
+                using (var stream = client.GetStream())
+                {
+                    while (!token.IsCancellationRequested && client.Connected)
+                    {
+                        if (!stream.DataAvailable)
+                        {
+                            await Task.Delay(200, token);
+                            continue;
+                        }
+
+                        var read = await stream.ReadAsync(buffer, 0, buffer.Length, token);
+                        if (read <= 0)
+                            break;
+
+                        var payload = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
+                        Logger.Info($"DEBUG received payload: {payload}");
+                        Logger.Info("DEBUG simulated execution for received command.");
+                    }
+                }
+                    
+            }
+            catch (OperationCanceledException)
+            {
+                // ignore
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"DEBUG receive loop error: {ex.Message}");
+            }
+        }
+#endif
 
         private void UpdateState(ConnectionStateTCP state, string message)
         {
