@@ -32,6 +32,9 @@ namespace StitchingImage.Connection
         public event Action<string> ProtocolData;
         public event Action<string> ProtocolStatus;
         public event Action<StitchRequest> StitchRequested;
+        public event Action<string> StitchStopRequested;
+
+        public Func<bool> IsStitching { get; set; }
 
         public ConnectionStateTCP State { get; private set; } = ConnectionStateTCP.Disconnected;
 
@@ -346,16 +349,33 @@ namespace StitchingImage.Connection
             if (string.IsNullOrWhiteSpace(task) || string.IsNullOrWhiteSpace(action))
                 ParseCommand(cmd, out task, out action);
 
+            // Tony 20260202 Return BUSY during stitching for heartbeat/link requests.
             if (normalized.Contains("LINK") || normalized.Contains("HEARTBEAT")
                 || string.Equals(task, "LINK", StringComparison.OrdinalIgnoreCase)
                 || string.Equals(task, "HEARTBEAT", StringComparison.OrdinalIgnoreCase))
             {
-                await SendAckAsync("LINK", messageId, "OK", string.Empty, token);
+                var ackStatus = IsStitching?.Invoke() == true ? "BUSY" : "OK";
+                await SendAckAsync("LINK", messageId, ackStatus, string.Empty, token);
                 return;
             }
 
             if (normalized.Contains("STITCH") || string.Equals(task, "STITCH", StringComparison.OrdinalIgnoreCase))
             {
+                // Tony 20260202 Allow AH01.STITCH.END to stop stitching immediately.
+                if (string.Equals(action, "END", StringComparison.OrdinalIgnoreCase))
+                {
+                    StitchStopRequested?.Invoke("AH01.STITCH.END received.");
+                    await SendStitchResultsAsync(messageId, false, "E2001");
+                    return;
+                }
+
+                // Tony 20260202 Return BUSY during stitching for start requests.
+                if (IsStitching?.Invoke() == true)
+                {
+                    await SendAckAsync("STITCH", messageId, "BUSY", string.Empty, token);
+                    return;
+                }
+
                 var request = BuildStitchRequest(command, messageId, cmd, action);
                 if (request == null || string.IsNullOrWhiteSpace(request.Data?.SharedFolder))
                 {
