@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Net.Sockets;
 using System.Threading;
+using System.Collections.Generic;
+using System.Text;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
 using StitchingImage.Stitch_Tools.Utils;
 
 namespace StitchingImage.Connection
@@ -17,12 +20,18 @@ namespace StitchingImage.Connection
     public sealed class TcpConnectionManager : IDisposable
     {
         private readonly object _lock = new object();
+        private readonly JavaScriptSerializer _serializer = new JavaScriptSerializer();
         private TcpClient _client;
         private TcpListener _listener;
         private CancellationTokenSource _cts;
         private Task _listenTask;
 
         public event Action<ConnectionStateTCP, string> StateChanged;
+        public event Action<string> ProtocolSent;
+        public event Action<string> ProtocolReceived;
+        public event Action<string> ProtocolData;
+        public event Action<string> ProtocolStatus;
+        public event Action<StitchRequest> StitchRequested;
 
         public ConnectionStateTCP State { get; private set; } = ConnectionStateTCP.Disconnected;
 
@@ -136,8 +145,10 @@ namespace StitchingImage.Connection
                     Logger.Info($"TCP client connected from {remoteEndPoint}");
 
 #if DEBUG
-                    _ = DebugReceiveLoop(client, token);
+                    // Tony 20260202 DEBUG: log when AH01 connects.
+                    Logger.Info("DEBUG: AH01 connected, receive loop started.");
 #endif
+                    _ = ReceiveLoop(client, token);
                 }
                 catch (SocketException ex)
                 {
@@ -213,11 +224,11 @@ namespace StitchingImage.Connection
             return System.Net.IPAddress.Any;
         }
 
-#if DEBUG
-        private static async Task DebugReceiveLoop(TcpClient client, CancellationToken token)
+        // Tony 20260202 Receive and handle TCP protocol messages from AH01.
+        private async Task ReceiveLoop(TcpClient client, CancellationToken token)
         {
-            // Tony 20260202 DEBUG-only: simulate processing when a payload is received.
             var buffer = new byte[4096];
+            var sb = new StringBuilder();
             try
             {
                 using (var stream = client.GetStream())
@@ -226,7 +237,7 @@ namespace StitchingImage.Connection
                     {
                         if (!stream.DataAvailable)
                         {
-                            await Task.Delay(200, token);
+                            await Task.Delay(100, token);
                             continue;
                         }
 
@@ -234,12 +245,10 @@ namespace StitchingImage.Connection
                         if (read <= 0)
                             break;
 
-                        var payload = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
-                        Logger.Info($"DEBUG received payload: {payload}");
-                        Logger.Info("DEBUG simulated execution for received command.");
+                        sb.Append(Encoding.UTF8.GetString(buffer, 0, read));
+                        await DrainReceiveBuffer(sb, token);
                     }
                 }
-                    
             }
             catch (OperationCanceledException)
             {
@@ -247,10 +256,323 @@ namespace StitchingImage.Connection
             }
             catch (Exception ex)
             {
-                Logger.Warning($"DEBUG receive loop error: {ex.Message}");
+                Logger.Warning($"TCP receive loop error: {ex.Message}");
             }
         }
+
+        private async Task DrainReceiveBuffer(StringBuilder buffer, CancellationToken token)
+        {
+            var payload = buffer.ToString();
+            var newlineIndex = payload.IndexOf('\n');
+            while (newlineIndex >= 0)
+            {
+                var line = payload.Substring(0, newlineIndex).Trim();
+                if (!string.IsNullOrWhiteSpace(line))
+                    await HandlePayload(line, token);
+                payload = payload.Substring(newlineIndex + 1);
+                newlineIndex = payload.IndexOf('\n');
+            }
+
+            if (!string.IsNullOrWhiteSpace(payload) && await TryHandleJsonAsync(payload))
+            {
+                payload = string.Empty;
+            }
+
+            buffer.Clear();
+            buffer.Append(payload);
+        }
+
+        private async Task<bool> TryHandleJsonAsync(string payload)
+        {
+            try
+            {
+                _serializer.DeserializeObject(payload);
+                await HandlePayload(payload, CancellationToken.None);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private async Task HandlePayload(string payload, CancellationToken token)
+        {
+            NotifyProtocolReceived(payload);
+#if DEBUG
+            // Tony 20260202 DEBUG: show protocol receive payload in log.
+            Logger.Info($"DEBUG protocol RX: {payload}");
 #endif
+
+            Dictionary<string, object> command;
+            try
+            {
+                command = _serializer.Deserialize<Dictionary<string, object>>(payload);
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"Protocol parse failed: {ex.Message}");
+                return;
+            }
+
+            if (command == null)
+                return;
+
+            var messageId = GetInt(command, "message_id");
+            var cmd = GetString(command, "cmd");
+            var respond = GetString(command, "respond");
+            var task = GetString(command, "task");
+            var action = GetString(command, "action");
+
+            var statusLabel = !string.IsNullOrWhiteSpace(cmd) ? cmd : respond;
+            if (!string.IsNullOrWhiteSpace(statusLabel))
+                NotifyProtocolStatus($"RX {statusLabel}");
+
+            if (command.TryGetValue("data", out var dataObj))
+            {
+                var dataText = _serializer.Serialize(dataObj);
+                NotifyProtocolData(dataText);
+            }
+
+            if (!string.IsNullOrWhiteSpace(cmd))
+            {
+                await HandleCommand(cmd, task, action, messageId, command, token);
+            }
+        }
+
+        private async Task HandleCommand(string cmd, string task, string action, int messageId, Dictionary<string, object> command, CancellationToken token)
+        {
+            var normalized = cmd.ToUpperInvariant();
+            if (string.IsNullOrWhiteSpace(task) || string.IsNullOrWhiteSpace(action))
+                ParseCommand(cmd, out task, out action);
+
+            if (normalized.Contains("LINK") || normalized.Contains("HEARTBEAT")
+                || string.Equals(task, "LINK", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(task, "HEARTBEAT", StringComparison.OrdinalIgnoreCase))
+            {
+                await SendAckAsync("LINK", messageId, "OK", string.Empty, token);
+                return;
+            }
+
+            if (normalized.Contains("STITCH") || string.Equals(task, "STITCH", StringComparison.OrdinalIgnoreCase))
+            {
+                var request = BuildStitchRequest(command, messageId, cmd, action);
+                if (request == null || string.IsNullOrWhiteSpace(request.Data?.SharedFolder))
+                {
+                    await SendAckAsync("STITCH", messageId, "ERROR", "E1002", token);
+                    return;
+                }
+
+                await SendAckAsync("STITCH", messageId, "OK", string.Empty, token);
+                StitchRequested?.Invoke(request);
+            }
+        }
+
+        public async Task SendStitchResultsAsync(int messageId, bool success, string errorCode)
+        {
+            var payload = new Dictionary<string, object>
+            {
+                { "respond", "ISP.STITCH.RESULTS" },
+                { "message_id", messageId },
+                { "source", "ISP" },
+                { "destination", "AH01" },
+                { "task", "STITCH" },
+                { "action", "RESULTS" },
+                { "timestamp", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") },
+                { "data", new Dictionary<string, object>
+                    {
+                        { "status", success ? 0 : 1 },
+                        { "errors", success ? string.Empty : (errorCode ?? "E2001") }
+                    }
+                }
+            };
+
+            await SendPayloadAsync(_serializer.Serialize(payload), CancellationToken.None);
+        }
+
+        public async Task SendRawAsync(string payload, CancellationToken token)
+        {
+            await SendPayloadAsync(payload, token);
+        }
+
+        private async Task SendAckAsync(string task, int messageId, string ack, string error, CancellationToken token)
+        {
+            var payload = new Dictionary<string, object>
+            {
+                { "respond", $"ISP.{task}.ACK" },
+                { "message_id", messageId },
+                { "source", "ISP" },
+                { "destination", "AH01" },
+                { "task", task },
+                { "action", "ACK" },
+                { "timestamp", DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss") },
+                { "data", new Dictionary<string, object>
+                    {
+                        { "ACK", ack },
+                        { "errors", error ?? string.Empty }
+                    }
+                }
+            };
+
+            await SendPayloadAsync(_serializer.Serialize(payload), token);
+        }
+
+        private async Task SendPayloadAsync(string payload, CancellationToken token)
+        {
+            var bytes = Encoding.UTF8.GetBytes(payload + "\n");
+            TcpClient client;
+            lock (_lock)
+            {
+                client = _client;
+            }
+
+            if (client == null || !client.Connected)
+            {
+                Logger.Warning("TCP send skipped: no active client.");
+                return;
+            }
+
+            try
+            {
+                var stream = client.GetStream();
+                await stream.WriteAsync(bytes, 0, bytes.Length, token);
+
+                NotifyProtocolSent(payload);
+#if DEBUG
+                // Tony 20260202 DEBUG: show protocol send payload in log.
+                Logger.Info($"DEBUG protocol TX: {payload}");
+#endif
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning($"TCP send failed: {ex.Message}");
+            }
+        }
+
+        private StitchRequest BuildStitchRequest(Dictionary<string, object> command, int messageId, string cmd, string action)
+        {
+            if (!command.TryGetValue("data", out var dataObj))
+                return null;
+
+            var data = dataObj as Dictionary<string, object>;
+            if (data == null)
+                return null;
+
+            return new StitchRequest
+            {
+                MessageId = messageId,
+                Command = cmd,
+                Action = action,
+                Data = new StitchPayload
+                {
+                    SharedFolder = GetString(data, "shared_folder"),
+                    Rows = GetInt(data, "rows"),
+                    Columns = GetInt(data, "columns"),
+                    GroupId = GetInt(data, "group_id"),
+                    StartPoint = GetInt(data, "start_point"),
+                    Direction = GetInt(data, "direction"),
+                    Overlap = GetDouble(data, "overlap"),
+                    Resolution = GetDouble(data, "resolution")
+                }
+            };
+        }
+
+        private static void ParseCommand(string cmd, out string task, out string action)
+        {
+            task = string.Empty;
+            action = string.Empty;
+            if (string.IsNullOrWhiteSpace(cmd))
+                return;
+
+            var parts = cmd.Split('.');
+            if (parts.Length >= 3)
+            {
+                task = parts[1];
+                action = parts[2];
+            }
+        }
+
+        private static string GetString(Dictionary<string, object> data, string key)
+        {
+            if (data == null || !data.TryGetValue(key, out var value) || value == null)
+                return string.Empty;
+
+            return value.ToString();
+        }
+
+        private static int GetInt(Dictionary<string, object> data, string key)
+        {
+            if (data == null || !data.TryGetValue(key, out var value) || value == null)
+                return 0;
+
+            if (value is int intValue)
+                return intValue;
+
+            if (int.TryParse(value.ToString(), out var parsed))
+                return parsed;
+
+            return 0;
+        }
+
+        private static double GetDouble(Dictionary<string, object> data, string key)
+        {
+            if (data == null || !data.TryGetValue(key, out var value) || value == null)
+                return 0;
+
+            if (value is double dblValue)
+                return dblValue;
+
+            if (double.TryParse(value.ToString(), out var parsed))
+                return parsed;
+
+            return 0;
+        }
+
+        private void NotifyProtocolSent(string payload)
+        {
+            var entry = $"[{DateTime.Now:HH:mm:ss}] {payload}";
+            ProtocolSent?.Invoke(entry);
+            NotifyProtocolStatus($"TX {ExtractCommandLabel(payload)}");
+        }
+
+        private void NotifyProtocolReceived(string payload)
+        {
+            var entry = $"[{DateTime.Now:HH:mm:ss}] {payload}";
+            ProtocolReceived?.Invoke(entry);
+        }
+
+        private void NotifyProtocolData(string dataText)
+        {
+            var entry = $"[{DateTime.Now:HH:mm:ss}] {dataText}";
+            ProtocolData?.Invoke(entry);
+        }
+
+        private void NotifyProtocolStatus(string status)
+        {
+            var entry = $"[{DateTime.Now:HH:mm:ss}] {status}";
+            ProtocolStatus?.Invoke(entry);
+        }
+
+        private string ExtractCommandLabel(string payload)
+        {
+            // Tony 20260202 Extract protocol command/respond label for status UI.
+            try
+            {
+                var data = _serializer.Deserialize<Dictionary<string, object>>(payload);
+                var respond = GetString(data, "respond");
+                if (!string.IsNullOrWhiteSpace(respond))
+                    return respond;
+                var cmd = GetString(data, "cmd");
+                if (!string.IsNullOrWhiteSpace(cmd))
+                    return cmd;
+            }
+            catch
+            {
+                // ignore parse errors
+            }
+
+            return "UNKNOWN";
+        }
 
         private void UpdateState(ConnectionStateTCP state, string message)
         {
@@ -262,5 +584,25 @@ namespace StitchingImage.Connection
         {
             Stop();
         }
+    }
+
+    public sealed class StitchRequest
+    {
+        public int MessageId { get; set; }
+        public string Command { get; set; }
+        public string Action { get; set; }
+        public StitchPayload Data { get; set; }
+    }
+
+    public sealed class StitchPayload
+    {
+        public string SharedFolder { get; set; }
+        public int Rows { get; set; }
+        public int Columns { get; set; }
+        public int GroupId { get; set; }
+        public int StartPoint { get; set; }
+        public int Direction { get; set; }
+        public double Overlap { get; set; }
+        public double Resolution { get; set; }
     }
 }

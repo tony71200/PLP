@@ -39,6 +39,7 @@ namespace StitchingImage
         private bool _reloadInProgress;
         private DateTime _lastSystemConfigWriteUtc;
         private CancellationTokenSource _stitchCts;
+        private readonly Color _tcpButtonDefaultColor;
 
         public MainForm(AppSettings settings)
         {
@@ -83,8 +84,8 @@ namespace StitchingImage
                 UpdateClusterOrder();
             };
             _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
-            var logFileName = $"Log_{DateTime.Now:yyyyMMdd}.txt";
-            Logger.Initialize(Log_ListBox, Path.Combine(Environment.CurrentDirectory, logFileName));
+            // Tony 20260202 Send log output to LOG_<level>_<YYYYMMDD>.txt.
+            Logger.Initialize(Log_ListBox, Environment.CurrentDirectory);
             Logger.Info("Application initialized.");
             _offsetPreview.SetMatchConfig(_matchConfig);
             UpdateMatchMethod();
@@ -97,8 +98,23 @@ namespace StitchingImage
             _configGrid.Initialize(_matchConfig, SaveConfigChanges);
             _systemConfigGrid.Initialize(_systemConfig, SaveSystemConfigChanges);
             _connectionManager.StateChanged += (c,s) => OnConnectionStateChanged(c, s);
+            // Tony 20260202 Wire protocol events to ISP-only protocol view.
+            _connectionManager.ProtocolSent += message => AppendProtocolMessage(_txtIspSent, message);
+            _connectionManager.ProtocolReceived += message => AppendProtocolMessage(_txtIspReceived, message);
+            _connectionManager.ProtocolData += message => AppendProtocolMessage(_txtIspData, message);
+            _connectionManager.ProtocolStatus += message => AppendProtocolMessage(_txtIspStatus, message);
+            _connectionManager.StitchRequested += OnStitchRequested;
             cnt_btn.Click += (s, e) => ToggleConnection();
             tcp_txt.Text = "Disconnected";
+            _tcpButtonDefaultColor = cnt_btn.BackColor;
+#if DEBUG
+            // Tony 20260202 Populate protocol response samples for AH01 in DEBUG.
+            InitializeProtocolSamples();
+            _btnSendToAh01.Click += async (s, e) => await SendProtocolSampleAsync();
+#else
+            // Tony 20260202 Hide protocol tab in Release builds.
+            tabControlMain.TabPages.Remove(tagPageProtocol);
+#endif
             StartSystemConfigWatcher();
         }
 
@@ -505,13 +521,14 @@ namespace StitchingImage
             }
             else
             {
-                btn.BackColor= Color.Red;
+                // Tony 20260202 Reset to default color when TCP/IP host is stopped.
+                btn.BackColor = _tcpButtonDefaultColor;
             }
         }
 
-        private void NotifyAh01(string message)
+        private void NotifyProtocolStatus(string message)
         {
-            AppendProtocolMessage(_txtAh01Sent, $"[{DateTime.Now:HH:mm:ss}] {message}");
+            AppendProtocolMessage(_txtIspStatus, $"[{DateTime.Now:HH:mm:ss}] {message}");
         }
 
         private void StopStitching(string reason)
@@ -520,7 +537,7 @@ namespace StitchingImage
                 return;
 
             Logger.Warning($"Stitching cancel requested: {reason}");
-            NotifyAh01($"Stop stitching: {reason}");
+            NotifyProtocolStatus($"Stop stitching: {reason}");
             _stitchCts?.Cancel();
         }
 
@@ -662,7 +679,7 @@ namespace StitchingImage
                     {
                         _pendingSystemConfigReload = true;
                         Logger.Info($"System config change detected ({reason}). Will reload after stitching completes.");
-                        NotifyAh01("System config update queued (waiting for stitching to finish).");
+                        NotifyProtocolStatus("System config update queued (waiting for stitching to finish).");
                         return;
                     }
 
@@ -680,18 +697,18 @@ namespace StitchingImage
             try
             {
                 Logger.Info($"Reloading system config: {reason}");
-                NotifyAh01("System config updating...");
+                NotifyProtocolStatus("System config updating...");
 
                 var loaded = SystemConfig.LoadFromYaml(AppSettings.SystemConfigPath);
                 ApplySystemConfigValues(loaded);
 
                 Logger.Info("System config reloaded successfully.");
-                NotifyAh01("System config update completed.");
+                NotifyProtocolStatus("System config update completed.");
             }
             catch (Exception ex)
             {
                 Logger.Error("Failed to reload system config.", ex);
-                NotifyAh01($"System config update failed: {ex.Message}");
+                NotifyProtocolStatus($"System config update failed: {ex.Message}");
             }
             finally
             {
@@ -772,11 +789,16 @@ namespace StitchingImage
             };
         }
 
-        private bool TryEnsureOutputFolder(out string outputFolder)
+        private bool TryEnsureOutputFolder(out string outputFolder, bool allowPrompt)
         {
             outputFolder = _txtOutput.Text.Trim();
             if (string.IsNullOrWhiteSpace(outputFolder) || !Directory.Exists(outputFolder))
             {
+                if (!allowPrompt)
+                {
+                    return false;
+                }
+
                 using (var dlg = new FolderBrowserDialog
                 {
                     Description = "Select output folder for stitched images...",
@@ -825,21 +847,54 @@ namespace StitchingImage
 
         private async void run_btn_Click(object sender, EventArgs e)
         {
-            if (_store.GroupIds.Count == 0)
+            await ExecuteStitchingAsync(true, true);
+        }
+
+        private async void OnStitchRequested(StitchRequest request)
+        {
+            if (request?.Data == null)
+                return;
+
+            if (InvokeRequired)
             {
-                MessageBox.Show(this, "No groups loaded yet.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                BeginInvoke(new Action(() => OnStitchRequested(request)));
                 return;
             }
 
-            if (!TryEnsureOutputFolder(out var outputFolder))
-                return;
+            // Tony 20260202 Apply stitch request data from AH01 and run stitching.
+            ApplyStitchRequest(request.Data);
+#if DEBUG
+            Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
+            await Task.Delay(TimeSpan.FromSeconds(2));
+            await _connectionManager.SendStitchResultsAsync(request.MessageId, true, string.Empty);
+            return;
+#else
+            var result = await ExecuteStitchingAsync(false, false);
+            await _connectionManager.SendStitchResultsAsync(request.MessageId, result.Success, result.ErrorCode);
+#endif
+        }
+
+        private async Task<StitchExecutionResult> ExecuteStitchingAsync(bool allowPrompt, bool showErrors)
+        {
+            if (_store.GroupIds.Count == 0)
+            {
+                if (showErrors)
+                    MessageBox.Show(this, "No groups loaded yet.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return new StitchExecutionResult(false, "E1002");
+            }
+
+            if (!TryEnsureOutputFolder(out var outputFolder, allowPrompt))
+            {
+                return new StitchExecutionResult(false, "E1002");
+            }
 
             var orderOptions = BuildOrderOptions();
             var jobs = BuildJobs(orderOptions);
             if (jobs.Count == 0)
             {
-                MessageBox.Show(this, "No orders found to stitch.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                if (showErrors)
+                    MessageBox.Show(this, "No orders found to stitch.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return new StitchExecutionResult(false, "E1002");
             }
 
             var runCfg = BuildRunConfig();
@@ -848,16 +903,16 @@ namespace StitchingImage
             _isStitching = true;
             Logger.Info($"Run stitching: method={runCfg.MatchCfg.Method} alpha={runCfg.MatchCfg.ConvertAlpha:0.###} beta={runCfg.MatchCfg.ConvertBeta:0.###} h(tx,ty)=({runCfg.MatchCfg.ManualOffsetHorizontalTx:0.###},{runCfg.MatchCfg.ManualOffsetHorizontalTy:0.###}) v(tx,ty)=({runCfg.MatchCfg.ManualOffsetVerticalTx:0.###},{runCfg.MatchCfg.ManualOffsetVerticalTy:0.###})");
 
-            using (var dialog = new ProcessDialog())
+            try
             {
-                dialog.SetTotalOrders(jobs.Count);
-                dialog.Show(this);
-                _stitchCts = new CancellationTokenSource();
-                var token = _stitchCts.Token;
-                dialog.CancelRequested += () => StopStitching("Processing dialog closed.");
-
-                try
+                using (var dialog = new ProcessDialog())
                 {
+                    dialog.SetTotalOrders(jobs.Count);
+                    dialog.Show(this);
+                    _stitchCts = new CancellationTokenSource();
+                    var token = _stitchCts.Token;
+                    dialog.CancelRequested += () => StopStitching("Processing dialog closed.");
+
                     await Task.Run(() =>
                     {
                         var orderIndex = 0;
@@ -879,31 +934,130 @@ namespace StitchingImage
                     }, token);
 
                     dialog.MarkCompleted();
-                }
-                catch (OperationCanceledException)
-                {
-                    Logger.Warning("Stitching cancelled by user.");
-                }
-                catch (Exception ex)
-                {
-                    Logger.Error("Stitching failed.", ex);
-                    MessageBox.Show(this, $"Stitching failed: {ex.Message}", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-                finally
-                {
                     dialog.Close();
-                    run_btn.Enabled = true;
-                    _isStitching = false;
-                    _stitchCts?.Dispose();
-                    _stitchCts = null;
-                    if (_pendingSystemConfigReload)
-                    {
-                        _pendingSystemConfigReload = false;
-                        ReloadSystemConfig("Pending update after stitching.");
-                    }
+                }
+
+                return new StitchExecutionResult(true, string.Empty);
+            }
+            catch (OperationCanceledException)
+            {
+                Logger.Warning("Stitching cancelled by user.");
+                return new StitchExecutionResult(false, "E2001");
+            }
+            catch (Exception ex)
+            {
+                Logger.Error("Stitching failed.", ex);
+                if (showErrors)
+                    MessageBox.Show(this, $"Stitching failed: {ex.Message}", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return new StitchExecutionResult(false, "E2001");
+            }
+            finally
+            {
+                run_btn.Enabled = true;
+                _isStitching = false;
+                _stitchCts?.Dispose();
+                _stitchCts = null;
+                if (_pendingSystemConfigReload)
+                {
+                    _pendingSystemConfigReload = false;
+                    ReloadSystemConfig("Pending update after stitching.");
                 }
             }
         }
+
+        private void ApplyStitchRequest(StitchPayload data)
+        {
+            if (data == null)
+                return;
+
+            if (!string.IsNullOrWhiteSpace(data.SharedFolder))
+            {
+                lbl_dir.Text = data.SharedFolder;
+                LoadFolder(data.SharedFolder);
+            }
+
+            _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
+            _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
+            ApplySystemConfigToUi();
+        }
+
+        private sealed class StitchExecutionResult
+        {
+            public StitchExecutionResult(bool success, string errorCode)
+            {
+                Success = success;
+                ErrorCode = errorCode;
+            }
+
+            public bool Success { get; }
+            public string ErrorCode { get; }
+        }
+
+#if DEBUG
+        private sealed class ProtocolSample
+        {
+            public string Label { get; set; }
+            public Func<string> Builder { get; set; }
+
+            public override string ToString() => Label;
+        }
+
+        private void InitializeProtocolSamples()
+        {
+            var samples = new[]
+            {
+                new ProtocolSample
+                {
+                    Label = "ISP.LINK.ACK",
+                    Builder = () => BuildAckSample("LINK", "OK", string.Empty)
+                },
+                new ProtocolSample
+                {
+                    Label = "ISP.STITCH.ACK",
+                    Builder = () => BuildAckSample("STITCH", "OK", string.Empty)
+                },
+                new ProtocolSample
+                {
+                    Label = "ISP.STITCH.RESULTS (Success)",
+                    Builder = () => BuildResultsSample(true, string.Empty)
+                },
+                new ProtocolSample
+                {
+                    Label = "ISP.STITCH.RESULTS (Fail)",
+                    Builder = () => BuildResultsSample(false, "E1001")
+                }
+            };
+
+            _cmbProtocolSamples.Items.Clear();
+            _cmbProtocolSamples.Items.AddRange(samples);
+            if (_cmbProtocolSamples.Items.Count > 0)
+                _cmbProtocolSamples.SelectedIndex = 0;
+        }
+
+        private async Task SendProtocolSampleAsync()
+        {
+            if (!(_cmbProtocolSamples.SelectedItem is ProtocolSample sample))
+                return;
+
+            var payload = sample.Builder?.Invoke();
+            if (string.IsNullOrWhiteSpace(payload))
+                return;
+
+            await _connectionManager.SendRawAsync(payload, CancellationToken.None);
+        }
+
+        private static string BuildAckSample(string task, string ack, string error)
+        {
+            return $"{{\"respond\":\"ISP.{task}.ACK\",\"message_id\":1001,\"source\":\"ISP\",\"destination\":\"AH01\",\"task\":\"{task}\",\"action\":\"ACK\",\"timestamp\":\"{DateTime.Now:yyyy-MM-ddTHH:mm:ss}\",\"data\":{{\"ACK\":\"{ack}\",\"errors\":\"{error}\"}}}}";
+        }
+
+        private static string BuildResultsSample(bool success, string error)
+        {
+            var status = success ? 0 : 1;
+            var errors = success ? string.Empty : error;
+            return $"{{\"respond\":\"ISP.STITCH.RESULTS\",\"message_id\":1001,\"source\":\"ISP\",\"destination\":\"AH01\",\"task\":\"STITCH\",\"action\":\"RESULTS\",\"timestamp\":\"{DateTime.Now:yyyy-MM-ddTHH:mm:ss}\",\"data\":{{\"status\":{status},\"errors\":\"{errors}\"}}}}";
+        }
+#endif
 
         private void OpenConfigLocation(object sender, EventArgs e)
         {
