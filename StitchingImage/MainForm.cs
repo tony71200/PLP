@@ -883,6 +883,12 @@ namespace StitchingImage
 #if DEBUG
             Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
             await Task.Delay(TimeSpan.FromSeconds(2));
+            ApplyStitchRequest(request.Data);
+#if DEBUG
+            Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
+            _isStitching = true;
+            await Task.Delay(TimeSpan.FromSeconds(300));
+            _isStitching = false;
             await _connectionManager.SendStitchResultsAsync(request.MessageId, true, string.Empty);
             return;
 #else
@@ -1006,7 +1012,51 @@ namespace StitchingImage
                     lbl_dir.Text = data.SharedFolder;
                     LoadFolder(data.SharedFolder);
                 }
-                catch (Exception ex)
+            }
+        }
+
+        private void ApplyStitchRequest(StitchPayload data)
+        {
+            if (data == null)
+                return;
+
+            if (!string.IsNullOrWhiteSpace(data.SharedFolder))
+            {
+                lbl_dir.Text = data.SharedFolder;
+                LoadFolder(data.SharedFolder);
+            }
+
+            _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
+            _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
+            ApplySystemConfigToUi();
+        }
+
+        private sealed class StitchExecutionResult
+        {
+            public StitchExecutionResult(bool success, string errorCode)
+            {
+                Success = success;
+                ErrorCode = errorCode;
+            }
+
+            public bool Success { get; }
+            public string ErrorCode { get; }
+        }
+
+#if DEBUG
+        private sealed class ProtocolSample
+        {
+            public string Label { get; set; }
+            public Func<string> Builder { get; set; }
+
+            public override string ToString() => Label;
+        }
+
+        private void InitializeProtocolSamples()
+        {
+            var samples = new[]
+            {
+                new ProtocolSample
                 {
                     errorCode = ErrorCodeConnection.SharedFolderUnavailable;
                     errorMessage = $"Failed to load shared folder: {ex.Message}";
