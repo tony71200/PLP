@@ -40,6 +40,9 @@ namespace StitchingImage
         private DateTime _lastSystemConfigWriteUtc;
         private CancellationTokenSource _stitchCts;
         private readonly Color _tcpButtonDefaultColor;
+        private int _lastLoadFileCount;
+        private int _lastLoadParsedCount;
+        private string _lastLoadSampleImagePath;
 
         public MainForm(AppSettings settings)
         {
@@ -311,14 +314,19 @@ namespace StitchingImage
                 .ToArray();
 
             int parsed = 0;
+            _lastLoadSampleImagePath = null;
             foreach (var f in files)
             {
                 ImageInfo info;
                 if (!FilenameParser.TryParse(f, invertX, out info)) continue;
                 _store.Add(info);
                 parsed++;
+                if (_lastLoadSampleImagePath == null)
+                    _lastLoadSampleImagePath = f;
             }
 
+            _lastLoadFileCount = files.Length;
+            _lastLoadParsedCount = parsed;
             _lstGroups.Items.Clear();
             foreach (var gid in _store.GroupIds)
                 _lstGroups.Items.Add(gid);
@@ -865,6 +873,16 @@ namespace StitchingImage
             }
 
             // Tony 20260202 Apply stitch request data from AH01 and run stitching.
+            if (!TryApplyStitchRequest(request.Data, out var errorCode, out var errorMessage))
+            {
+                Logger.Error($"Stitch request rejected: {errorMessage}");
+                StopStitching($"Stitch request rejected: {errorMessage}");
+                await _connectionManager.SendStitchResultsAsync(request.MessageId, false, errorCode);
+                return;
+            }
+#if DEBUG
+            Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
+            await Task.Delay(TimeSpan.FromSeconds(2));
             ApplyStitchRequest(request.Data);
 #if DEBUG
             Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
@@ -885,12 +903,12 @@ namespace StitchingImage
             {
                 if (showErrors)
                     MessageBox.Show(this, "No groups loaded yet.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return new StitchExecutionResult(false, "E1002");
+                return new StitchExecutionResult(false, ErrorCodePLP.DataSharedFolderEmpty);
             }
 
             if (!TryEnsureOutputFolder(out var outputFolder, allowPrompt))
             {
-                return new StitchExecutionResult(false, "E1002");
+                return new StitchExecutionResult(false, ErrorCodePLP.DataImageSaveFailed);
             }
 
             var orderOptions = BuildOrderOptions();
@@ -899,7 +917,7 @@ namespace StitchingImage
             {
                 if (showErrors)
                     MessageBox.Show(this, "No orders found to stitch.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return new StitchExecutionResult(false, "E1002");
+                return new StitchExecutionResult(false, ErrorCodePLP.DataSharedFolderEmpty);
             }
 
             var runCfg = BuildRunConfig();
@@ -947,14 +965,14 @@ namespace StitchingImage
             catch (OperationCanceledException)
             {
                 Logger.Warning("Stitching cancelled by user.");
-                return new StitchExecutionResult(false, "E2001");
+                return new StitchExecutionResult(false, ErrorCodePLP.DataStitchCancelled);
             }
             catch (Exception ex)
             {
                 Logger.Error("Stitching failed.", ex);
                 if (showErrors)
                     MessageBox.Show(this, $"Stitching failed: {ex.Message}", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return new StitchExecutionResult(false, "E2001");
+                return new StitchExecutionResult(false, ErrorCodePLP.DataStitchFailed);
             }
             finally
             {
@@ -966,6 +984,33 @@ namespace StitchingImage
                 {
                     _pendingSystemConfigReload = false;
                     ReloadSystemConfig("Pending update after stitching.");
+                }
+            }
+        }
+
+        private bool TryApplyStitchRequest(StitchPayload data, out string errorCode, out string errorMessage)
+        {
+            errorCode = string.Empty;
+            errorMessage = string.Empty;
+            if (data == null)
+            {
+                errorCode = ErrorCodePLP.DataStitchFailed;
+                errorMessage = "Request payload missing.";
+                return false;
+            }
+
+            if (!string.IsNullOrWhiteSpace(data.SharedFolder))
+            {
+                var timeout = TimeSpan.FromSeconds(3);
+                if (!TryValidateSharedFolder(data.SharedFolder, timeout, out errorCode, out errorMessage))
+                {
+                    return false;
+                }
+
+                try
+                {
+                    lbl_dir.Text = data.SharedFolder;
+                    LoadFolder(data.SharedFolder);
                 }
             }
         }
@@ -984,6 +1029,162 @@ namespace StitchingImage
             _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
             _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
             ApplySystemConfigToUi();
+        }
+
+        private sealed class StitchExecutionResult
+        {
+            public StitchExecutionResult(bool success, string errorCode)
+            {
+                Success = success;
+                ErrorCode = errorCode;
+            }
+
+            public bool Success { get; }
+            public string ErrorCode { get; }
+        }
+
+#if DEBUG
+        private sealed class ProtocolSample
+        {
+            public string Label { get; set; }
+            public Func<string> Builder { get; set; }
+
+            public override string ToString() => Label;
+        }
+
+        private void InitializeProtocolSamples()
+        {
+            var samples = new[]
+            {
+                new ProtocolSample
+                {
+                    errorCode = ErrorCodeConnection.SharedFolderUnavailable;
+                    errorMessage = $"Failed to load shared folder: {ex.Message}";
+                    return false;
+                }
+
+                if (_lastLoadFileCount <= 0)
+                {
+                    errorCode = ErrorCodePLP.DataSharedFolderEmpty;
+                    errorMessage = "Shared folder has no images.";
+                    return false;
+                }
+
+                if (_lastLoadParsedCount <= 0)
+                {
+                    errorCode = ErrorCodePLP.DataImageFormatInvalid;
+                    errorMessage = "No valid images parsed from shared folder.";
+                    return false;
+                }
+
+                if (!TryValidateSampleImage(out errorCode, out errorMessage))
+                {
+                    return false;
+                }
+
+                var expectedCount = Math.Max(0, data.Rows * data.Columns);
+                if (expectedCount > 0 && _lastLoadParsedCount != expectedCount)
+                {
+                    errorCode = _lastLoadParsedCount < expectedCount
+                        ? ErrorCodePLP.DataSharedFolderInsufficient
+                        : ErrorCodePLP.DataImageCountMismatch;
+                    errorMessage = $"Image count mismatch. Expected={expectedCount}, Parsed={_lastLoadParsedCount}.";
+                    return false;
+                }
+            }
+
+            _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
+            _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
+            ApplySystemConfigToUi();
+            return true;
+        }
+
+        private bool TryValidateSharedFolder(string folder, TimeSpan timeout, out string errorCode, out string errorMessage)
+        {
+            errorCode = string.Empty;
+            errorMessage = string.Empty;
+
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                errorCode = ErrorCodeConnection.SharedFolderNotFound;
+                errorMessage = "Shared folder path is empty.";
+                return false;
+            }
+
+            try
+            {
+                var existsTask = Task.Run(() => Directory.Exists(folder));
+                if (!existsTask.Wait(timeout))
+                {
+                    errorCode = ErrorCodeConnection.SharedFolderTimeout;
+                    errorMessage = "Shared folder access timed out.";
+                    return false;
+                }
+
+                if (!existsTask.Result)
+                {
+                    errorCode = ErrorCodeConnection.SharedFolderNotFound;
+                    errorMessage = "Shared folder not found.";
+                    return false;
+                }
+
+                var probeTask = Task.Run(() => Directory.EnumerateFiles(folder).Take(1).Any());
+                if (!probeTask.Wait(timeout))
+                {
+                    errorCode = ErrorCodeConnection.SharedFolderTimeout;
+                    errorMessage = "Shared folder probe timed out.";
+                    return false;
+                }
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                errorCode = ErrorCodeConnection.SharedFolderUnauthorized;
+                errorMessage = $"Shared folder access denied: {ex.Message}";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                errorCode = ErrorCodeConnection.SharedFolderUnavailable;
+                errorMessage = $"Shared folder unavailable: {ex.Message}";
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool TryValidateSampleImage(out string errorCode, out string errorMessage)
+        {
+            errorCode = string.Empty;
+            errorMessage = string.Empty;
+            if (string.IsNullOrWhiteSpace(_lastLoadSampleImagePath))
+                return true;
+
+            try
+            {
+                using (var img = ImageRead.ReadImage(_lastLoadSampleImagePath, OpenCvSharp.ImreadModes.ReducedColor2))
+                {
+                    if (img == null || img.Empty())
+                    {
+                        errorCode = ErrorCodePLP.DataImageReadFailed;
+                        errorMessage = "Sample image read returned empty data.";
+                        return false;
+                    }
+                }
+            }
+            catch (ImageRead.ImageReadException ex)
+            {
+                errorCode = ErrorCodePLP.DataImageReadFailed;
+                errorMessage = $"Sample image read failed: {ex.Message}";
+                return false;
+            }
+            catch (Exception ex)
+            {
+                errorCode = ErrorCodePLP.DataImageReadFailed;
+                errorMessage = $"Sample image read error: {ex.Message}";
+                return false;
+            }
+
+            return true;
         }
 
         private sealed class StitchExecutionResult

@@ -365,7 +365,7 @@ namespace StitchingImage.Connection
                 if (string.Equals(action, "END", StringComparison.OrdinalIgnoreCase))
                 {
                     StitchStopRequested?.Invoke("AH01.STITCH.END received.");
-                    await SendStitchResultsAsync(messageId, false, "E2001");
+                    await SendStitchResultsAsync(messageId, false, ErrorCodePLP.DataStitchCancelled);
                     return;
                 }
 
@@ -379,7 +379,7 @@ namespace StitchingImage.Connection
                 var request = BuildStitchRequest(command, messageId, cmd, action);
                 if (request == null || string.IsNullOrWhiteSpace(request.Data?.SharedFolder))
                 {
-                    await SendAckAsync("STITCH", messageId, "ERROR", "E1002", token);
+                    await SendAckAsync("STITCH", messageId, "ERROR", ErrorCodeConnection.SharedFolderNotFound, token);
                     return;
                 }
 
@@ -402,7 +402,7 @@ namespace StitchingImage.Connection
                 { "data", new Dictionary<string, object>
                     {
                         { "status", success ? 0 : 1 },
-                        { "errors", success ? string.Empty : (errorCode ?? "E2001") }
+                        { "errors", success ? string.Empty : (errorCode ?? ErrorCodePLP.DataStitchFailed) }
                     }
                 }
             };

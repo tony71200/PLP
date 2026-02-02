@@ -149,6 +149,8 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Stitch_Tools\Utils\AlignmentRefinement.cs" />
     <Compile Include="Stitch_Tools\Utils\AppSettings.cs" />
+    <Compile Include="Stitch_Tools\Utils\ErrorCodeConnection.cs" />
+    <Compile Include="Stitch_Tools\Utils\ErrorCodeException.cs" />
     <Compile Include="Stitch_Tools\Utils\ErrorCodePLP.cs" />
     <Compile Include="Stitch_Tools\Utils\ErrorReporter.cs" />
     <Compile Include="Stitch_Tools\Utils\HalconLibraryManager.cs" />
