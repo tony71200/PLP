@@ -14,16 +14,17 @@ namespace StitchingImage.Stitch_Tools.Utils
         private static readonly object _lock = new object();
         private static readonly List<ListBox> _listBoxes = new List<ListBox>();
         private static readonly List<string> _entries = new List<string>();
-        private static string _logFilePath;
+        private static string _logDirectory;
 
         public static void Initialize (ListBox listBox, string logFilePath)
         {
-            _logFilePath = logFilePath;
-            if (!string.IsNullOrWhiteSpace(logFilePath))
+            // Tony 20260202 Split log output by level with per-day files.
+            _logDirectory = logFilePath;
+            if (!string.IsNullOrWhiteSpace(logFilePath) && Path.HasExtension(logFilePath))
+                _logDirectory = Path.GetDirectoryName(logFilePath);
+            if (!string.IsNullOrWhiteSpace(_logDirectory))
             {
-                var dir = Path.GetDirectoryName(logFilePath);
-                if (!string.IsNullOrWhiteSpace (dir)) 
-                    Directory.CreateDirectory(dir);
+                Directory.CreateDirectory(_logDirectory);
             }
 
             RegisterListBox(listBox);
@@ -60,9 +61,12 @@ namespace StitchingImage.Stitch_Tools.Utils
             List<ListBox> listBoxesSnapshot;
             lock (_lock)
             {
-                if (!string.IsNullOrWhiteSpace(_logFilePath))
+                // Tony 20260202 Write logs to LOG_<level>_<YYYYMMDD>.txt files.
+                if (!string.IsNullOrWhiteSpace(_logDirectory))
                 {
-                    File.AppendAllText(_logFilePath, entry + Environment.NewLine);
+                    var fileName = $"LOG_{level.ToString().ToLowerInvariant()}_{DateTime.Now:yyyyMMdd}.txt";
+                    var path = Path.Combine(_logDirectory, fileName);
+                    File.AppendAllText(path, entry + Environment.NewLine);
                 }
 
                 _entries.Add(entry);
