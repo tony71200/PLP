@@ -868,7 +868,9 @@ namespace StitchingImage
             ApplyStitchRequest(request.Data);
 #if DEBUG
             Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
+            _isStitching = true;
             await Task.Delay(TimeSpan.FromSeconds(300));
+            _isStitching = false;
             await _connectionManager.SendStitchResultsAsync(request.MessageId, true, string.Empty);
             return;
 #else
