@@ -693,7 +693,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(186, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(206, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain

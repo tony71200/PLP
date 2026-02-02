@@ -465,6 +465,11 @@ namespace StitchingImage
 
             tcp_txt.Text = message;
             AppendProtocolMessage(_txtIspReceived, $"[{DateTime.Now:HH:mm:ss}] {message}");
+            if (state == ConnectionStateTCP.Connecting || state == ConnectionStateTCP.Connected)
+            {
+                StatusButton(cnt_btn, true);
+            }
+            else StatusButton(cnt_btn, false);
             if (_isStitching && !string.IsNullOrWhiteSpace(message)
                 && message.IndexOf("STOP", StringComparison.OrdinalIgnoreCase) >= 0)
             {
@@ -484,6 +489,24 @@ namespace StitchingImage
             }
 
             target.AppendText(message + Environment.NewLine);
+        }
+
+        private void StatusButton(System.Windows.Forms.Button btn, bool status)
+        {
+            if (btn == null) return;
+            if (btn.InvokeRequired)
+            {
+                btn.BeginInvoke(new Action(() =>  StatusButton(btn, status)));
+                return;
+            }
+            if (status)
+            {
+                btn.BackColor = Color.Green;
+            }
+            else
+            {
+                btn.BackColor= Color.Red;
+            }
         }
 
         private void NotifyAh01(string message)
