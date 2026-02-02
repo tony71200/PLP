@@ -104,6 +104,9 @@ namespace StitchingImage
             _connectionManager.ProtocolData += message => AppendProtocolMessage(_txtIspData, message);
             _connectionManager.ProtocolStatus += message => AppendProtocolMessage(_txtIspStatus, message);
             _connectionManager.StitchRequested += OnStitchRequested;
+            // Tony 20260202 Provide stitching state for TCP BUSY responses.
+            _connectionManager.IsStitching = () => _isStitching;
+            _connectionManager.StitchStopRequested += reason => StopStitching(reason);
             cnt_btn.Click += (s, e) => ToggleConnection();
             tcp_txt.Text = "Disconnected";
             _tcpButtonDefaultColor = cnt_btn.BackColor;
