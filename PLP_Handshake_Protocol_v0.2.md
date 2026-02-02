@@ -70,17 +70,26 @@ Example:
 
 ## 7. Error Code Definition
 
-### 7.1 System / Hardware Errors (E10XX)
+### 7.1 Connection / Shared Folder Errors (CONXXX)
 | Code | Description |
 |----|----|
-| E1001 | No connection |
-| E1002 | Shared folder has no image |
-| E1003 | Out of memory |
+| CON001 | No TCP/IP connection available |
+| CON002 | Shared folder not found |
+| CON003 | Shared folder access timed out |
+| CON004 | Shared folder unavailable or IO error |
+| CON005 | Shared folder access denied |
 
-### 7.2 Stitching Errors (E20XX)
+### 7.2 Stitching / Data Errors (DATXXX)
 | Code | Description |
 |----|----|
-| E2001 | Stitching failure (reserved) |
+| DAT001 | Shared folder has no images |
+| DAT002 | Shared folder has insufficient images |
+| DAT003 | Image read failed |
+| DAT004 | Invalid image format |
+| DAT005 | Image save failed |
+| DAT006 | Stitching failed |
+| DAT007 | Stitching cancelled |
+| DAT008 | Image count mismatch |
 
 ---
 
@@ -197,7 +206,7 @@ Example:
   "timestamp": "2025-12-12T10:00:00",
   "data": {
     "status": 1,
-    "errors": "E1001"
+    "errors": "CON001"
   }
 }
 ```

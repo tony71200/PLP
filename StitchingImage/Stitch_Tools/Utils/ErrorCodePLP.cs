@@ -12,5 +12,15 @@ namespace StitchingImage.Stitch_Tools.Utils
         public const string FuncHalconLibrariesMissing = "FUN001";
         public const string FuncHalconStitchFailed = "FUN002";
         public const string FuncFallbackStitchFailed = "FUN003";
+
+        // Data/IO errors (DAT)
+        public const string DataSharedFolderEmpty = "DAT001";
+        public const string DataSharedFolderInsufficient = "DAT002";
+        public const string DataImageReadFailed = "DAT003";
+        public const string DataImageFormatInvalid = "DAT004";
+        public const string DataImageSaveFailed = "DAT005";
+        public const string DataStitchFailed = "DAT006";
+        public const string DataStitchCancelled = "DAT007";
+        public const string DataImageCountMismatch = "DAT008";
     }
 }
