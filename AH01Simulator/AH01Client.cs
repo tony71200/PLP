@@ -83,12 +83,6 @@ namespace AH01Simulator
                 try { _cts.Cancel(); } catch { }
             }
 
-            if (_readLoop != null)
-            {
-                try { await _readLoop.ConfigureAwait(false); } catch { }
-            }
-            _readLoop = null;
-
             if (_writer != null)
             {
                 try { _writer.Dispose(); } catch { }
@@ -105,7 +99,11 @@ namespace AH01Simulator
                 try { _client.Close(); } catch { }
                 _client = null;
             }
-
+            if (_readLoop != null)
+            {
+                try { await _readLoop.ConfigureAwait(false); } catch { }
+            }
+            _readLoop = null;
             if (_cts != null)
             {
                 try { _cts.Dispose(); } catch { }
@@ -246,8 +244,15 @@ namespace AH01Simulator
                 var task = obj.TryGetValue("task", out var t) ? Convert.ToString(t) : "";
                 var action = obj.TryGetValue("action", out var a) ? Convert.ToString(a) : "";
                 var mid = obj.TryGetValue("message_id", out var m) ? Convert.ToString(m) : "";
+                var data =obj.TryGetValue("data", out var d) ? d : null;
+                var respondString = $"respond={respond}, task={task}, action={action}, message_id={mid}";
+                if (data != null)
+                {
+                    var dataString = Json.Serialize(data);
+                    return $"{respondString}, data={dataString}";
+                }
 
-                return $"respond={respond}, task={task}, action={action}, message_id={mid}";
+                return respondString;
             }
             catch
             {
