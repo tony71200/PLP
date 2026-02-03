@@ -808,7 +808,11 @@ namespace StitchingImage
             {
                 if (!allowPrompt)
                 {
-                    return false;
+                    outputFolder = _lastFolder;
+                    _outputFolder = Path.Combine(outputFolder, "Result");
+                    Directory.CreateDirectory(_outputFolder);
+                    return true;
+                    //return false;
                 }
 
                 using (var dlg = new FolderBrowserDialog
@@ -883,9 +887,10 @@ namespace StitchingImage
             }
 #if DEBUG
             Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
-            _isStitching = true;
-            await Task.Delay(TimeSpan.FromSeconds(300));
-            _isStitching = false;
+            //_isStitching = true;
+            //await Task.Delay(TimeSpan.FromSeconds(300));
+            //_isStitching = false;
+            var result = await ExecuteStitchingAsync(false, false);
             await _connectionManager.SendStitchResultsAsync(request.MessageId, true, string.Empty);
             return;
 #else
@@ -939,7 +944,6 @@ namespace StitchingImage
                         foreach (var job in jobs)
                         {
                             token.ThrowIfCancellationRequested();
-                            orderIndex++;
                             var outputPath = Path.Combine(outputFolder, $"group{job.GroupId}_order{job.Component.ComponentIndex}.tiff");
                             dialog.UpdateStatus(orderIndex, job.GroupId, job.Component.ComponentIndex, job.Component.Points?.Length ?? 0);
 
@@ -950,6 +954,7 @@ namespace StitchingImage
                                 Debug.WriteLine($"Edges total={res.EdgeTransforms.Count}, bad={bad}, fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
                                 Logger.Info($"Component {job.Component.ComponentIndex}: edges={res.EdgeTransforms.Count} bad={bad} fallback={res.EdgeTransforms.Count(er => er.UsedFallback)}");
                             }
+                            orderIndex++;
                         }
                     }, token);
 
@@ -1036,7 +1041,7 @@ namespace StitchingImage
                 }
 
                 var expectedCount = Math.Max(0, data.Rows * data.Columns);
-                if (expectedCount > 0 && _lastLoadParsedCount != expectedCount)
+                if (expectedCount > 0 && _lastLoadParsedCount < expectedCount)
                 {
                     errorCode = _lastLoadParsedCount < expectedCount
                         ? ErrorCodePLP.DataSharedFolderInsufficient
