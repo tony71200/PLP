@@ -118,8 +118,9 @@ namespace StitchingImage
             InitializeProtocolSamples();
             _btnSendToAh01.Click += async (s, e) => await SendProtocolSampleAsync();
 #else
-            // Tony 20260202 Hide protocol tab in Release builds.
-            tabControlMain.TabPages.Remove(tagPageProtocol);
+            // Tony 20260203 Hide protocol sample controls in Release builds.
+            _cmbProtocolSamples.Visible = false;
+            _btnSendToAh01.Visible = false;
 #endif
             StartSystemConfigWatcher();
         }
