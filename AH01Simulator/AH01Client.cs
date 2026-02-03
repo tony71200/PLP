@@ -96,6 +96,7 @@ namespace AH01Simulator
 
             if (_client != null)
             {
+                try { _client.Client?.Shutdown(SocketShutdown.Both); } catch { }
                 try { _client.Close(); } catch { }
                 _client = null;
             }
