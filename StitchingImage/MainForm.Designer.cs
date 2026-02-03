@@ -693,7 +693,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(206, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(226, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain
@@ -984,7 +984,7 @@
             this._lblIspStatus.Dock = System.Windows.Forms.DockStyle.Fill;
             this._lblIspStatus.Location = new System.Drawing.Point(3, 207);
             this._lblIspStatus.Name = "_lblIspStatus";
-            this._lblIspStatus.Size = new System.Drawing.Size(79, 40);
+            this._lblIspStatus.Size = new System.Drawing.Size(79, 39);
             this._lblIspStatus.TabIndex = 5;
             this._lblIspStatus.Text = "Status";
             this._lblIspStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -1026,7 +1026,7 @@
             this._txtIspStatus.Multiline = true;
             this._txtIspStatus.Name = "_txtIspStatus";
             this._txtIspStatus.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this._txtIspStatus.Size = new System.Drawing.Size(686, 34);
+            this._txtIspStatus.Size = new System.Drawing.Size(686, 33);
             this._txtIspStatus.TabIndex = 7;
             // 
             // panelProtocolActions
@@ -1034,10 +1034,20 @@
             this.panelProtocolActions.Controls.Add(this._btnSendToAh01);
             this.panelProtocolActions.Controls.Add(this._cmbProtocolSamples);
             this.panelProtocolActions.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panelProtocolActions.Location = new System.Drawing.Point(88, 250);
+            this.panelProtocolActions.Location = new System.Drawing.Point(88, 249);
             this.panelProtocolActions.Name = "panelProtocolActions";
-            this.panelProtocolActions.Size = new System.Drawing.Size(686, 28);
+            this.panelProtocolActions.Size = new System.Drawing.Size(686, 29);
             this.panelProtocolActions.TabIndex = 8;
+            // 
+            // _btnSendToAh01
+            // 
+            this._btnSendToAh01.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this._btnSendToAh01.Location = new System.Drawing.Point(572, 2);
+            this._btnSendToAh01.Name = "_btnSendToAh01";
+            this._btnSendToAh01.Size = new System.Drawing.Size(110, 23);
+            this._btnSendToAh01.TabIndex = 1;
+            this._btnSendToAh01.Text = "Send to AH01";
+            this._btnSendToAh01.UseVisualStyleBackColor = true;
             // 
             // _cmbProtocolSamples
             // 
@@ -1049,16 +1059,6 @@
             this._cmbProtocolSamples.Name = "_cmbProtocolSamples";
             this._cmbProtocolSamples.Size = new System.Drawing.Size(563, 20);
             this._cmbProtocolSamples.TabIndex = 0;
-            // 
-            // _btnSendToAh01
-            // 
-            this._btnSendToAh01.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this._btnSendToAh01.Location = new System.Drawing.Point(572, 2);
-            this._btnSendToAh01.Name = "_btnSendToAh01";
-            this._btnSendToAh01.Size = new System.Drawing.Size(110, 23);
-            this._btnSendToAh01.TabIndex = 1;
-            this._btnSendToAh01.Text = "Send to AH01";
-            this._btnSendToAh01.UseVisualStyleBackColor = true;
             // 
             // MainForm
             // 

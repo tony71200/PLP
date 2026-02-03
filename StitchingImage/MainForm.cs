@@ -882,10 +882,6 @@ namespace StitchingImage
             }
 #if DEBUG
             Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
-            await Task.Delay(TimeSpan.FromSeconds(2));
-            ApplyStitchRequest(request.Data);
-#if DEBUG
-            Logger.Info("DEBUG: Stitch request received; skipping real run and waiting.");
             _isStitching = true;
             await Task.Delay(TimeSpan.FromSeconds(300));
             _isStitching = false;
@@ -1012,57 +1008,13 @@ namespace StitchingImage
                     lbl_dir.Text = data.SharedFolder;
                     LoadFolder(data.SharedFolder);
                 }
-            }
-        }
-
-        private void ApplyStitchRequest(StitchPayload data)
-        {
-            if (data == null)
-                return;
-
-            if (!string.IsNullOrWhiteSpace(data.SharedFolder))
-            {
-                lbl_dir.Text = data.SharedFolder;
-                LoadFolder(data.SharedFolder);
-            }
-
-            _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
-            _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
-            ApplySystemConfigToUi();
-        }
-
-        private sealed class StitchExecutionResult
-        {
-            public StitchExecutionResult(bool success, string errorCode)
-            {
-                Success = success;
-                ErrorCode = errorCode;
-            }
-
-            public bool Success { get; }
-            public string ErrorCode { get; }
-        }
-
-#if DEBUG
-        private sealed class ProtocolSample
-        {
-            public string Label { get; set; }
-            public Func<string> Builder { get; set; }
-
-            public override string ToString() => Label;
-        }
-
-        private void InitializeProtocolSamples()
-        {
-            var samples = new[]
-            {
-                new ProtocolSample
+                catch (Exception ex)
                 {
                     errorCode = ErrorCodeConnection.SharedFolderUnavailable;
                     errorMessage = $"Failed to load shared folder: {ex.Message}";
+                    Logger.Error(errorMessage, ex);
                     return false;
                 }
-
                 if (_lastLoadFileCount <= 0)
                 {
                     errorCode = ErrorCodePLP.DataSharedFolderEmpty;
@@ -1091,12 +1043,45 @@ namespace StitchingImage
                     errorMessage = $"Image count mismatch. Expected={expectedCount}, Parsed={_lastLoadParsedCount}.";
                     return false;
                 }
+
+                _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
+                _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
+                ApplySystemConfigToUi();
+                return true;
+            }
+
+            // If SharedFolder is null or whitespace, treat as error
+            errorCode = ErrorCodeConnection.SharedFolderNotFound;
+            errorMessage = "Shared folder path is empty.";
+            return false;
+        }
+
+        private void ApplyStitchRequest(StitchPayload data)
+        {
+            if (data == null)
+                return;
+
+            if (!string.IsNullOrWhiteSpace(data.SharedFolder))
+            {
+                lbl_dir.Text = data.SharedFolder;
+                LoadFolder(data.SharedFolder);
             }
 
             _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
             _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
             ApplySystemConfigToUi();
-            return true;
+        }
+
+        private sealed class StitchExecutionResult
+        {
+            public StitchExecutionResult(bool success, string errorCode)
+            {
+                Success = success;
+                ErrorCode = errorCode;
+            }
+
+            public bool Success { get; }
+            public string ErrorCode { get; }
         }
 
         private bool TryValidateSharedFolder(string folder, TimeSpan timeout, out string errorCode, out string errorMessage)
@@ -1186,26 +1171,12 @@ namespace StitchingImage
 
             return true;
         }
-
-        private sealed class StitchExecutionResult
-        {
-            public StitchExecutionResult(bool success, string errorCode)
-            {
-                Success = success;
-                ErrorCode = errorCode;
-            }
-
-            public bool Success { get; }
-            public string ErrorCode { get; }
-        }
-
-#if DEBUG
         private sealed class ProtocolSample
         {
-            public string Label { get; set; }
+            public string LabelProtocol { get; set; }
             public Func<string> Builder { get; set; }
 
-            public override string ToString() => Label;
+            public override string ToString() => LabelProtocol;
         }
 
         private void InitializeProtocolSamples()
@@ -1214,22 +1185,22 @@ namespace StitchingImage
             {
                 new ProtocolSample
                 {
-                    Label = "ISP.LINK.ACK",
+                    LabelProtocol = "ISP.LINK.ACK",
                     Builder = () => BuildAckSample("LINK", "OK", string.Empty)
                 },
                 new ProtocolSample
                 {
-                    Label = "ISP.STITCH.ACK",
+                    LabelProtocol = "ISP.STITCH.ACK",
                     Builder = () => BuildAckSample("STITCH", "OK", string.Empty)
                 },
                 new ProtocolSample
                 {
-                    Label = "ISP.STITCH.RESULTS (Success)",
+                    LabelProtocol = "ISP.STITCH.RESULTS (Success)",
                     Builder = () => BuildResultsSample(true, string.Empty)
                 },
                 new ProtocolSample
                 {
-                    Label = "ISP.STITCH.RESULTS (Fail)",
+                    LabelProtocol = "ISP.STITCH.RESULTS (Fail)",
                     Builder = () => BuildResultsSample(false, "E1001")
                 }
             };
@@ -1263,7 +1234,7 @@ namespace StitchingImage
             var errors = success ? string.Empty : error;
             return $"{{\"respond\":\"ISP.STITCH.RESULTS\",\"message_id\":1001,\"source\":\"ISP\",\"destination\":\"AH01\",\"task\":\"STITCH\",\"action\":\"RESULTS\",\"timestamp\":\"{DateTime.Now:yyyy-MM-ddTHH:mm:ss}\",\"data\":{{\"status\":{status},\"errors\":\"{errors}\"}}}}";
         }
-#endif
+
 
         private void OpenConfigLocation(object sender, EventArgs e)
         {
