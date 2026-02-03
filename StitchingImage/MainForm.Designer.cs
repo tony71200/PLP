@@ -70,18 +70,14 @@
             this.tabPage1 = new System.Windows.Forms.TabPage();
             this._lblStatus = new System.Windows.Forms.Label();
             this.splitOrderPrev = new System.Windows.Forms.SplitContainer();
-            this._canvas = new StitchingImage.Stitch_Tools.DesignControls.PathCanvasControl();
             this._lstGroups = new System.Windows.Forms.ListBox();
             this.tabPage2 = new System.Windows.Forms.TabPage();
-            this._offsetPreview = new StitchingImage.Stitch_Tools.DesignControls.OffsetPreviewControl();
             this.LogtabPage = new System.Windows.Forms.TabPage();
             this.Log_ListBox = new System.Windows.Forms.ListBox();
             this.tabPage_config = new System.Windows.Forms.TabPage();
             this.splitConfig = new System.Windows.Forms.SplitContainer();
             this.groupSystemConfig = new System.Windows.Forms.GroupBox();
-            this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             this.groupStitchConfig = new System.Windows.Forms.GroupBox();
-            this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             this.tagPageProtocol = new System.Windows.Forms.TabPage();
             this.protocolLayout = new System.Windows.Forms.TableLayoutPanel();
             this.groupIsp = new System.Windows.Forms.GroupBox();
@@ -97,6 +93,10 @@
             this.panelProtocolActions = new System.Windows.Forms.Panel();
             this._btnSendToAh01 = new System.Windows.Forms.Button();
             this._cmbProtocolSamples = new System.Windows.Forms.ComboBox();
+            this._canvas = new StitchingImage.Stitch_Tools.DesignControls.PathCanvasControl();
+            this._offsetPreview = new StitchingImage.Stitch_Tools.DesignControls.OffsetPreviewControl();
+            this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
+            this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -757,16 +757,6 @@
             this.splitOrderPrev.SplitterWidth = 2;
             this.splitOrderPrev.TabIndex = 0;
             // 
-            // _canvas
-            // 
-            this._canvas.BackColor = System.Drawing.SystemColors.ControlLightLight;
-            this._canvas.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._canvas.Location = new System.Drawing.Point(0, 0);
-            this._canvas.Margin = new System.Windows.Forms.Padding(1, 0, 1, 0);
-            this._canvas.Name = "_canvas";
-            this._canvas.Size = new System.Drawing.Size(565, 306);
-            this._canvas.TabIndex = 0;
-            // 
             // _lstGroups
             // 
             this._lstGroups.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -790,15 +780,6 @@
             this.tabPage2.TabIndex = 1;
             this.tabPage2.Text = "Settup offset";
             this.tabPage2.UseVisualStyleBackColor = true;
-            // 
-            // _offsetPreview
-            // 
-            this._offsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._offsetPreview.Location = new System.Drawing.Point(2, 1);
-            this._offsetPreview.Margin = new System.Windows.Forms.Padding(6);
-            this._offsetPreview.Name = "_offsetPreview";
-            this._offsetPreview.Size = new System.Drawing.Size(785, 306);
-            this._offsetPreview.TabIndex = 0;
             // 
             // LogtabPage
             // 
@@ -858,14 +839,6 @@
             this.groupSystemConfig.TabStop = false;
             this.groupSystemConfig.Text = "System Setting Config";
             // 
-            // _systemConfigGrid
-            // 
-            this._systemConfigGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._systemConfigGrid.Location = new System.Drawing.Point(3, 18);
-            this._systemConfigGrid.Name = "_systemConfigGrid";
-            this._systemConfigGrid.Size = new System.Drawing.Size(256, 287);
-            this._systemConfigGrid.TabIndex = 0;
-            // 
             // groupStitchConfig
             // 
             this.groupStitchConfig.Controls.Add(this._configGrid);
@@ -876,14 +849,6 @@
             this.groupStitchConfig.TabIndex = 0;
             this.groupStitchConfig.TabStop = false;
             this.groupStitchConfig.Text = "Stitching Config";
-            // 
-            // _configGrid
-            // 
-            this._configGrid.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._configGrid.Location = new System.Drawing.Point(3, 18);
-            this._configGrid.Name = "_configGrid";
-            this._configGrid.Size = new System.Drawing.Size(517, 287);
-            this._configGrid.TabIndex = 0;
             // 
             // tagPageProtocol
             // 
@@ -1059,6 +1024,41 @@
             this._cmbProtocolSamples.Name = "_cmbProtocolSamples";
             this._cmbProtocolSamples.Size = new System.Drawing.Size(563, 20);
             this._cmbProtocolSamples.TabIndex = 0;
+            // 
+            // _canvas
+            // 
+            this._canvas.BackColor = System.Drawing.SystemColors.ControlLightLight;
+            this._canvas.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._canvas.Location = new System.Drawing.Point(0, 0);
+            this._canvas.Margin = new System.Windows.Forms.Padding(1, 0, 1, 0);
+            this._canvas.Name = "_canvas";
+            this._canvas.Size = new System.Drawing.Size(565, 306);
+            this._canvas.TabIndex = 0;
+            // 
+            // _offsetPreview
+            // 
+            this._offsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._offsetPreview.Location = new System.Drawing.Point(2, 1);
+            this._offsetPreview.Margin = new System.Windows.Forms.Padding(6);
+            this._offsetPreview.Name = "_offsetPreview";
+            this._offsetPreview.Size = new System.Drawing.Size(785, 306);
+            this._offsetPreview.TabIndex = 0;
+            // 
+            // _systemConfigGrid
+            // 
+            this._systemConfigGrid.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._systemConfigGrid.Location = new System.Drawing.Point(3, 18);
+            this._systemConfigGrid.Name = "_systemConfigGrid";
+            this._systemConfigGrid.Size = new System.Drawing.Size(256, 287);
+            this._systemConfigGrid.TabIndex = 0;
+            // 
+            // _configGrid
+            // 
+            this._configGrid.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._configGrid.Location = new System.Drawing.Point(3, 18);
+            this._configGrid.Name = "_configGrid";
+            this._configGrid.Size = new System.Drawing.Size(517, 287);
+            this._configGrid.TabIndex = 0;
             // 
             // MainForm
             // 
