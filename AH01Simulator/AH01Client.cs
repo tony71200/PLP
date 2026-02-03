@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
@@ -11,6 +12,9 @@ using System.Web.Script.Serialization;
 
 namespace AH01Simulator
 {
+    /// <summary>
+    /// UI-friendly container for a simulator action.
+    /// </summary>
     public sealed class SimulateCase
     {
         public string Name { get; set; } = string.Empty;
@@ -20,7 +24,10 @@ namespace AH01Simulator
         public override string ToString() => $"{Name}: {Code}" ?? base.ToString();
     }
 
-    public sealed class  StitchStartOptions 
+    /// <summary>
+    /// Stitching payload values that map to the AH01.STITCH.START command.
+    /// </summary>
+    public sealed class StitchStartOptions 
     {
         public string SharedFolder { get; set; } = string.Empty;
         public int Rows { get; set; }
@@ -31,6 +38,9 @@ namespace AH01Simulator
         public double Overlap { get; set; } = 0.03;
         public double Resolution { get; set; } = 0.0065;
     }
+    /// <summary>
+    /// TCP client wrapper that sends AH01 protocol commands and exposes Rx/Tx events.
+    /// </summary>
     public sealed class AH01Client : IDisposable
     {
         private static readonly JavaScriptSerializer Json = new JavaScriptSerializer();
@@ -38,6 +48,7 @@ namespace AH01Simulator
         private TcpClient _client;
         private StreamReader _reader;
         private StreamWriter _writer;
+        private IPEndPoint _localEndpoint;
 
         private CancellationTokenSource _cts;
         private Task _readLoop;
@@ -54,11 +65,15 @@ namespace AH01Simulator
 
         public void Dispose() => DisconnectAsync().GetAwaiter().GetResult();
 
+        /// <summary>
+        /// Connect to the ISP host using an optional local bind endpoint.
+        /// </summary>
         public async Task ConnectAsync(string host, int port)
         {
             await DisconnectAsync().ConfigureAwait(false);
 
-            _client = new TcpClient { NoDelay = true };
+            _client = _localEndpoint != null ? new TcpClient(_localEndpoint) : new TcpClient();
+            _client.NoDelay = true;
             EmitLog($"Connecting to {host}:{port}...");
             await _client.ConnectAsync(host, port).ConfigureAwait(false);
 
@@ -76,8 +91,16 @@ namespace AH01Simulator
             ConnectionChanged?.Invoke(this, true);
         }
 
+        /// <summary>
+        /// Gracefully disconnect and notify the host when possible.
+        /// </summary>
         public async Task DisconnectAsync()
         {
+            if (IsConnected)
+            {
+                try { await SendLinkEndAsync().ConfigureAwait(false); } catch { }
+            }
+
             if (_cts != null)
             {
                 try { _cts.Cancel(); } catch { }
@@ -114,6 +137,9 @@ namespace AH01Simulator
             EmitLog("[OK]Disconnected.");
         }
         #region call func
+        /// <summary>
+        /// Send AH01.LINK.START (heartbeat) command.
+        /// </summary>
         public async Task SendHeartbeatAsync(bool useDuplicateMessageId)
         {
             EnsureConnected();
@@ -130,6 +156,9 @@ namespace AH01Simulator
             await SendJsonAsync(payload).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Send AH01.STITCH.START with user payload.
+        /// </summary>
         public async Task SendStitchStartAsync(StitchStartOptions opts)
         {
             EnsureConnected();
@@ -156,12 +185,33 @@ namespace AH01Simulator
             await SendJsonAsync(payload).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Send AH01.STITCH.END to mark the task completion.
+        /// </summary>
         public async Task SendStitchEndAsync()
         {
             EnsureConnected();
             var payload = BuildCommand(
                 cmd: "AH01.STITCH.END",
                 task: "STITCH",
+                action: "END",
+                messageId: NextMessageId(),
+                data: new Dictionary<string, object>()
+            );
+            await SendJsonAsync(payload).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Send AH01.LINK.END to notify the host before disconnecting.
+        /// </summary>
+        public async Task SendLinkEndAsync()
+        {
+            if (!IsConnected)
+                return;
+
+            var payload = BuildCommand(
+                cmd: "AH01.LINK.END",
+                task: "LINK",
                 action: "END",
                 messageId: NextMessageId(),
                 data: new Dictionary<string, object>()
@@ -267,6 +317,26 @@ namespace AH01Simulator
         }
 
         private void EmitLog(string msg) => Log?.Invoke(this, msg);
+
+        /// <summary>
+        /// Configure a static local endpoint for the next connection.
+        /// </summary>
+        public void SetLocalEndpoint(string ip, int port)
+        {
+            if (string.IsNullOrWhiteSpace(ip))
+            {
+                _localEndpoint = null;
+                return;
+            }
+
+            if (!IPAddress.TryParse(ip, out var address))
+            {
+                _localEndpoint = null;
+                return;
+            }
+
+            _localEndpoint = new IPEndPoint(address, port);
+        }
 
         private async Task ReadLoopAsync(CancellationToken ct)
         {

@@ -36,6 +36,15 @@
             this._root = new System.Windows.Forms.TableLayoutPanel();
             this.tb_connect = new System.Windows.Forms.TableLayoutPanel();
             this.panel2 = new System.Windows.Forms.Panel();
+            this.grp_clientEndpoint = new System.Windows.Forms.GroupBox();
+            this.tbl_clientEndpoint = new System.Windows.Forms.TableLayoutPanel();
+            this.lbl_clientMode = new System.Windows.Forms.Label();
+            this._cbIpMode = new System.Windows.Forms.ComboBox();
+            this.lbl_clientHost = new System.Windows.Forms.Label();
+            this._txtClientHost = new System.Windows.Forms.TextBox();
+            this.lbl_clientPort = new System.Windows.Forms.Label();
+            this._txtClientPort = new System.Windows.Forms.TextBox();
+            this._btnCheckClient = new System.Windows.Forms.Button();
             this.grp_simulate = new System.Windows.Forms.GroupBox();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this._cbCases = new System.Windows.Forms.ComboBox();
@@ -51,6 +60,8 @@
             this._lblStatus = new System.Windows.Forms.ToolStripStatusLabel();
             this._root.SuspendLayout();
             this.tb_connect.SuspendLayout();
+            this.grp_clientEndpoint.SuspendLayout();
+            this.tbl_clientEndpoint.SuspendLayout();
             this.grp_simulate.SuspendLayout();
             this.tableLayoutPanel1.SuspendLayout();
             this.groupBox1.SuspendLayout();
@@ -120,19 +131,20 @@
             this._root.ColumnCount = 1;
             this._root.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this._root.Controls.Add(this.tb_connect, 0, 0);
-            this._root.Controls.Add(this.grp_simulate, 0, 1);
-            this._root.Controls.Add(this.groupBox1, 0, 2);
-            this._root.Controls.Add(this.groupBox2, 0, 3);
+            this._root.Controls.Add(this.grp_clientEndpoint, 0, 1);
+            this._root.Controls.Add(this.grp_simulate, 0, 2);
+            this._root.Controls.Add(this.groupBox1, 0, 3);
+            this._root.Controls.Add(this.groupBox2, 0, 4);
             this._root.Dock = System.Windows.Forms.DockStyle.Fill;
             this._root.Location = new System.Drawing.Point(0, 0);
             this._root.Name = "_root";
             this._root.Padding = new System.Windows.Forms.Padding(10);
-            this._root.RowCount = 4;
+            this._root.RowCount = 5;
             this._root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 39F));
+            this._root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 72F));
             this._root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 72F));
             this._root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 146F));
             this._root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this._root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this._root.Size = new System.Drawing.Size(524, 450);
             this._root.TabIndex = 2;
             // 
@@ -168,14 +180,121 @@
             this.panel2.Size = new System.Drawing.Size(88, 27);
             this.panel2.TabIndex = 5;
             // 
+            // grp_clientEndpoint
+            // 
+            this.grp_clientEndpoint.Controls.Add(this.tbl_clientEndpoint);
+            this.grp_clientEndpoint.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grp_clientEndpoint.Location = new System.Drawing.Point(13, 52);
+            this.grp_clientEndpoint.Name = "grp_clientEndpoint";
+            this.grp_clientEndpoint.Size = new System.Drawing.Size(498, 66);
+            this.grp_clientEndpoint.TabIndex = 1;
+            this.grp_clientEndpoint.TabStop = false;
+            this.grp_clientEndpoint.Text = "Client IP/Port";
+            // 
+            // tbl_clientEndpoint
+            // 
+            this.tbl_clientEndpoint.ColumnCount = 7;
+            this.tbl_clientEndpoint.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 55F));
+            this.tbl_clientEndpoint.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 90F));
+            this.tbl_clientEndpoint.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 65F));
+            this.tbl_clientEndpoint.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tbl_clientEndpoint.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 70F));
+            this.tbl_clientEndpoint.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 70F));
+            this.tbl_clientEndpoint.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 80F));
+            this.tbl_clientEndpoint.Controls.Add(this.lbl_clientMode, 0, 0);
+            this.tbl_clientEndpoint.Controls.Add(this._cbIpMode, 1, 0);
+            this.tbl_clientEndpoint.Controls.Add(this.lbl_clientHost, 2, 0);
+            this.tbl_clientEndpoint.Controls.Add(this._txtClientHost, 3, 0);
+            this.tbl_clientEndpoint.Controls.Add(this.lbl_clientPort, 4, 0);
+            this.tbl_clientEndpoint.Controls.Add(this._txtClientPort, 5, 0);
+            this.tbl_clientEndpoint.Controls.Add(this._btnCheckClient, 6, 0);
+            this.tbl_clientEndpoint.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tbl_clientEndpoint.Location = new System.Drawing.Point(3, 18);
+            this.tbl_clientEndpoint.Name = "tbl_clientEndpoint";
+            this.tbl_clientEndpoint.RowCount = 1;
+            this.tbl_clientEndpoint.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tbl_clientEndpoint.Size = new System.Drawing.Size(492, 45);
+            this.tbl_clientEndpoint.TabIndex = 0;
+            // 
+            // lbl_clientMode
+            // 
+            this.lbl_clientMode.AutoSize = true;
+            this.lbl_clientMode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lbl_clientMode.Location = new System.Drawing.Point(3, 0);
+            this.lbl_clientMode.Name = "lbl_clientMode";
+            this.lbl_clientMode.Size = new System.Drawing.Size(49, 45);
+            this.lbl_clientMode.TabIndex = 0;
+            this.lbl_clientMode.Text = "Mode:";
+            this.lbl_clientMode.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _cbIpMode
+            // 
+            this._cbIpMode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._cbIpMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._cbIpMode.FormattingEnabled = true;
+            this._cbIpMode.Location = new System.Drawing.Point(58, 3);
+            this._cbIpMode.Name = "_cbIpMode";
+            this._cbIpMode.Size = new System.Drawing.Size(84, 20);
+            this._cbIpMode.TabIndex = 1;
+            // 
+            // lbl_clientHost
+            // 
+            this.lbl_clientHost.AutoSize = true;
+            this.lbl_clientHost.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lbl_clientHost.Location = new System.Drawing.Point(148, 0);
+            this.lbl_clientHost.Name = "lbl_clientHost";
+            this.lbl_clientHost.Size = new System.Drawing.Size(59, 45);
+            this.lbl_clientHost.TabIndex = 2;
+            this.lbl_clientHost.Text = "Client IP:";
+            this.lbl_clientHost.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _txtClientHost
+            // 
+            this._txtClientHost.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtClientHost.Location = new System.Drawing.Point(213, 3);
+            this._txtClientHost.Name = "_txtClientHost";
+            this._txtClientHost.Size = new System.Drawing.Size(77, 22);
+            this._txtClientHost.TabIndex = 3;
+            this._txtClientHost.Text = "127.0.0.1";
+            // 
+            // lbl_clientPort
+            // 
+            this.lbl_clientPort.AutoSize = true;
+            this.lbl_clientPort.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lbl_clientPort.Location = new System.Drawing.Point(296, 0);
+            this.lbl_clientPort.Name = "lbl_clientPort";
+            this.lbl_clientPort.Size = new System.Drawing.Size(64, 45);
+            this.lbl_clientPort.TabIndex = 4;
+            this.lbl_clientPort.Text = "Client Port:";
+            this.lbl_clientPort.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _txtClientPort
+            // 
+            this._txtClientPort.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtClientPort.Location = new System.Drawing.Point(366, 3);
+            this._txtClientPort.Name = "_txtClientPort";
+            this._txtClientPort.Size = new System.Drawing.Size(64, 22);
+            this._txtClientPort.TabIndex = 5;
+            this._txtClientPort.Text = "0";
+            // 
+            // _btnCheckClient
+            // 
+            this._btnCheckClient.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this._btnCheckClient.Location = new System.Drawing.Point(420, 3);
+            this._btnCheckClient.Name = "_btnCheckClient";
+            this._btnCheckClient.Size = new System.Drawing.Size(69, 23);
+            this._btnCheckClient.TabIndex = 6;
+            this._btnCheckClient.Text = "Check";
+            this._btnCheckClient.UseVisualStyleBackColor = true;
+            // 
             // grp_simulate
             // 
             this.grp_simulate.Controls.Add(this.tableLayoutPanel1);
             this.grp_simulate.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grp_simulate.Location = new System.Drawing.Point(13, 52);
+            this.grp_simulate.Location = new System.Drawing.Point(13, 124);
             this.grp_simulate.Name = "grp_simulate";
             this.grp_simulate.Size = new System.Drawing.Size(498, 66);
-            this.grp_simulate.TabIndex = 1;
+            this.grp_simulate.TabIndex = 2;
             this.grp_simulate.TabStop = false;
             this.grp_simulate.Text = "Simulate Case";
             // 
@@ -219,10 +338,10 @@
             // 
             this.groupBox1.Controls.Add(this.splitContainer1);
             this.groupBox1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox1.Location = new System.Drawing.Point(13, 124);
+            this.groupBox1.Location = new System.Drawing.Point(13, 196);
             this.groupBox1.Name = "groupBox1";
             this.groupBox1.Size = new System.Drawing.Size(498, 140);
-            this.groupBox1.TabIndex = 2;
+            this.groupBox1.TabIndex = 3;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Send logger";
             // 
@@ -277,10 +396,10 @@
             // 
             this.groupBox2.Controls.Add(this._rtbReceived);
             this.groupBox2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.groupBox2.Location = new System.Drawing.Point(13, 270);
+            this.groupBox2.Location = new System.Drawing.Point(13, 342);
             this.groupBox2.Name = "groupBox2";
             this.groupBox2.Size = new System.Drawing.Size(498, 167);
-            this.groupBox2.TabIndex = 3;
+            this.groupBox2.TabIndex = 4;
             this.groupBox2.TabStop = false;
             this.groupBox2.Text = "Received logger";
             // 
@@ -334,6 +453,9 @@
             this._root.ResumeLayout(false);
             this.tb_connect.ResumeLayout(false);
             this.tb_connect.PerformLayout();
+            this.grp_clientEndpoint.ResumeLayout(false);
+            this.tbl_clientEndpoint.ResumeLayout(false);
+            this.tbl_clientEndpoint.PerformLayout();
             this.grp_simulate.ResumeLayout(false);
             this.tableLayoutPanel1.ResumeLayout(false);
             this.groupBox1.ResumeLayout(false);
@@ -372,6 +494,14 @@
         private System.Windows.Forms.StatusStrip _statusStrip;
         private System.Windows.Forms.ToolStripStatusLabel _lblDot;
         private System.Windows.Forms.ToolStripStatusLabel _lblStatus;
+        private System.Windows.Forms.GroupBox grp_clientEndpoint;
+        private System.Windows.Forms.TableLayoutPanel tbl_clientEndpoint;
+        private System.Windows.Forms.Label lbl_clientMode;
+        private System.Windows.Forms.ComboBox _cbIpMode;
+        private System.Windows.Forms.Label lbl_clientHost;
+        private System.Windows.Forms.TextBox _txtClientHost;
+        private System.Windows.Forms.Label lbl_clientPort;
+        private System.Windows.Forms.TextBox _txtClientPort;
+        private System.Windows.Forms.Button _btnCheckClient;
     }
 }
-

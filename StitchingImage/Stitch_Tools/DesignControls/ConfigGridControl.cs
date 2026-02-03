@@ -10,6 +10,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
     public sealed class ConfigGridControl : UserControl
     {
         private readonly DataGridView _grid;
+        private readonly HashSet<string> _highlightKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private Color _highlightColor = Color.LightBlue;
         private IEditableConfig _config;
         private Action _saveAction;
         private bool _isRefreshing;
@@ -71,6 +73,24 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             LoadConfigToGrid();
         }
 
+        public void HighlightKeys(IEnumerable<string> keys, Color? highlightColor = null)
+        {
+            _highlightKeys.Clear();
+            if (keys != null)
+            {
+                foreach (var key in keys)
+                {
+                    if (!string.IsNullOrWhiteSpace(key))
+                        _highlightKeys.Add(key.Trim());
+                }
+            }
+
+            if (highlightColor.HasValue)
+                _highlightColor = highlightColor.Value;
+
+            ApplyHighlights();
+        }
+
         private void LoadConfigToGrid()
         {
             if (_config == null)
@@ -91,6 +111,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     row.Cells[1].ReadOnly = true;
             }
             _isRefreshing = false;
+            ApplyHighlights();
         }
 
         private void OnCellEndEdit(object sender, DataGridViewCellEventArgs e)
@@ -139,6 +160,22 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     return formattable.ToString(null, CultureInfo.InvariantCulture);
                 default:
                     return value.ToString();
+            }
+        }
+
+        private void ApplyHighlights()
+        {
+            if (_grid.Rows.Count == 0)
+                return;
+
+            foreach (DataGridViewRow row in _grid.Rows)
+            {
+                var key = row.Cells[0].Value?.ToString();
+                if (string.IsNullOrWhiteSpace(key))
+                    continue;
+
+                var shouldHighlight = _highlightKeys.Contains(key);
+                row.Cells[1].Style.BackColor = shouldHighlight ? _highlightColor : SystemColors.Window;
             }
         }
     }

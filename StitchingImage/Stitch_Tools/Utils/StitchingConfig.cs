@@ -81,9 +81,9 @@ namespace StitchingImage.Stitch_Tools.Utils
         public double ManualOffsetHorizontalTy { get; set; }
         public double ManualOffsetVerticalTx { get; set; }
         public double ManualOffsetVerticalTy { get; set; }
-        public int PhaseCorrFractionW { get; set; } = 3;
-        public int PhaseCorrFractionH { get; set; } = 3;
-        public int PhaseCorrFractionSpecial { get; set; } = 2;
+        public double PhaseCorrFractionW { get; set; } = 3;
+        public double PhaseCorrFractionH { get; set; } = 3;
+        public double PhaseCorrFractionSpecial { get; set; } = 2;
         public double PhaseCorrMinResponse { get; set; } = 0.1;
 
         public StitchingConfig Clone() => (StitchingConfig)MemberwiseClone();
@@ -414,7 +414,7 @@ namespace StitchingImage.Stitch_Tools.Utils
                         error = "Invalid ManualOffsetVerticalTy value.";
                         return false;
                     case nameof(PhaseCorrFractionW):
-                        if (int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pcw))
+                        if (TryParseDouble(rawValue, out var pcw))
                         {
                             PhaseCorrFractionW = pcw;
                             return true;
@@ -422,7 +422,7 @@ namespace StitchingImage.Stitch_Tools.Utils
                         error = "Invalid PhaseCorrFractionW value.";
                         return false;
                     case nameof(PhaseCorrFractionH):
-                        if (int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pch))
+                        if (TryParseDouble(rawValue, out var pch))
                         {
                             PhaseCorrFractionH = pch;
                             return true;
@@ -430,7 +430,7 @@ namespace StitchingImage.Stitch_Tools.Utils
                         error = "Invalid PhaseCorrFractionH value.";
                         return false;
                     case nameof(PhaseCorrFractionSpecial):
-                        if (int.TryParse(rawValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out var pcs))
+                        if (TryParseDouble(rawValue, out var pcs))
                         {
                             PhaseCorrFractionSpecial = pcs;
                             return true;

@@ -50,14 +50,14 @@ namespace StitchingImage.Stitch_Tools.Matcher
                     else { aSide = "bottom"; bSide = "top"; }
                 }
 
-                var fractionW = _cfg.PhaseCorrFractionW / 100d;
-                var fractionH = _cfg.PhaseCorrFractionH / 100d;
+                var fractionW = NormalizeFraction(_cfg.PhaseCorrFractionW);
+                var fractionH = NormalizeFraction(_cfg.PhaseCorrFractionH);
                 var result = TryMatchPhaseCorr(imgAWork, imgBWork, aSide, bSide, fractionW, fractionH,
                     scaleAWork, scaleBWork, aOrig, bOrig, direction, dxRobot, dyRobot, out var failReason);
 
                 if (result == null && isSpecialGap && _cfg.PhaseCorrFractionSpecial > 0)
                 {
-                    var specialFractionW = _cfg.PhaseCorrFractionSpecial / 100d;
+                    var specialFractionW = NormalizeFraction(_cfg.PhaseCorrFractionSpecial);
                     result = TryMatchPhaseCorr(imgAWork, imgBWork, aSide, bSide, specialFractionW, fractionH,
                         scaleAWork, scaleBWork, aOrig, bOrig, direction, dxRobot, dyRobot, out failReason);
                 }
@@ -255,6 +255,13 @@ namespace StitchingImage.Stitch_Tools.Matcher
             oy = y;
             
             return new Mat(img, new Rect(x, y, cropW, cropH));
+        }
+
+        private static double NormalizeFraction(double value)
+        {
+            if (value <= 0)
+                return 0;
+            return value > 1.0 ? value / 100d : value;
         }
 
         private static Mat CropBorderRoi(Mat img, string side, int fractionW, int fractionH, int minPx, out int ox, out int oy)

@@ -14,6 +14,7 @@ namespace AH01Simulator
         [STAThread]
         static void Main()
         {
+            // WinForms bootstrap for the AH01 Simulator UI.
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new Simulator());
