@@ -96,6 +96,7 @@
             | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.listB_Processing.FormattingEnabled = true;
+            this.listB_Processing.HorizontalScrollbar = true;
             this.listB_Processing.ItemHeight = 12;
             this.listB_Processing.Location = new System.Drawing.Point(12, 119);
             this.listB_Processing.Name = "listB_Processing";

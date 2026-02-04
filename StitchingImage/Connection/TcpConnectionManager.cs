@@ -232,6 +232,7 @@ namespace StitchingImage.Connection
         {
             var buffer = new byte[4096];
             var sb = new StringBuilder();
+            var disconnected = false;
             try
             {
                 using (var stream = client.GetStream())
@@ -246,7 +247,10 @@ namespace StitchingImage.Connection
 
                         var read = await stream.ReadAsync(buffer, 0, buffer.Length, token);
                         if (read <= 0)
+                        {
+                            disconnected = true;
                             break;
+                        }
 
                         sb.Append(Encoding.UTF8.GetString(buffer, 0, read));
                         await DrainReceiveBuffer(sb, token);
@@ -260,6 +264,14 @@ namespace StitchingImage.Connection
             catch (Exception ex)
             {
                 Logger.Warning($"TCP receive loop error: {ex.Message}");
+            }
+            finally
+            {
+                if (disconnected && !token.IsCancellationRequested)
+                {
+                    CloseClient();
+                    UpdateState(ConnectionStateTCP.Disconnected, "Client disconnected.");
+                }
             }
         }
 

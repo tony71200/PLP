@@ -26,6 +26,7 @@ namespace StitchingImage
         private readonly ImageStore _store = new ImageStore();
         private OrderedGroupResult _current;
         private int? _currentGroupId;
+        private int? _requestedGroupId;
         private string _lastFolder;
         private string _outputFolder;
         private readonly StitchingConfig _matchConfig;
@@ -491,7 +492,7 @@ namespace StitchingImage
                 return;
             }
 
-            tcp_txt.Text = message;
+            tcp_txt.Text = state == ConnectionStateTCP.Disconnected ? string.Empty : message;
             AppendProtocolMessage(_txtIspReceived, $"[{DateTime.Now:HH:mm:ss}] {message}");
             if (state == ConnectionStateTCP.Connecting || state == ConnectionStateTCP.Connected)
             {
@@ -774,7 +775,6 @@ namespace StitchingImage
             matchCfg.WorkMegapix = 10;
             matchCfg.CoarseWorkMegapix = 2;
             matchCfg.FineWorkMegapix = 10;
-            matchCfg.RoiMatchFraction = 0.35;
             matchCfg.RansacThresh = 5;
             matchCfg.EnforceRobotDirection = true;
             matchCfg.MaxPerpOffsetPx = 10;
@@ -808,9 +808,10 @@ namespace StitchingImage
             {
                 if (!allowPrompt)
                 {
-                    outputFolder = _lastFolder;
-                    _outputFolder = Path.Combine(outputFolder, "Result");
-                    Directory.CreateDirectory(_outputFolder);
+                    outputFolder = Path.Combine(_lastFolder, "RESULT");
+                    _outputFolder = outputFolder;
+                    PrepareOutputFolder(outputFolder);
+                    _txtOutput.Text = outputFolder;
                     return true;
                     //return false;
                 }
@@ -835,16 +836,43 @@ namespace StitchingImage
             return true;
         }
 
+        private static void PrepareOutputFolder(string folder)
+        {
+            if (string.IsNullOrWhiteSpace(folder))
+                return;
+
+            if (Directory.Exists(folder))
+            {
+                foreach (var file in Directory.EnumerateFiles(folder))
+                {
+                    try { File.Delete(file); } catch { }
+                }
+
+                foreach (var dir in Directory.EnumerateDirectories(folder))
+                {
+                    try { Directory.Delete(dir, true); } catch { }
+                }
+            }
+
+            Directory.CreateDirectory(folder);
+        }
+
         private sealed class StitchJob
         {
             public int GroupId { get; set; }
             public OrderComponent Component { get; set; }
         }
 
-        private List<StitchJob> BuildJobs(OrderOptions options)
+        private List<StitchJob> BuildJobs(OrderOptions options, int? targetGroupId)
         {
             var jobs = new List<StitchJob>();
-            foreach (var groupId in _store.GroupIds)
+            var groupIds = _store.GroupIds;
+            if (targetGroupId.HasValue && targetGroupId.Value >= 0 && groupIds.Contains(targetGroupId.Value))
+            {
+                groupIds = new List<int> { targetGroupId.Value };
+            }
+
+            foreach (var groupId in groupIds)
             {
                 if (!_store.TryGetGroup(groupId, out var images)) continue;
                 var result = RobotOrderer.BuildOrdersForGroup(groupId, images, options);
@@ -863,6 +891,7 @@ namespace StitchingImage
 
         private async void run_btn_Click(object sender, EventArgs e)
         {
+            _requestedGroupId = null;
             await ExecuteStitchingAsync(true, true);
         }
 
@@ -914,7 +943,8 @@ namespace StitchingImage
             }
 
             var orderOptions = BuildOrderOptions();
-            var jobs = BuildJobs(orderOptions);
+            var targetGroupId = _requestedGroupId;
+            var jobs = BuildJobs(orderOptions, targetGroupId);
             if (jobs.Count == 0)
             {
                 if (showErrors)
@@ -980,6 +1010,7 @@ namespace StitchingImage
             {
                 run_btn.Enabled = true;
                 _isStitching = false;
+                _requestedGroupId = null;
                 _stitchCts?.Dispose();
                 _stitchCts = null;
                 if (_pendingSystemConfigReload)
@@ -1003,6 +1034,7 @@ namespace StitchingImage
 
             if (!string.IsNullOrWhiteSpace(data.SharedFolder))
             {
+                _systemConfig.SaveMode = SaveMode.Full;
                 var timeout = TimeSpan.FromSeconds(3);
                 if (!TryValidateSharedFolder(data.SharedFolder, timeout, out errorCode, out errorMessage))
                 {
@@ -1052,6 +1084,33 @@ namespace StitchingImage
 
                 _systemConfig.StartCorner = (StartCorner)Math.Max(0, Math.Min(3, data.StartPoint));
                 _systemConfig.RobotMovement = (RobotMovement)Math.Max(0, Math.Min(3, data.Direction));
+
+                var overlapRaw = data.Overlap;
+                var overlapFraction = overlapRaw > 1.0 ? overlapRaw / 100d : overlapRaw;
+                if (overlapRaw > 0)
+                {
+                    _matchConfig.PhaseCorrFractionW = overlapRaw;
+                    _matchConfig.PhaseCorrFractionH = overlapRaw;
+                    _matchConfig.RoiMatchFraction = overlapFraction;
+                    _configGrid.RefreshValues();
+                    _configGrid.HighlightKeys(new[]
+                    {
+                        nameof(StitchingConfig.PhaseCorrFractionW),
+                        nameof(StitchingConfig.PhaseCorrFractionH),
+                        nameof(StitchingConfig.RoiMatchFraction)
+                    });
+                }
+
+                _requestedGroupId = data.GroupId;
+                if (_requestedGroupId == -1 || !_store.GroupIds.Contains(_requestedGroupId.Value))
+                {
+                    _requestedGroupId = null;
+                }
+                else if (_lstGroups.Items.Contains(_requestedGroupId.Value))
+                {
+                    _lstGroups.SelectedItem = _requestedGroupId.Value;
+                }
+
                 ApplySystemConfigToUi();
                 return true;
             }
@@ -1069,6 +1128,7 @@ namespace StitchingImage
 
             if (!string.IsNullOrWhiteSpace(data.SharedFolder))
             {
+                _systemConfig.SaveMode = SaveMode.Full;
                 lbl_dir.Text = data.SharedFolder;
                 LoadFolder(data.SharedFolder);
             }
