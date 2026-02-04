@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using HalconDotNet;
 using System.Xml.Linq;
+using System.Runtime.InteropServices;
 
 namespace StitchingImage.Stitch_Tools.RobotManager
 {
@@ -483,18 +484,80 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             if (SaveMode == SaveMode.Full)
             {
-                // OpenCV uses libtiff; BigTIFF is enabled automatically when supported by the build.
-                var parameters = new[]
+                using (var prepared = PrepareCanvasForBigTiff(canvas, out var isGray))
                 {
-                    new ImageEncodingParam(ImwriteFlags.TiffCompression, 1)
-                };
-                if (!Cv2.ImWrite(path, canvas, parameters))
-                    throw new IOException($"Failed to write BigTIFF image: {path}");
+                    var width = prepared.Cols;
+                    var height = prepared.Rows;
+                    var channels = prepared.Channels();
+                    var bytes = ExtractBytes(prepared, width * height * channels);
+
+                    if (isGray)
+                        TiffBigWriter.SaveBigTiffGray8Async(path, width, height, bytes).GetAwaiter().GetResult();
+                    else
+                        TiffBigWriter.SaveBigTiffRgb24Async(path, width, height, bytes).GetAwaiter().GetResult();
+                }
                 return;
             }
 
             if (!Cv2.ImWrite(path, canvas))
                 throw new IOException($"Failed to write image: {path}");
+        }
+
+        private static Mat PrepareCanvasForBigTiff(Mat canvas, out bool isGray)
+        {
+            isGray = canvas.Channels() == 1;
+            if (isGray)
+            {
+                if (canvas.Type() == MatType.CV_8UC1)
+                    return canvas.Clone();
+                var gray8 = new Mat();
+                Cv2.ConvertScaleAbs(canvas, gray8);
+                return gray8;
+            }
+
+            Mat bgr8;
+            if (canvas.Channels() == 4)
+            {
+                bgr8 = new Mat();
+                Cv2.CvtColor(canvas, bgr8, ColorConversionCodes.BGRA2BGR);
+            }
+            else if (canvas.Type() == MatType.CV_8UC3)
+            {
+                bgr8 = canvas.Clone();
+            }
+            else
+            {
+                bgr8 = new Mat();
+                Cv2.ConvertScaleAbs(canvas, bgr8);
+                if (bgr8.Channels() != 3)
+                {
+                    var converted = new Mat();
+                    Cv2.CvtColor(bgr8, converted, ColorConversionCodes.GRAY2BGR);
+                    bgr8.Dispose();
+                    bgr8 = converted;
+                }
+            }
+
+            var rgb = new Mat();
+            Cv2.CvtColor(bgr8, rgb, ColorConversionCodes.BGR2RGB);
+            bgr8.Dispose();
+            return rgb;
+        }
+
+        private static byte[] ExtractBytes(Mat mat, int expectedLength)
+        {
+            var source = mat.IsContinuous() ? mat : mat.Clone();
+            try
+            {
+                var bytes = new byte[expectedLength];
+                Marshal.Copy(source.Data, bytes, 0, bytes.Length);
+                return bytes;
+            }
+            finally
+            {
+                if (!ReferenceEquals(source, mat))
+                    source.Dispose();
+            }
         }
 
         private static bool IsFinite(double v) => !(double.IsNaN(v) || double.IsInfinity(v));

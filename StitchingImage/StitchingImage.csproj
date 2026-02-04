@@ -188,6 +188,7 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Stitch_Tools\Utils\StitchingConfig.cs" />
+    <Compile Include="Stitch_Tools\Utils\TiffBigWriter.cs" />
     <Compile Include="Stitch_Tools\DesignControls\PathCanvasControl.Designer.cs">
       <DependentUpon>PathCanvasControl.cs</DependentUpon>
     </Compile>
