@@ -37,6 +37,39 @@ namespace StitchingImage
                 Application.SetCompatibleTextRenderingDefault(false);
                 var settings = AppSettings.Load();
                 Logger.Info("Program start.");
+                if (HalconLibraryManager.TryFindHalconFolder(out var halconFolder, out _))
+                {
+                    if (!HalconLibraryManager.TryRunSelfTest(out var message, out var licenseExpired, out var errorCode))
+                    {
+                        if (licenseExpired)
+                        {
+                            var result = MessageBox.Show(
+                                $"HALCON license expired (error {errorCode}).\n" +
+                                "Please update your license or use OpenCV instead.\n\n" +
+                                "Click Yes to continue with OpenCV, or No to exit.",
+                                "HALCON License Expired",
+                                MessageBoxButtons.YesNo,
+                                MessageBoxIcon.Warning);
+                            if (result == DialogResult.Yes)
+                            {
+                                HalconLibraryManager.DisableHalcon("license expired");
+                            }
+                            else
+                            {
+                                return;
+                            }
+                        }
+                        else
+                        {
+                            MessageBox.Show(
+                                message,
+                                "HALCON Self-Test Failed",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Warning);
+                            HalconLibraryManager.DisableHalcon("self-test failed");
+                        }
+                    }
+                }
                 Application.Run(new MainForm(settings));
             }
             catch (Exception ex)

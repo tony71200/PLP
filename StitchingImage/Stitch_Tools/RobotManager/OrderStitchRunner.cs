@@ -188,7 +188,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             // Tony 30/01/2026: Prefer HALCON when available; otherwise fall back to OpenCV without crashing.
             StitchingImageResult stitchResult = null;
-            if (HalconLibraryManager.TryFindHalconFolder(out var halconFolder, out var missing))
+            if (HalconLibraryManager.AllowHalcon && HalconLibraryManager.TryFindHalconFolder(out var halconFolder, out var missing))
             {
                 try
                 {
