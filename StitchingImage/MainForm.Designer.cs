@@ -693,7 +693,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(226, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(286, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain
@@ -795,6 +795,7 @@
             // 
             this.Log_ListBox.Dock = System.Windows.Forms.DockStyle.Fill;
             this.Log_ListBox.FormattingEnabled = true;
+            this.Log_ListBox.HorizontalScrollbar = true;
             this.Log_ListBox.ItemHeight = 12;
             this.Log_ListBox.Location = new System.Drawing.Point(0, 0);
             this.Log_ListBox.Name = "Log_ListBox";

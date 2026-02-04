@@ -188,7 +188,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             // Tony 30/01/2026: Prefer HALCON when available; otherwise fall back to OpenCV without crashing.
             StitchingImageResult stitchResult = null;
-            if (HalconLibraryManager.AllowHalcon && HalconLibraryManager.TryFindHalconFolder(out var halconFolder, out var missing))
+            if (HalconLibraryManager.TryFindHalconFolder(out var halconFolder, out var missing) && HalconLibraryManager.AllowHalcon)
             {
                 try
                 {
@@ -205,14 +205,6 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 }
             }
             else
-            {
-                ErrorReporter.Report(
-                    ErrorCodePLP.FuncHalconLibrariesMissing,
-                    "HALCON Libraries Missing",
-                    $"{missing} Falling back to OpenCV Stitch.");
-            }
-
-            if (stitchResult == null)
             {
                 try
                 {

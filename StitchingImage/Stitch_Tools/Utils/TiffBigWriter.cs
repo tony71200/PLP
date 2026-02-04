@@ -33,9 +33,7 @@ namespace StitchingImage.Stitch_Tools.Utils
                     IsTiled = true,
                     TileSize = new TiffSize(tileWidth, tileHeight),
                     Compression = compression,
-                    ApplyPredictor = compression == TiffCompression.Deflate
-                        ? TiffPredictor.HorizontalDifferencing
-                        : TiffPredictor.None
+                    
                 };
 
                 var gray = new TiffGray8[pixels.Length];
@@ -97,9 +95,7 @@ namespace StitchingImage.Stitch_Tools.Utils
                     IsTiled = true,
                     TileSize = new TiffSize(tileWidth, tileHeight),
                     Compression = compression,
-                    ApplyPredictor = compression == TiffCompression.Deflate
-                        ? TiffPredictor.HorizontalDifferencing
-                        : TiffPredictor.None
+                    
                 };
 
                 long pixelCount = (long)width * height;
