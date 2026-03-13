@@ -138,6 +138,15 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     {
                         foreach (var node in row.Sequence ?? new ImageInfo[0])
                             indexById[node.ImageId] = snakeIdx++;
+
+                        var rowSeq = row.Sequence ?? new ImageInfo[0];
+                        if (rowSeq.Length > 0)
+                        {
+                            var start = indexById[rowSeq[0].ImageId];
+                            var end = indexById[rowSeq[rowSeq.Length - 1].ImageId];
+                            var rowPt = map(rowSeq[0]);
+                            g.DrawString($"idx {start}->{end}", _axisFont, brText, rowPt.X + 4, rowPt.Y + 6);
+                        }
                     }
 
                     foreach (var p in comp.Points)

@@ -52,9 +52,11 @@ namespace StitchingImage
             _matchConfig = _settings.MatchConfig?.Clone() ?? new StitchingConfig();
             _systemConfig = _settings.SystemConfig?.Clone() ?? new SystemConfig();
             InitializeComponent();
+            ConfigureFilenamePatternLayout();
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
             _txtFilenamePattern.Text = _filenamePattern;
             _txtFilenamePattern.TextChanged += (s, e) => ApplyFilenamePatternFromUi();
+            _chkSnakeByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
             _cmbMatchMethod.Items.AddRange(new object[]
             {
                 "Coarse+Fine",
@@ -277,6 +279,62 @@ namespace StitchingImage
             SaveConfigChanges();
         }
 
+        private void ConfigureFilenamePatternLayout()
+        {
+            if (tableLayoutPanel1 == null)
+                return;
+
+            tableLayoutPanel1.SuspendLayout();
+
+            tableLayoutPanel1.RowCount = 5;
+            tableLayoutPanel1.RowStyles.Clear();
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
+            tableLayoutPanel1.RowStyles.Add(new RowStyle());
+
+            tableLayoutPanel1.SetRow(_btnSelectFolder, 1);
+            tableLayoutPanel1.SetRow(lbl_dir, 1);
+            tableLayoutPanel1.SetRow(_lblOutput, 2);
+            tableLayoutPanel1.SetRow(_txtOutput, 2);
+            tableLayoutPanel1.SetRow(_btnOutputBrowse, 2);
+            tableLayoutPanel1.SetRow(label1, 3);
+            tableLayoutPanel1.SetRow(_nudGap, 3);
+            tableLayoutPanel1.SetRow(label2, 3);
+            tableLayoutPanel1.SetRow(_nudRow, 3);
+            tableLayoutPanel1.SetRow(label6, 4);
+            tableLayoutPanel1.SetRow(nudAlpha, 4);
+            tableLayoutPanel1.SetRow(label7, 4);
+            tableLayoutPanel1.SetRow(nudBeta, 4);
+
+            _lblFilenamePattern.Text = "Format (<group_id>_<index>_[mask].jpg or regex)";
+            _lblFilenamePattern.AutoSize = true;
+            _lblFilenamePatternStatus.Text = "Token: <group_id>, <index>, optional <x>, <y>, <id>";
+            _lblFilenamePatternStatus.AutoSize = true;
+
+            tableLayoutPanel1.Controls.Add(_lblFilenamePattern, 0, 0);
+            tableLayoutPanel1.SetColumnSpan(_lblFilenamePattern, 4);
+            tableLayoutPanel1.Controls.Add(_txtFilenamePattern, 1, 0);
+            tableLayoutPanel1.SetColumnSpan(_txtFilenamePattern, 2);
+
+            var btnReload = new Button
+            {
+                Name = "_btnReloadByPattern",
+                Text = "Reload",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(2, 1, 2, 1)
+            };
+            btnReload.Click += (s, e) => ReloadCurrentFolderIfAny();
+            tableLayoutPanel1.Controls.Add(btnReload, 3, 0);
+
+            _lblFilenamePatternStatus.Visible = false;
+            _lblFilenamePattern.Visible = true;
+            _txtFilenamePattern.Visible = true;
+
+            tableLayoutPanel1.ResumeLayout();
+        }
+
         private static int MatchMethodIndex(Method method)
         {
             switch (method)
@@ -362,8 +420,8 @@ namespace StitchingImage
                 _settings.FilenamePattern = _filenamePattern;
                 _settings.Save();
                 _lblFilenamePatternStatus.Text = string.IsNullOrWhiteSpace(raw)
-                    ? "Using default parser format"
-                    : "Pattern active";
+                    ? "Using default parser format: CameraImage<id>_<index>#<group_id>_<y>_<x>.ext"
+                    : "Pattern active. Example template: <group_id>_<index>_[mask].jpg";
             }
             catch (Exception ex)
             {
