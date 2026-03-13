@@ -10,6 +10,7 @@ namespace StitchingImage.Stitch_Tools.Utils
     public sealed class AppSettings
     {
         public string LastFolderPath { get; set; } = string.Empty;
+        public string FilenamePattern { get; set; } = string.Empty;
         public StitchingConfig MatchConfig { get; set; } = new StitchingConfig();
         public SystemConfig SystemConfig { get; set; } = new SystemConfig();
 
@@ -18,6 +19,7 @@ namespace StitchingImage.Stitch_Tools.Utils
 
         private static string SettingsPath => Path.Combine(SettingsDir, "last_folder.txt");
         private static string MatchConfigPath => Path.Combine(SettingsDir, "match_config.yaml");
+        private static string FilenamePatternPath => Path.Combine(SettingsDir, "filename_pattern.txt");
         private static string LegacyMatchConfigPath => Path.Combine(SettingsDir, "match_config.txt");
         public static string SystemConfigPath => Path.Combine(SettingsDir, "system_config.yaml");
 
@@ -41,6 +43,7 @@ namespace StitchingImage.Stitch_Tools.Utils
 
             s.MatchConfig = LoadMatchConfig();
             s.SystemConfig = LoadSystemConfig();
+            s.FilenamePattern = LoadFilenamePattern();
 
             return s;
         }
@@ -59,6 +62,33 @@ namespace StitchingImage.Stitch_Tools.Utils
 
             SaveMatchConfig(MatchConfig);
             SaveSystemConfig(SystemConfig);
+            SaveFilenamePattern(FilenamePattern);
+        }
+
+        private static string LoadFilenamePattern()
+        {
+            try
+            {
+                if (File.Exists(FilenamePatternPath))
+                    return File.ReadAllText(FilenamePatternPath).Trim();
+            }
+            catch
+            {
+            }
+
+            return string.Empty;
+        }
+
+        private static void SaveFilenamePattern(string pattern)
+        {
+            try
+            {
+                Directory.CreateDirectory(SettingsDir);
+                File.WriteAllText(FilenamePatternPath, pattern ?? string.Empty);
+            }
+            catch
+            {
+            }
         }
 
         private static StitchingConfig LoadMatchConfig()

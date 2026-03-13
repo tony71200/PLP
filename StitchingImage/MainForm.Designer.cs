@@ -95,6 +95,12 @@
             this._cmbProtocolSamples = new System.Windows.Forms.ComboBox();
             this._canvas = new StitchingImage.Stitch_Tools.DesignControls.PathCanvasControl();
             this._offsetPreview = new StitchingImage.Stitch_Tools.DesignControls.OffsetPreviewControl();
+            this.tabPageOffsetCheck = new System.Windows.Forms.TabPage();
+            this._externalOffsetPreview = new StitchingImage.Stitch_Tools.DesignControls.ExternalOffsetPreviewControl();
+            this._txtFilenamePattern = new System.Windows.Forms.TextBox();
+            this._lblFilenamePattern = new System.Windows.Forms.Label();
+            this._lblFilenamePatternStatus = new System.Windows.Forms.Label();
+            this._chkSnakeByIndex = new System.Windows.Forms.CheckBox();
             this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
@@ -559,13 +565,17 @@
             this.IP_panel.Controls.Add(this._cmbMode);
             this.IP_panel.Controls.Add(this._cmbClusterOrder);
             this.IP_panel.Controls.Add(this._chkStartRTL);
+            this.IP_panel.Controls.Add(this._chkSnakeByIndex);
+            this.IP_panel.Controls.Add(this._txtFilenamePattern);
+            this.IP_panel.Controls.Add(this._lblFilenamePattern);
+            this.IP_panel.Controls.Add(this._lblFilenamePatternStatus);
             this.IP_panel.Controls.Add(this.cnt_btn);
             this.IP_panel.Controls.Add(this._chkInvertX);
             this.IP_panel.Controls.Add(this.tcp_txt);
             this.IP_panel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.IP_panel.Location = new System.Drawing.Point(3, 3);
             this.IP_panel.Name = "IP_panel";
-            this.IP_panel.Size = new System.Drawing.Size(259, 156);
+            this.IP_panel.Size = new System.Drawing.Size(259, 190);
             this.IP_panel.TabIndex = 1;
             // 
             // _btnOpenConfigLocation
@@ -661,6 +671,43 @@
             this._chkStartRTL.UseVisualStyleBackColor = true;
             this._chkStartRTL.CheckedChanged += new System.EventHandler(this._chkStartRTL_CheckedChanged);
             // 
+            // _chkSnakeByIndex
+            // 
+            this._chkSnakeByIndex.AutoSize = true;
+            this._chkSnakeByIndex.Checked = true;
+            this._chkSnakeByIndex.CheckState = System.Windows.Forms.CheckState.Checked;
+            this._chkSnakeByIndex.Location = new System.Drawing.Point(5, 123);
+            this._chkSnakeByIndex.Name = "_chkSnakeByIndex";
+            this._chkSnakeByIndex.Size = new System.Drawing.Size(132, 16);
+            this._chkSnakeByIndex.TabIndex = 18;
+            this._chkSnakeByIndex.Text = "Snake by index order";
+            this._chkSnakeByIndex.UseVisualStyleBackColor = true;
+            // 
+            // _lblFilenamePattern
+            // 
+            this._lblFilenamePattern.AutoSize = true;
+            this._lblFilenamePattern.Location = new System.Drawing.Point(4, 143);
+            this._lblFilenamePattern.Name = "_lblFilenamePattern";
+            this._lblFilenamePattern.Size = new System.Drawing.Size(81, 12);
+            this._lblFilenamePattern.TabIndex = 19;
+            this._lblFilenamePattern.Text = "Name format:";
+            // 
+            // _txtFilenamePattern
+            // 
+            this._txtFilenamePattern.Location = new System.Drawing.Point(88, 140);
+            this._txtFilenamePattern.Name = "_txtFilenamePattern";
+            this._txtFilenamePattern.Size = new System.Drawing.Size(162, 22);
+            this._txtFilenamePattern.TabIndex = 20;
+            // 
+            // _lblFilenamePatternStatus
+            // 
+            this._lblFilenamePatternStatus.AutoSize = true;
+            this._lblFilenamePatternStatus.Location = new System.Drawing.Point(4, 165);
+            this._lblFilenamePatternStatus.Name = "_lblFilenamePatternStatus";
+            this._lblFilenamePatternStatus.Size = new System.Drawing.Size(114, 12);
+            this._lblFilenamePatternStatus.TabIndex = 21;
+            this._lblFilenamePatternStatus.Text = "Using default parser";
+
             // cnt_btn
             // 
             this.cnt_btn.Location = new System.Drawing.Point(2, 2);
@@ -700,6 +747,7 @@
             // 
             this.tabControlMain.Controls.Add(this.tabPage1);
             this.tabControlMain.Controls.Add(this.tabPage2);
+            this.tabControlMain.Controls.Add(this.tabPageOffsetCheck);
             this.tabControlMain.Controls.Add(this.LogtabPage);
             this.tabControlMain.Controls.Add(this.tabPage_config);
             this.tabControlMain.Controls.Add(this.tagPageProtocol);
@@ -781,6 +829,25 @@
             this.tabPage2.Text = "Settup offset";
             this.tabPage2.UseVisualStyleBackColor = true;
             // 
+            // tabPageOffsetCheck
+            // 
+            this.tabPageOffsetCheck.Controls.Add(this._externalOffsetPreview);
+            this.tabPageOffsetCheck.Location = new System.Drawing.Point(4, 22);
+            this.tabPageOffsetCheck.Name = "tabPageOffsetCheck";
+            this.tabPageOffsetCheck.Padding = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this.tabPageOffsetCheck.Size = new System.Drawing.Size(789, 308);
+            this.tabPageOffsetCheck.TabIndex = 5;
+            this.tabPageOffsetCheck.Text = "Offset External Check";
+            this.tabPageOffsetCheck.UseVisualStyleBackColor = true;
+            // 
+            // _externalOffsetPreview
+            // 
+            this._externalOffsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._externalOffsetPreview.Location = new System.Drawing.Point(2, 1);
+            this._externalOffsetPreview.Name = "_externalOffsetPreview";
+            this._externalOffsetPreview.Size = new System.Drawing.Size(785, 306);
+            this._externalOffsetPreview.TabIndex = 0;
+
             // LogtabPage
             // 
             this.LogtabPage.Controls.Add(this.Log_ListBox);
@@ -1150,6 +1217,12 @@
         private System.Windows.Forms.Label _lblMatchMethod;
         private System.Windows.Forms.ComboBox _cmbMatchMethod;
         private Stitch_Tools.DesignControls.OffsetPreviewControl _offsetPreview;
+        private System.Windows.Forms.TabPage tabPageOffsetCheck;
+        private Stitch_Tools.DesignControls.ExternalOffsetPreviewControl _externalOffsetPreview;
+        private System.Windows.Forms.TextBox _txtFilenamePattern;
+        private System.Windows.Forms.Label _lblFilenamePattern;
+        private System.Windows.Forms.Label _lblFilenamePatternStatus;
+        private System.Windows.Forms.CheckBox _chkSnakeByIndex;
         private System.Windows.Forms.Label _lblPreviewMp;
         private System.Windows.Forms.NumericUpDown _nudPreviewMp;
         private System.Windows.Forms.Label _lblSaveMode;

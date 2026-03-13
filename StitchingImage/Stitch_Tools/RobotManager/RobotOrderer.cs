@@ -24,6 +24,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 };
             }
 
+            var hasMissingCoordinates = images.Any(i => double.IsNaN(i.XRobot) || double.IsNaN(i.YRobot));
+            var effectiveClusterOrder = hasMissingCoordinates ? ClusterOrderMode.Position : opt.ClusterOrder;
+
             var (dX, dY) = EstimateTypicalStep(images);
             if (dX <= 0) dX = 1.0;
             if (dY <= 0) dY = 1.0;
@@ -39,7 +42,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var secondaryTol = Math.Max(1e-9, 0.5 * dY);
 
             List<ImageInfo[]> comps;
-            if (opt.ClusterOrder == ClusterOrderMode.Position)
+            if (effectiveClusterOrder == ClusterOrderMode.Position)
             {
                 comps = BuildComponentsByPosition(images);
             }
@@ -54,7 +57,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             for (int ci = 0; ci < comps.Count; ci++)
             {
                 var pts = comps[ci];
-                var rows = opt.ClusterOrder == ClusterOrderMode.Position
+                var rows = effectiveClusterOrder == ClusterOrderMode.Position
                     ? BuildRowsByPosition(pts)
                     : BuildRowsByCoordinates(pts, rowTol, opt);
 

@@ -29,6 +29,7 @@ namespace StitchingImage
         private int? _requestedGroupId;
         private string _lastFolder;
         private string _outputFolder;
+        private string _filenamePattern;
         private readonly StitchingConfig _matchConfig;
         private readonly SystemConfig _systemConfig;
         private readonly TcpConnectionManager _connectionManager = new TcpConnectionManager();
@@ -51,6 +52,9 @@ namespace StitchingImage
             _matchConfig = _settings.MatchConfig?.Clone() ?? new StitchingConfig();
             _systemConfig = _settings.SystemConfig?.Clone() ?? new SystemConfig();
             InitializeComponent();
+            _filenamePattern = _settings.FilenamePattern ?? string.Empty;
+            _txtFilenamePattern.Text = _filenamePattern;
+            _txtFilenamePattern.TextChanged += (s, e) => ApplyFilenamePatternFromUi();
             _cmbMatchMethod.Items.AddRange(new object[]
             {
                 "Coarse+Fine",
@@ -133,7 +137,7 @@ namespace StitchingImage
                 switch (_cmbMode.SelectedIndex)
                 {
                     case 0:
-                        return OrderMode.Snake;
+                        return _chkSnakeByIndex.Checked ? OrderMode.Snake : OrderMode.Branch;
                     case 2:
                         return OrderMode.BranchDown;
                     default:
@@ -147,7 +151,7 @@ namespace StitchingImage
             switch (_cmbMode.SelectedIndex)
             {
                 case 0:
-                    _systemConfig.OrderMode = OrderMode.Snake; break;
+                    _systemConfig.OrderMode = _chkSnakeByIndex.Checked ? OrderMode.Snake : OrderMode.Branch; break;
                 case 2:
                     _systemConfig.OrderMode = OrderMode.BranchDown; break;
                 default:
@@ -317,6 +321,7 @@ namespace StitchingImage
 
             int parsed = 0;
             _lastLoadSampleImagePath = null;
+            ApplyFilenamePatternFromUi();
             foreach (var f in files)
             {
                 ImageInfo info;
@@ -346,6 +351,26 @@ namespace StitchingImage
             }
         }
 
+
+        private void ApplyFilenamePatternFromUi()
+        {
+            var raw = _txtFilenamePattern.Text?.Trim() ?? string.Empty;
+            try
+            {
+                FilenameParser.ConfigurePattern(raw);
+                _filenamePattern = raw;
+                _settings.FilenamePattern = _filenamePattern;
+                _settings.Save();
+                _lblFilenamePatternStatus.Text = string.IsNullOrWhiteSpace(raw)
+                    ? "Using default parser format"
+                    : "Pattern active";
+            }
+            catch (Exception ex)
+            {
+                _lblFilenamePatternStatus.Text = $"Pattern invalid: {ex.Message}";
+            }
+        }
+
         private void RecomputeCurrent()
         {
             if (_applyingSystemConfig)
@@ -370,6 +395,7 @@ namespace StitchingImage
             _lblStatus.Text = $"Group {_current.GroupId}: imgs={images.Length} | orders={_current.Components.Length}";
             var graph = _current.Components[0].Graph;
             //var (from, to) = OrderFlattener.Flatten(graph);
+            _canvas.SetHideAxesWhenNoCoordinates(_current != null && _current.Components != null && _current.Components.SelectMany(c => c.Points).Any(p => double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot)));
             _canvas.SetData(_current);
             _offsetPreview.SetData(_current);
         }

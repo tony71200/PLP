@@ -17,6 +17,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private OrderedGroupResult _data;
         private readonly Font _labelFont = new Font("Segoe UI", 9f, FontStyle.Regular);
         private readonly Font _axisFont = new Font("Segoe UI", 8f, FontStyle.Regular);
+        private bool _hideAxes;
         public PathCanvasControl()
         {
             InitializeComponent();
@@ -24,6 +25,12 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 | ControlStyles.OptimizedDoubleBuffer
                 | ControlStyles.ResizeRedraw
                 | ControlStyles.UserPaint, true);
+        }
+
+        public void SetHideAxesWhenNoCoordinates(bool hideAxes)
+        {
+            _hideAxes = hideAxes;
+            Invalidate();
         }
 
         public void SetData(OrderedGroupResult data)
@@ -81,7 +88,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             };
 
             // axes
-            DrawAxes(g, bounds, padLeft, padTop, plotW, plotH);
+            if (!_hideAxes)
+                DrawAxes(g, bounds, padLeft, padTop, plotW, plotH);
             // component boxes + labels
 
             // component boxes
@@ -124,12 +132,21 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     // ✅ O(1) lookup for drawing edges
                     var byId = comp.Points.ToDictionary(p => p.ImageId);
                     // draw nodes
+                    var indexById = new Dictionary<int, int>();
+                    int snakeIdx = 1;
+                    foreach (var row in graph.Rows ?? new OrderedRow[0])
+                    {
+                        foreach (var node in row.Sequence ?? new ImageInfo[0])
+                            indexById[node.ImageId] = snakeIdx++;
+                    }
+
                     foreach (var p in comp.Points)
                     {
                         var pt = map(p);
                         const float r = 4.8f;
                         g.FillEllipse(brPoint, pt.X - r, pt.Y - r, 2 * r, 2 * r);
-                        g.DrawString($"{p.ImageId}_{p.PositionId}", _labelFont, brText, pt.X + 2, pt.Y - 18);
+                        var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
+                        g.DrawString($"{idxText}:{p.ImageId}_{p.PositionId}", _labelFont, brText, pt.X + 2, pt.Y - 18);
                     }
 
                     // draw HNext edges first (within row)
