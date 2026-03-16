@@ -318,7 +318,7 @@ namespace StitchingImage
             tableLayoutPanel1.Controls.Add(_txtFilenamePattern, 1, 0);
             tableLayoutPanel1.SetColumnSpan(_txtFilenamePattern, 2);
 
-            var btnReload = new Button
+            var btnReload = new System.Windows.Forms.Button
             {
                 Name = "_btnReloadByPattern",
                 Text = "Reload",
