@@ -155,7 +155,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                         const float r = 4.8f;
                         g.FillEllipse(brPoint, pt.X - r, pt.Y - r, 2 * r, 2 * r);
                         var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
-                        g.DrawString($"{idxText}:{p.ImageId}_{p.PositionId}", _labelFont, brText, pt.X + 2, pt.Y - 18);
+                        var positionText = p.PositionId.HasValue ? p.PositionId.Value.ToString() : "None";
+                        g.DrawString($"{idxText}:{p.ImageId}_{positionText}", _labelFont, brText, pt.X + 2, pt.Y - 18);
                     }
 
                     // draw HNext edges first (within row)

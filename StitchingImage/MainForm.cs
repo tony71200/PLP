@@ -105,6 +105,7 @@ namespace StitchingImage
             nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
             _nudPreviewMp.ValueChanged += (s, e) => UpdateSystemConfigFromUi();
+            num_flynode.ValueChanged += (s, e) => RecomputeCurrent();
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
@@ -444,6 +445,7 @@ namespace StitchingImage
                 .ToArray();
 
             int parsed = 0;
+            var hasMissingPositionOrCoordinates = false;
             _lastLoadSampleImagePath = null;
             ApplyFilenamePatternFromUi();
             foreach (var f in files)
@@ -452,9 +454,13 @@ namespace StitchingImage
                 if (!FilenameParser.TryParse(f, invertX, out info)) continue;
                 _store.Add(info);
                 parsed++;
+                if (!info.PositionId.HasValue || double.IsNaN(info.XRobot) || double.IsNaN(info.YRobot))
+                    hasMissingPositionOrCoordinates = true;
                 if (_lastLoadSampleImagePath == null)
                     _lastLoadSampleImagePath = f;
             }
+
+            num_flynode.Enabled = hasMissingPositionOrCoordinates;
 
             _lastLoadFileCount = files.Length;
             _lastLoadParsedCount = parsed;
@@ -516,7 +522,8 @@ namespace StitchingImage
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
                 RobotMovement = CurrentRobotDir,
-                ClusterOrder = CurrentClusterOrder
+                ClusterOrder = CurrentClusterOrder,
+                FlyNodeInterval = (int)num_flynode.Value
             };
 
             _current = RobotOrderer.BuildOrdersForGroup(_currentGroupId.Value, images, opt);
@@ -928,7 +935,8 @@ namespace StitchingImage
                 Mode = CurrentMode,
                 StartCorner = CurrentCorner,
                 RobotMovement = CurrentRobotDir,
-                ClusterOrder = CurrentClusterOrder
+                ClusterOrder = CurrentClusterOrder,
+                FlyNodeInterval = (int)num_flynode.Value
             };
         }
 

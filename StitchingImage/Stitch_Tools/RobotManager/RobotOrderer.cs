@@ -25,7 +25,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
 
             var hasMissingCoordinates = images.Any(i => double.IsNaN(i.XRobot) || double.IsNaN(i.YRobot));
-            var effectiveClusterOrder = hasMissingCoordinates ? ClusterOrderMode.Position : opt.ClusterOrder;
+            var hasMissingPosition = images.Any(i => !i.PositionId.HasValue);
+            var shouldUseFlyNode = hasMissingCoordinates || hasMissingPosition;
+            var effectiveClusterOrder = shouldUseFlyNode ? ClusterOrderMode.Position : opt.ClusterOrder;
 
             var (dX, dY) = EstimateTypicalStep(images);
             if (dX <= 0) dX = 1.0;
@@ -44,7 +46,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             List<ImageInfo[]> comps;
             if (effectiveClusterOrder == ClusterOrderMode.Position)
             {
-                comps = BuildComponentsByPosition(images);
+                comps = BuildComponentsByPosition(images, opt, shouldUseFlyNode);
             }
             else
             {
@@ -58,7 +60,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             {
                 var pts = comps[ci];
                 var rows = effectiveClusterOrder == ClusterOrderMode.Position
-                    ? BuildRowsByPosition(pts)
+                    ? BuildRowsByPosition(pts, opt, shouldUseFlyNode)
                     : BuildRowsByCoordinates(pts, rowTol, opt);
 
                 var graph = BuildGraph(rows, opt);
@@ -367,9 +369,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             public List<ImageInfo> Items { get; } = new List<ImageInfo>();
         }
 
-        private static List<ImageInfo[]> BuildComponentsByPosition(ImageInfo[] pts)
+        private static List<ImageInfo[]> BuildComponentsByPosition(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
         {
-            var rows = BuildPositionRows(pts);
+            var rows = BuildPositionRows(pts, opt, shouldUseFlyNode);
             var orderBuckets = new Dictionary<int, List<PositionRow>>();
 
             for (int i = 0; i < rows.Count; i++)
@@ -398,9 +400,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             return comps;
         }
 
-        private static OrderedRow[] BuildRowsByPosition(ImageInfo[] pts)
+        private static OrderedRow[] BuildRowsByPosition(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
         {
-            var rows = BuildPositionRows(pts);
+            var rows = BuildPositionRows(pts, opt, shouldUseFlyNode);
             return rows.Select((r, idx) => new OrderedRow
             {
                 RowIndex = idx,
@@ -408,16 +410,29 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }).ToArray();
         }
 
-        private static List<PositionRow> BuildPositionRows(ImageInfo[] pts)
+        private static int GetEffectivePositionId(ImageInfo p, int index, int flyNodeInterval, bool useFlyNode)
+        {
+            if (!useFlyNode && p.PositionId.HasValue)
+                return p.PositionId.Value;
+
+            var interval = Math.Max(1, flyNodeInterval);
+            var row = index / interval;
+            var col = index % interval;
+            return (row % 2 == 0) ? col : (interval - 1 - col);
+        }
+
+        private static List<PositionRow> BuildPositionRows(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
         {
             var sorted = pts.OrderBy(p => p.ImageId).ToArray();
+            var flyNodeInterval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
             var rows = new List<PositionRow>();
             PositionRow current = null;
             ImageInfo prev = null;
             int? direction = null;
 
-            foreach (var p in sorted)
+            for (int idx = 0; idx < sorted.Length; idx++)
             {
+                var p = sorted[idx];
                 if (current == null)
                 {
                     current = new PositionRow { RowIndex = rows.Count };
@@ -427,7 +442,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     continue;
                 }
 
-                var delta = p.PositionId - prev.PositionId;
+                var prevPos = GetEffectivePositionId(prev, idx - 1, flyNodeInterval, shouldUseFlyNode);
+                var currPos = GetEffectivePositionId(p, idx, flyNodeInterval, shouldUseFlyNode);
+                var delta = currPos - prevPos;
                 var step = Math.Sign(delta);
                 var isStep = Math.Abs(delta) == 1;
                 if (direction == null && isStep)

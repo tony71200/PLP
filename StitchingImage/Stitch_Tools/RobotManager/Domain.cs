@@ -8,7 +8,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 {
     public sealed class ImageInfo
     {
-        public ImageInfo(string filePath, int groupId, int imageId, int positionId, double xRobot, double yRobot)
+        public ImageInfo(string filePath, int groupId, int imageId, int? positionId, double xRobot, double yRobot)
         {
             FilePath = filePath ?? throw new ArgumentNullException(nameof(filePath));
             GroupId = groupId;
@@ -21,11 +21,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public string FilePath { get; }
         public int GroupId { get; }
         public int ImageId { get; }
-        public int PositionId {  get; }
+        public int? PositionId {  get; }
         public double XRobot { get; }
         public double YRobot { get; }
 
-        public override string ToString() => $"G{GroupId} #{ImageId} P{PositionId} (x={XRobot:0.###}, y={YRobot:0.###})";
+        public override string ToString() => $"G{GroupId} #{ImageId} P{(PositionId.HasValue ? PositionId.Value.ToString() : "None")} (x={XRobot:0.###}, y={YRobot:0.###})";
     }
 
     public enum OrderMode
@@ -70,6 +70,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
         public RobotMovement RobotMovement { get; set; } = RobotMovement.Right;
         public ClusterOrderMode ClusterOrder { get; set; } = ClusterOrderMode.Coordinates;
+        public int FlyNodeInterval { get; set; } = 11;
     }
 
     public sealed class OrderComponent

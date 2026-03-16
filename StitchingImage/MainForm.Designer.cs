@@ -104,7 +104,7 @@
             this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             this.label8 = new System.Windows.Forms.Label();
-            this.textBox1 = new System.Windows.Forms.TextBox();
+            this.num_flynode = new System.Windows.Forms.NumericUpDown();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -117,6 +117,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudRow)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudGap)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.num_flynode)).BeginInit();
             this.IP_panel.SuspendLayout();
             this.tabControlMain.SuspendLayout();
             this.tabPage1.SuspendLayout();
@@ -340,7 +341,7 @@
             this.tableLayoutPanel1.Controls.Add(this.label6, 0, 3);
             this.tableLayoutPanel1.Controls.Add(this.label7, 2, 3);
             this.tableLayoutPanel1.Controls.Add(this.label8, 0, 4);
-            this.tableLayoutPanel1.Controls.Add(this.textBox1, 1, 4);
+            this.tableLayoutPanel1.Controls.Add(this.num_flynode, 1, 4);
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(268, 3);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
@@ -1144,12 +1145,28 @@
             this.label8.TabIndex = 18;
             this.label8.Text = "Fly node";
             // 
-            // textBox1
+            // num_flynode
             // 
-            this.textBox1.Location = new System.Drawing.Point(67, 117);
-            this.textBox1.Name = "textBox1";
-            this.textBox1.Size = new System.Drawing.Size(58, 22);
-            this.textBox1.TabIndex = 19;
+            this.num_flynode.Enabled = false;
+            this.num_flynode.Location = new System.Drawing.Point(67, 117);
+            this.num_flynode.Maximum = new decimal(new int[] {
+            100000,
+            0,
+            0,
+            0});
+            this.num_flynode.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.num_flynode.Name = "num_flynode";
+            this.num_flynode.Size = new System.Drawing.Size(58, 22);
+            this.num_flynode.TabIndex = 19;
+            this.num_flynode.Value = new decimal(new int[] {
+            11,
+            0,
+            0,
+            0});
             // 
             // MainForm
             // 
@@ -1179,6 +1196,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudRow)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudGap)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.num_flynode)).EndInit();
             this.IP_panel.ResumeLayout(false);
             this.IP_panel.PerformLayout();
             this.tabControlMain.ResumeLayout(false);
@@ -1286,6 +1304,6 @@
         private System.Windows.Forms.ComboBox _cmbProtocolSamples;
         private System.Windows.Forms.Button _btnSendToAh01;
         private System.Windows.Forms.Label label8;
-        private System.Windows.Forms.TextBox textBox1;
+        private System.Windows.Forms.NumericUpDown num_flynode;
     }
 }

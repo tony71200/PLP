@@ -140,7 +140,7 @@ namespace StitchingImage
 
             _txtGroup.Text = info.GroupId.ToString(CultureInfo.InvariantCulture);
             _txtId.Text = info.ImageId.ToString(CultureInfo.InvariantCulture);
-            _txtPosition.Text = info.PositionId.ToString(CultureInfo.InvariantCulture);
+            _txtPosition.Text = info.PositionId.HasValue ? info.PositionId.Value.ToString(CultureInfo.InvariantCulture) : "None";
             _txtX.Text = double.IsNaN(info.XRobot) ? "N/A" : info.XRobot.ToString("0.###", CultureInfo.InvariantCulture);
             _txtY.Text = double.IsNaN(info.YRobot) ? "N/A" : info.YRobot.ToString("0.###", CultureInfo.InvariantCulture);
             _lblStatus.Text = "Parse success.";

@@ -10,7 +10,7 @@ namespace StitchingImage.Stitch_Tools.Utils
 {
     public static class FilenameParser
     {
-        private const string DefaultRegex = @"CameraImage(?<id>\d+)_(?<position>\d+)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?)_(?<x>-?\d+(?:\.\d+)?)(?:\.\w+)$";
+        private const string DefaultRegex = @"CameraImage(?<id>\d+)_(?<position>\d+|none|nan)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?|none|nan)_(?<x>-?\d+(?:\.\d+)?|none|nan)(?:\.\w+)$";
         private static Regex _activeRegex = new Regex(DefaultRegex, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         public static string CurrentPattern { get; private set; } = DefaultRegex;
@@ -54,11 +54,11 @@ namespace StitchingImage.Stitch_Tools.Utils
                 ["group_id"] = @"(?<group>\d+)",
                 ["group"] = @"(?<group>\d+)",
                 ["index"] = @"(?<id>\d+)",
-                ["position"] = @"(?<position>\d+)",
+                ["position"] = @"(?<position>\d+|none|nan)",
                 ["id"] = @"(?<id>\d+)",
                 ["image_id"] = @"(?<id>\d+)",
-                ["x"] = @"(?<x>-?\d+(?:\.\d+)?)",
-                ["y"] = @"(?<y>-?\d+(?:\.\d+)?)",
+                ["x"] = @"(?<x>-?\d+(?:\.\d+)?|none|nan)",
+                ["y"] = @"(?<y>-?\d+(?:\.\d+)?|none|nan)",
             };
 
             var sb = new StringBuilder("^");
@@ -103,14 +103,14 @@ namespace StitchingImage.Stitch_Tools.Utils
 
             int id = 0;
             int group;
-            int position = 0;
+            int? position = null;
 
             if (m.Groups["id"].Success && !int.TryParse(m.Groups["id"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id))
                 return false;
             if (!TryGetInt(m, "group", out group))
                 return false;
-            if (TryGetInt(m, "position", out var temp_position))
-                position = temp_position;
+            if (TryGetNullableInt(m, "position", out var tempPosition))
+                position = tempPosition;
 
             double x = double.NaN;
             double y = double.NaN;
@@ -129,10 +129,45 @@ namespace StitchingImage.Stitch_Tools.Utils
             return match.Groups[name].Success && int.TryParse(match.Groups[name].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
         }
 
+        private static bool TryGetNullableInt(Match match, string name, out int? value)
+        {
+            value = null;
+            if (!match.Groups[name].Success)
+                return false;
+
+            var raw = (match.Groups[name].Value ?? string.Empty).Trim();
+            if (string.Equals(raw, "none", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(raw, "nan", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(raw))
+            {
+                return true;
+            }
+
+            if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            {
+                value = parsed;
+                return true;
+            }
+
+            return false;
+        }
+
         private static bool TryGetDouble(Match match, string name, out double value)
         {
             value = 0;
-            return match.Groups[name].Success && double.TryParse(match.Groups[name].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+            if (!match.Groups[name].Success)
+                return false;
+
+            var raw = (match.Groups[name].Value ?? string.Empty).Trim();
+            if (string.Equals(raw, "none", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(raw, "nan", StringComparison.OrdinalIgnoreCase) ||
+                string.IsNullOrWhiteSpace(raw))
+            {
+                value = double.NaN;
+                return true;
+            }
+
+            return double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
         }
     }
 }
