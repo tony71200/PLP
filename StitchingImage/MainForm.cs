@@ -486,10 +486,19 @@ namespace StitchingImage
             };
 
             _current = RobotOrderer.BuildOrdersForGroup(_currentGroupId.Value, images, opt);
-            _lblStatus.Text = $"Group {_current.GroupId}: imgs={images.Length} | orders={_current.Components.Length}";
-            var graph = _current.Components[0].Graph;
-            //var (from, to) = OrderFlattener.Flatten(graph);
-            _canvas.SetHideAxesWhenNoCoordinates(_current != null && _current.Components != null && _current.Components.SelectMany(c => c.Points).Any(p => double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot)));
+            var orderCount = _current?.Components?.Length ?? 0;
+            _lblStatus.Text = $"Group {_currentGroupId.Value}: imgs={images.Length} | orders={orderCount}";
+
+            if (_current == null || _current.Components == null || _current.Components.Length == 0)
+            {
+                _canvas.SetData(null);
+                _offsetPreview.SetData(null);
+                return;
+            }
+
+            _canvas.SetHideAxesWhenNoCoordinates(_current.Components
+                .SelectMany(c => c.Points ?? Array.Empty<ImageInfo>())
+                .Any(p => double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot)));
             _canvas.SetData(_current);
             _offsetPreview.SetData(_current);
         }
