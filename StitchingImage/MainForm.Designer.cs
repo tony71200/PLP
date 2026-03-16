@@ -63,6 +63,10 @@
             this._cmbMode = new System.Windows.Forms.ComboBox();
             this._cmbClusterOrder = new System.Windows.Forms.ComboBox();
             this._chkStartRTL = new System.Windows.Forms.CheckBox();
+            this._chkSnakeByIndex = new System.Windows.Forms.CheckBox();
+            this._txtFilenamePattern = new System.Windows.Forms.TextBox();
+            this._lblFilenamePattern = new System.Windows.Forms.Label();
+            this._lblFilenamePatternStatus = new System.Windows.Forms.Label();
             this.cnt_btn = new System.Windows.Forms.Button();
             this._chkInvertX = new System.Windows.Forms.CheckBox();
             this.tcp_txt = new System.Windows.Forms.TextBox();
@@ -72,6 +76,7 @@
             this.splitOrderPrev = new System.Windows.Forms.SplitContainer();
             this._lstGroups = new System.Windows.Forms.ListBox();
             this.tabPage2 = new System.Windows.Forms.TabPage();
+            this.tabPageOffsetCheck = new System.Windows.Forms.TabPage();
             this.LogtabPage = new System.Windows.Forms.TabPage();
             this.Log_ListBox = new System.Windows.Forms.ListBox();
             this.tabPage_config = new System.Windows.Forms.TabPage();
@@ -95,14 +100,11 @@
             this._cmbProtocolSamples = new System.Windows.Forms.ComboBox();
             this._canvas = new StitchingImage.Stitch_Tools.DesignControls.PathCanvasControl();
             this._offsetPreview = new StitchingImage.Stitch_Tools.DesignControls.OffsetPreviewControl();
-            this.tabPageOffsetCheck = new System.Windows.Forms.TabPage();
             this._externalOffsetPreview = new StitchingImage.Stitch_Tools.DesignControls.ExternalOffsetPreviewControl();
-            this._txtFilenamePattern = new System.Windows.Forms.TextBox();
-            this._lblFilenamePattern = new System.Windows.Forms.Label();
-            this._lblFilenamePatternStatus = new System.Windows.Forms.Label();
-            this._chkSnakeByIndex = new System.Windows.Forms.CheckBox();
             this._systemConfigGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
             this._configGrid = new StitchingImage.Stitch_Tools.DesignControls.ConfigGridControl();
+            this.label8 = new System.Windows.Forms.Label();
+            this.textBox1 = new System.Windows.Forms.TextBox();
             ((System.ComponentModel.ISupportInitialize)(this.splitMain)).BeginInit();
             this.splitMain.Panel1.SuspendLayout();
             this.splitMain.Panel2.SuspendLayout();
@@ -123,6 +125,7 @@
             this.splitOrderPrev.Panel2.SuspendLayout();
             this.splitOrderPrev.SuspendLayout();
             this.tabPage2.SuspendLayout();
+            this.tabPageOffsetCheck.SuspendLayout();
             this.LogtabPage.SuspendLayout();
             this.tabPage_config.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.splitConfig)).BeginInit();
@@ -336,14 +339,17 @@
             this.tableLayoutPanel1.Controls.Add(this._btnOutputBrowse, 3, 1);
             this.tableLayoutPanel1.Controls.Add(this.label6, 0, 3);
             this.tableLayoutPanel1.Controls.Add(this.label7, 2, 3);
+            this.tableLayoutPanel1.Controls.Add(this.label8, 0, 4);
+            this.tableLayoutPanel1.Controls.Add(this.textBox1, 1, 4);
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(268, 3);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
-            this.tableLayoutPanel1.RowCount = 4;
+            this.tableLayoutPanel1.RowCount = 5;
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
             this.tableLayoutPanel1.Size = new System.Drawing.Size(259, 156);
             this.tableLayoutPanel1.TabIndex = 1;
             // 
@@ -539,7 +545,7 @@
             this.label6.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label6.Location = new System.Drawing.Point(3, 90);
             this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(58, 66);
+            this.label6.Size = new System.Drawing.Size(58, 24);
             this.label6.TabIndex = 14;
             this.label6.Text = "Alpha";
             // 
@@ -549,7 +555,7 @@
             this.label7.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label7.Location = new System.Drawing.Point(131, 90);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(58, 66);
+            this.label7.Size = new System.Drawing.Size(58, 24);
             this.label7.TabIndex = 15;
             this.label7.Text = "Beta";
             // 
@@ -678,19 +684,10 @@
             this._chkSnakeByIndex.CheckState = System.Windows.Forms.CheckState.Checked;
             this._chkSnakeByIndex.Location = new System.Drawing.Point(5, 123);
             this._chkSnakeByIndex.Name = "_chkSnakeByIndex";
-            this._chkSnakeByIndex.Size = new System.Drawing.Size(132, 16);
+            this._chkSnakeByIndex.Size = new System.Drawing.Size(124, 16);
             this._chkSnakeByIndex.TabIndex = 18;
             this._chkSnakeByIndex.Text = "Snake by index order";
             this._chkSnakeByIndex.UseVisualStyleBackColor = true;
-            // 
-            // _lblFilenamePattern
-            // 
-            this._lblFilenamePattern.AutoSize = true;
-            this._lblFilenamePattern.Location = new System.Drawing.Point(4, 143);
-            this._lblFilenamePattern.Name = "_lblFilenamePattern";
-            this._lblFilenamePattern.Size = new System.Drawing.Size(81, 12);
-            this._lblFilenamePattern.TabIndex = 19;
-            this._lblFilenamePattern.Text = "Name format:";
             // 
             // _txtFilenamePattern
             // 
@@ -699,15 +696,24 @@
             this._txtFilenamePattern.Size = new System.Drawing.Size(162, 22);
             this._txtFilenamePattern.TabIndex = 20;
             // 
+            // _lblFilenamePattern
+            // 
+            this._lblFilenamePattern.AutoSize = true;
+            this._lblFilenamePattern.Location = new System.Drawing.Point(4, 143);
+            this._lblFilenamePattern.Name = "_lblFilenamePattern";
+            this._lblFilenamePattern.Size = new System.Drawing.Size(69, 12);
+            this._lblFilenamePattern.TabIndex = 19;
+            this._lblFilenamePattern.Text = "Name format:";
+            // 
             // _lblFilenamePatternStatus
             // 
             this._lblFilenamePatternStatus.AutoSize = true;
             this._lblFilenamePatternStatus.Location = new System.Drawing.Point(4, 165);
             this._lblFilenamePatternStatus.Name = "_lblFilenamePatternStatus";
-            this._lblFilenamePatternStatus.Size = new System.Drawing.Size(114, 12);
+            this._lblFilenamePatternStatus.Size = new System.Drawing.Size(98, 12);
             this._lblFilenamePatternStatus.TabIndex = 21;
             this._lblFilenamePatternStatus.Text = "Using default parser";
-
+            // 
             // cnt_btn
             // 
             this.cnt_btn.Location = new System.Drawing.Point(2, 2);
@@ -740,7 +746,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(286, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(306, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain
@@ -840,14 +846,6 @@
             this.tabPageOffsetCheck.Text = "Offset External Check";
             this.tabPageOffsetCheck.UseVisualStyleBackColor = true;
             // 
-            // _externalOffsetPreview
-            // 
-            this._externalOffsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._externalOffsetPreview.Location = new System.Drawing.Point(2, 1);
-            this._externalOffsetPreview.Name = "_externalOffsetPreview";
-            this._externalOffsetPreview.Size = new System.Drawing.Size(785, 306);
-            this._externalOffsetPreview.TabIndex = 0;
-
             // LogtabPage
             // 
             this.LogtabPage.Controls.Add(this.Log_ListBox);
@@ -1112,6 +1110,14 @@
             this._offsetPreview.Size = new System.Drawing.Size(785, 306);
             this._offsetPreview.TabIndex = 0;
             // 
+            // _externalOffsetPreview
+            // 
+            this._externalOffsetPreview.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._externalOffsetPreview.Location = new System.Drawing.Point(2, 1);
+            this._externalOffsetPreview.Name = "_externalOffsetPreview";
+            this._externalOffsetPreview.Size = new System.Drawing.Size(785, 306);
+            this._externalOffsetPreview.TabIndex = 0;
+            // 
             // _systemConfigGrid
             // 
             this._systemConfigGrid.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -1127,6 +1133,23 @@
             this._configGrid.Name = "_configGrid";
             this._configGrid.Size = new System.Drawing.Size(517, 287);
             this._configGrid.TabIndex = 0;
+            // 
+            // label8
+            // 
+            this.label8.AutoSize = true;
+            this.label8.Location = new System.Drawing.Point(3, 114);
+            this.label8.Name = "label8";
+            this.label8.Padding = new System.Windows.Forms.Padding(0, 5, 0, 0);
+            this.label8.Size = new System.Drawing.Size(46, 17);
+            this.label8.TabIndex = 18;
+            this.label8.Text = "Fly node";
+            // 
+            // textBox1
+            // 
+            this.textBox1.Location = new System.Drawing.Point(67, 117);
+            this.textBox1.Name = "textBox1";
+            this.textBox1.Size = new System.Drawing.Size(58, 22);
+            this.textBox1.TabIndex = 19;
             // 
             // MainForm
             // 
@@ -1166,6 +1189,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.splitOrderPrev)).EndInit();
             this.splitOrderPrev.ResumeLayout(false);
             this.tabPage2.ResumeLayout(false);
+            this.tabPageOffsetCheck.ResumeLayout(false);
             this.LogtabPage.ResumeLayout(false);
             this.tabPage_config.ResumeLayout(false);
             this.splitConfig.Panel1.ResumeLayout(false);
@@ -1261,5 +1285,7 @@
         private System.Windows.Forms.Panel panelProtocolActions;
         private System.Windows.Forms.ComboBox _cmbProtocolSamples;
         private System.Windows.Forms.Button _btnSendToAh01;
+        private System.Windows.Forms.Label label8;
+        private System.Windows.Forms.TextBox textBox1;
     }
 }

@@ -53,7 +53,7 @@ namespace StitchingImage.Stitch_Tools.Utils
             {
                 ["group_id"] = @"(?<group>\d+)",
                 ["group"] = @"(?<group>\d+)",
-                ["index"] = @"(?<position>\d+)",
+                ["index"] = @"(?<id>\d+)",
                 ["position"] = @"(?<position>\d+)",
                 ["id"] = @"(?<id>\d+)",
                 ["image_id"] = @"(?<id>\d+)",
@@ -103,14 +103,14 @@ namespace StitchingImage.Stitch_Tools.Utils
 
             int id = 0;
             int group;
-            int position;
+            int position = 0;
 
             if (m.Groups["id"].Success && !int.TryParse(m.Groups["id"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id))
                 return false;
             if (!TryGetInt(m, "group", out group))
                 return false;
-            if (!TryGetInt(m, "position", out position))
-                return false;
+            if (TryGetInt(m, "position", out var temp_position))
+                position = temp_position;
 
             double x = double.NaN;
             double y = double.NaN;

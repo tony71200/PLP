@@ -138,7 +138,9 @@
     <Compile Include="MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="FormatDialog.cs" />
+    <Compile Include="FormatDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Connection\TcpConnectionManager.cs" />
     <Compile Include="ProcessDialog.cs">
       <SubType>Form</SubType>
