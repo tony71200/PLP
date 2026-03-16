@@ -17,18 +17,34 @@ namespace StitchingImage.Stitch_Tools.Utils
 
         public static bool ConfigurePattern(string pattern)
         {
-            if (string.IsNullOrWhiteSpace(pattern))
+            _activeRegex = BuildRegex(pattern);
+            CurrentPattern = string.IsNullOrWhiteSpace(pattern) ? DefaultRegex : pattern;
+            return true;
+        }
+
+        public static bool TryParseWithPattern(string fileName, string pattern, bool invertX, out ImageInfo info, out string error)
+        {
+            info = null;
+            error = null;
+            try
             {
-                _activeRegex = new Regex(DefaultRegex, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-                CurrentPattern = DefaultRegex;
-                return true;
+                var rx = BuildRegex(pattern);
+                return TryParseInternal(fileName, invertX, rx, out info);
             }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+                return false;
+            }
+        }
+
+        private static Regex BuildRegex(string pattern)
+        {
+            if (string.IsNullOrWhiteSpace(pattern))
+                return new Regex(DefaultRegex, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
             var regexPattern = pattern.Contains("<") ? BuildRegexFromTemplate(pattern) : pattern;
-            var rx = new Regex(regexPattern, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-            _activeRegex = rx;
-            CurrentPattern = pattern;
-            return true;
+            return new Regex(regexPattern, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         }
 
         private static string BuildRegexFromTemplate(string template)
@@ -71,9 +87,18 @@ namespace StitchingImage.Stitch_Tools.Utils
 
         public static bool TryParse(string filePath, bool invertX, out ImageInfo info)
         {
-            info = null;
             var name = Path.GetFileName(filePath);
-            var m = _activeRegex.Match(name);
+            if (!TryParseInternal(name, invertX, _activeRegex, out info))
+                return false;
+
+            info = new ImageInfo(filePath, info.GroupId, info.ImageId, info.PositionId, info.XRobot, info.YRobot);
+            return true;
+        }
+
+        private static bool TryParseInternal(string fileName, bool invertX, Regex regex, out ImageInfo info)
+        {
+            info = null;
+            var m = regex.Match(fileName ?? string.Empty);
             if (!m.Success) return false;
 
             int id = 0;
@@ -94,7 +119,7 @@ namespace StitchingImage.Stitch_Tools.Utils
 
             if (!double.IsNaN(x) && invertX) x = -x;
 
-            info = new ImageInfo(filePath, group, id, position, x, y);
+            info = new ImageInfo(fileName, group, id, position, x, y);
             return true;
         }
 

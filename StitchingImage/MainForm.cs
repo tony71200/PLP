@@ -45,6 +45,8 @@ namespace StitchingImage
         private int _lastLoadFileCount;
         private int _lastLoadParsedCount;
         private string _lastLoadSampleImagePath;
+        private System.Windows.Forms.Button _btnChangeFormat;
+        private System.Windows.Forms.Button _btnReloadByPattern;
 
         public MainForm(AppSettings settings)
         {
@@ -55,7 +57,7 @@ namespace StitchingImage
             ConfigureFilenamePatternLayout();
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
             _txtFilenamePattern.Text = _filenamePattern;
-            _txtFilenamePattern.TextChanged += (s, e) => ApplyFilenamePatternFromUi();
+            _txtFilenamePattern.ReadOnly = true;
             _chkSnakeByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
             _cmbMatchMethod.Items.AddRange(new object[]
             {
@@ -308,31 +310,61 @@ namespace StitchingImage
             tableLayoutPanel1.SetRow(label7, 4);
             tableLayoutPanel1.SetRow(nudBeta, 4);
 
-            _lblFilenamePattern.Text = "Format (<group_id>_<index>_[mask].jpg or regex)";
-            _lblFilenamePattern.AutoSize = true;
-            _lblFilenamePatternStatus.Text = "Token: <group_id>, <index>, optional <x>, <y>, <id>";
-            _lblFilenamePatternStatus.AutoSize = true;
-
-            tableLayoutPanel1.Controls.Add(_lblFilenamePattern, 0, 0);
-            tableLayoutPanel1.SetColumnSpan(_lblFilenamePattern, 4);
-            tableLayoutPanel1.Controls.Add(_txtFilenamePattern, 1, 0);
+            _txtFilenamePattern.Visible = true;
+            _txtFilenamePattern.ReadOnly = true;
+            tableLayoutPanel1.Controls.Add(_txtFilenamePattern, 0, 0);
             tableLayoutPanel1.SetColumnSpan(_txtFilenamePattern, 2);
 
-            var btnReload = new System.Windows.Forms.Button
+            _btnChangeFormat = new System.Windows.Forms.Button
+            {
+                Name = "_btnChangeFormat",
+                Text = "Change Format",
+                Dock = DockStyle.Fill,
+                Margin = new Padding(2, 1, 2, 1)
+            };
+            _btnChangeFormat.Click += (s, e) => OpenFormatDialog();
+            tableLayoutPanel1.Controls.Add(_btnChangeFormat, 2, 0);
+
+            _btnReloadByPattern = new System.Windows.Forms.Button
             {
                 Name = "_btnReloadByPattern",
                 Text = "Reload",
                 Dock = DockStyle.Fill,
                 Margin = new Padding(2, 1, 2, 1)
             };
-            btnReload.Click += (s, e) => ReloadCurrentFolderIfAny();
-            tableLayoutPanel1.Controls.Add(btnReload, 3, 0);
+            _btnReloadByPattern.Click += (s, e) => ReloadCurrentFolderIfAny();
+            tableLayoutPanel1.Controls.Add(_btnReloadByPattern, 3, 0);
 
-            _lblFilenamePatternStatus.Visible = false;
-            _lblFilenamePattern.Visible = true;
-            _txtFilenamePattern.Visible = true;
+            // hide old controls in TCP panel to avoid layout shift
+            if (_lblFilenamePattern != null) _lblFilenamePattern.Visible = false;
+            if (_lblFilenamePatternStatus != null) _lblFilenamePatternStatus.Visible = false;
+            if (IP_panel != null) IP_panel.Size = new Size(259, 156);
 
             tableLayoutPanel1.ResumeLayout();
+        }
+
+        private void OpenFormatDialog()
+        {
+            var files = Array.Empty<string>();
+            if (!string.IsNullOrWhiteSpace(_lastFolder) && Directory.Exists(_lastFolder))
+            {
+                var exts = new[] { ".bmp", ".png", ".jpg", ".jpeg", ".tif", ".tiff" };
+                files = Directory.EnumerateFiles(_lastFolder)
+                    .Where(f => exts.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase))
+                    .Select(Path.GetFileName)
+                    .OrderBy(x => x)
+                    .ToArray();
+            }
+
+            using (var dlg = new FormatDialog(_txtFilenamePattern.Text, files))
+            {
+                if (dlg.ShowDialog(this) != DialogResult.OK)
+                    return;
+
+                _txtFilenamePattern.Text = dlg.Pattern;
+                ApplyFilenamePatternFromUi();
+                ReloadCurrentFolderIfAny();
+            }
         }
 
         private static int MatchMethodIndex(Method method)
@@ -419,13 +451,17 @@ namespace StitchingImage
                 _filenamePattern = raw;
                 _settings.FilenamePattern = _filenamePattern;
                 _settings.Save();
-                _lblFilenamePatternStatus.Text = string.IsNullOrWhiteSpace(raw)
-                    ? "Using default parser format: CameraImage<id>_<index>#<group_id>_<y>_<x>.ext"
-                    : "Pattern active. Example template: <group_id>_<index>_[mask].jpg";
+                if (_lblFilenamePatternStatus != null)
+                {
+                    _lblFilenamePatternStatus.Text = string.IsNullOrWhiteSpace(raw)
+                        ? "Using default parser format"
+                        : "Pattern active";
+                }
             }
             catch (Exception ex)
             {
-                _lblFilenamePatternStatus.Text = $"Pattern invalid: {ex.Message}";
+                if (_lblFilenamePatternStatus != null)
+                    _lblFilenamePatternStatus.Text = $"Pattern invalid: {ex.Message}";
             }
         }
 

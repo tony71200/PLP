@@ -575,7 +575,7 @@
             this.IP_panel.Dock = System.Windows.Forms.DockStyle.Fill;
             this.IP_panel.Location = new System.Drawing.Point(3, 3);
             this.IP_panel.Name = "IP_panel";
-            this.IP_panel.Size = new System.Drawing.Size(259, 190);
+            this.IP_panel.Size = new System.Drawing.Size(259, 156);
             this.IP_panel.TabIndex = 1;
             // 
             // _btnOpenConfigLocation
