@@ -99,6 +99,7 @@ namespace StitchingImage
             // Tony 20260202 Send log output to LOG_<level>_<YYYYMMDD>.txt.
             Logger.Initialize(Log_ListBox, Environment.CurrentDirectory);
             Logger.Info("Application initialized.");
+            EnsurePreviewControls();
             _offsetPreview.SetMatchConfig(_matchConfig);
             UpdateMatchMethod();
             nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
@@ -132,6 +133,39 @@ namespace StitchingImage
             _btnSendToAh01.Visible = false;
 #endif
             StartSystemConfigWatcher();
+        }
+
+        private void EnsurePreviewControls()
+        {
+            if (_offsetPreview == null)
+            {
+                _offsetPreview = new Stitch_Tools.DesignControls.OffsetPreviewControl
+                {
+                    Dock = DockStyle.Fill,
+                    Name = "_offsetPreview"
+                };
+
+                if (tabPage2 != null)
+                {
+                    tabPage2.Controls.Clear();
+                    tabPage2.Controls.Add(_offsetPreview);
+                }
+            }
+
+            if (_canvas == null)
+            {
+                _canvas = new Stitch_Tools.DesignControls.PathCanvasControl
+                {
+                    Dock = DockStyle.Fill,
+                    Name = "_canvas"
+                };
+
+                if (splitOrderPrev != null)
+                {
+                    splitOrderPrev.Panel1.Controls.Clear();
+                    splitOrderPrev.Panel1.Controls.Add(_canvas);
+                }
+            }
         }
 
         private OrderMode CurrentMode
