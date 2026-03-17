@@ -114,14 +114,17 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                         ? ComputeVirtualBounds(c.Points ?? Array.Empty<ImageInfo>(), virtualCoords)
                         : c.Bounds;
 
+                    var boxScaleX = useVirtualLayout ? scaleX : scale;
+                    var boxScaleY = useVirtualLayout ? scaleY : scale;
+
                     var tl = new PointF(
-                        (float)((componentBounds.MinX - bounds.MinX) * scale + padLeft),
-                        (float)((bounds.MaxY - componentBounds.MaxY) * scale + padTop)
+                        (float)((componentBounds.MinX - bounds.MinX) * boxScaleX + padLeft),
+                        (float)((bounds.MaxY - componentBounds.MaxY) * boxScaleY + padTop)
                     );
 
                     var br = new PointF(
-                        (float)((componentBounds.MaxX - bounds.MinX) * scale + padLeft),
-                        (float)((bounds.MaxY - componentBounds.MinY) * scale + padTop)
+                        (float)((componentBounds.MaxX - bounds.MinX) * boxScaleX + padLeft),
+                        (float)((bounds.MaxY - componentBounds.MinY) * boxScaleY + padTop)
                     );
 
                     var rect = RectangleF.FromLTRB(

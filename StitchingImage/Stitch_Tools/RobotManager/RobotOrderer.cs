@@ -80,16 +80,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         ? BuildRowsByPosition(pts, opt, shouldUseFlyNode: false)
                         : BuildRowsByCoordinates(pts, rowTol, opt));
 
-                var graphOptions = shouldUseFlyNode
-                    ? new OrderOptions
-                    {
-                        Mode = OrderMode.Snake,
-                        StartCorner = opt.StartCorner,
-                        RobotMovement = opt.RobotMovement
-                    }
-                    : opt;
-
-                var graph = BuildGraph(rows, graphOptions);
+                var graph = BuildGraph(rows, opt);
                 var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
                 components.Add(new OrderComponent
                 {
@@ -440,41 +431,33 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         {
             var sorted = pts.OrderBy(p => p.ImageId).ToArray();
             var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+            var horizontalMove = opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right;
             var startTop = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight;
             var startLeft = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft;
 
-            var gridRows = new List<List<ImageInfo>>();
+            var lanes = new List<List<ImageInfo>>();
             for (int i = 0; i < sorted.Length; i += interval)
-                gridRows.Add(sorted.Skip(i).Take(interval).ToList());
+                lanes.Add(sorted.Skip(i).Take(interval).ToList());
 
-            // Fly-node robot order is always snake by rows; RobotMovement only defines orientation.
-            IEnumerable<List<ImageInfo>> orderedRows;
-            if (opt.RobotMovement == RobotMovement.Down)
-                orderedRows = gridRows;
-            else if (opt.RobotMovement == RobotMovement.Up)
-                orderedRows = gridRows.AsEnumerable().Reverse();
-            else
-                orderedRows = startTop ? gridRows : gridRows.AsEnumerable().Reverse();
+            IEnumerable<List<ImageInfo>> orderedLanes = horizontalMove
+                ? (startTop ? lanes : lanes.AsEnumerable().Reverse())
+                : (startLeft ? lanes : lanes.AsEnumerable().Reverse());
 
-            bool firstRowLeftToRight;
-            if (opt.RobotMovement == RobotMovement.Right)
-                firstRowLeftToRight = true;
-            else if (opt.RobotMovement == RobotMovement.Left)
-                firstRowLeftToRight = false;
-            else
-                firstRowLeftToRight = startLeft;
+            bool firstLaneForward = horizontalMove
+                ? (opt.RobotMovement == RobotMovement.Right)
+                : (opt.RobotMovement == RobotMovement.Down);
 
             var travelRows = new List<List<ImageInfo>>();
-            int rowIdx = 0;
-            foreach (var row in orderedRows)
+            int laneIdx = 0;
+            foreach (var lane in orderedLanes)
             {
-                var seq = row.ToList();
-                var leftToRight = (rowIdx % 2 == 0) ? firstRowLeftToRight : !firstRowLeftToRight;
-                if (!leftToRight)
+                var seq = lane.ToList();
+                var laneForward = (laneIdx % 2 == 0) ? firstLaneForward : !firstLaneForward;
+                if (!laneForward)
                     seq.Reverse();
 
                 travelRows.Add(seq);
-                rowIdx++;
+                laneIdx++;
             }
 
             return travelRows.Select((seq, idx) => new OrderedRow
