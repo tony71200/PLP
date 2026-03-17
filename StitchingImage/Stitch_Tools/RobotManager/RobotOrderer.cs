@@ -80,7 +80,16 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         ? BuildRowsByPosition(pts, opt, shouldUseFlyNode: false)
                         : BuildRowsByCoordinates(pts, rowTol, opt));
 
-                var graph = BuildGraph(rows, opt);
+                var graphOptions = shouldUseFlyNode
+                    ? new OrderOptions
+                    {
+                        Mode = OrderMode.Snake,
+                        StartCorner = opt.StartCorner,
+                        RobotMovement = opt.RobotMovement
+                    }
+                    : opt;
+
+                var graph = BuildGraph(rows, graphOptions);
                 var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
                 components.Add(new OrderComponent
                 {
@@ -431,7 +440,6 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         {
             var sorted = pts.OrderBy(p => p.ImageId).ToArray();
             var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
-            var horizontalMove = opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right;
             var startTop = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight;
             var startLeft = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft;
 
@@ -439,47 +447,34 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             for (int i = 0; i < sorted.Length; i += interval)
                 gridRows.Add(sorted.Skip(i).Take(interval).ToList());
 
-            var travelRows = new List<List<ImageInfo>>();
-            if (horizontalMove)
-            {
-                var orderedRows = startTop ? gridRows : gridRows.AsEnumerable().Reverse().ToList();
-                var firstForward = opt.RobotMovement == RobotMovement.Right;
-                int rowIdx = 0;
-                foreach (var row in orderedRows)
-                {
-                    var seq = row.ToList();
-                    var forward = (rowIdx % 2 == 0) ? firstForward : !firstForward;
-                    if (!forward) seq.Reverse();
-                    travelRows.Add(seq);
-                    rowIdx++;
-                }
-            }
+            // Fly-node robot order is always snake by rows; RobotMovement only defines orientation.
+            IEnumerable<List<ImageInfo>> orderedRows;
+            if (opt.RobotMovement == RobotMovement.Down)
+                orderedRows = gridRows;
+            else if (opt.RobotMovement == RobotMovement.Up)
+                orderedRows = gridRows.AsEnumerable().Reverse();
             else
-            {
-                var columns = new List<List<ImageInfo>>();
-                for (int c = 0; c < interval; c++)
-                {
-                    var col = new List<ImageInfo>();
-                    for (int r = 0; r < gridRows.Count; r++)
-                    {
-                        if (c < gridRows[r].Count)
-                            col.Add(gridRows[r][c]);
-                    }
-                    if (col.Count > 0)
-                        columns.Add(col);
-                }
+                orderedRows = startTop ? gridRows : gridRows.AsEnumerable().Reverse();
 
-                var orderedCols = startLeft ? columns : columns.AsEnumerable().Reverse().ToList();
-                var firstForward = opt.RobotMovement == RobotMovement.Down;
-                int colIdx = 0;
-                foreach (var col in orderedCols)
-                {
-                    var seq = col.ToList();
-                    var forward = (colIdx % 2 == 0) ? firstForward : !firstForward;
-                    if (!forward) seq.Reverse();
-                    travelRows.Add(seq);
-                    colIdx++;
-                }
+            bool firstRowLeftToRight;
+            if (opt.RobotMovement == RobotMovement.Right)
+                firstRowLeftToRight = true;
+            else if (opt.RobotMovement == RobotMovement.Left)
+                firstRowLeftToRight = false;
+            else
+                firstRowLeftToRight = startLeft;
+
+            var travelRows = new List<List<ImageInfo>>();
+            int rowIdx = 0;
+            foreach (var row in orderedRows)
+            {
+                var seq = row.ToList();
+                var leftToRight = (rowIdx % 2 == 0) ? firstRowLeftToRight : !firstRowLeftToRight;
+                if (!leftToRight)
+                    seq.Reverse();
+
+                travelRows.Add(seq);
+                rowIdx++;
             }
 
             return travelRows.Select((seq, idx) => new OrderedRow

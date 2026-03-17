@@ -461,6 +461,10 @@ namespace StitchingImage
             }
 
             num_flynode.Enabled = hasMissingPositionOrCoordinates;
+            _chkInvertX.Enabled = !hasMissingPositionOrCoordinates;
+            _cmbClusterOrder.Enabled = !hasMissingPositionOrCoordinates;
+            _nudGap.Enabled = !hasMissingPositionOrCoordinates;
+            _nudRow.Enabled = !hasMissingPositionOrCoordinates;
 
             _lastLoadFileCount = files.Length;
             _lastLoadParsedCount = parsed;

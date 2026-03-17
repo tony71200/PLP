@@ -83,13 +83,19 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 return;
             }
             float scale = (float)Math.Min(plotW / spanX, plotH / spanY);
+            float scaleX = (float)(plotW / spanX);
+            float scaleY = (float)(plotH / spanY);
             // optional clamp (avoid absurd zoom)
             if (scale > 25_000f) scale = 25_000f;
+            if (scaleX > 25_000f) scaleX = 25_000f;
+            if (scaleY > 25_000f) scaleY = 25_000f;
             Func<ImageInfo, PointF> map = p =>
             {
                 var logical = useVirtualLayout ? GetVirtualPoint(p, virtualCoords) : new PointF((float)p.XRobot, (float)p.YRobot);
-                float x = (float)((logical.X - bounds.MinX) * scale + padLeft);
-                float y = (float)((bounds.MaxY - logical.Y) * scale + padTop); // invert Y for screen
+                var sx = useVirtualLayout ? scaleX : scale;
+                var sy = useVirtualLayout ? scaleY : scale;
+                float x = (float)((logical.X - bounds.MinX) * sx + padLeft);
+                float y = (float)((bounds.MaxY - logical.Y) * sy + padTop); // invert Y for screen
                 return new PointF(x, y);
             };
 
@@ -165,8 +171,11 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                         const float r = 4.8f;
                         g.FillEllipse(brPoint, pt.X - r, pt.Y - r, 2 * r, 2 * r);
                         var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
-                        var positionText = p.PositionId.HasValue ? p.PositionId.Value.ToString() : "None";
-                        g.DrawString($"{idxText}:{p.ImageId}_{positionText}", _labelFont, brText, pt.X + 2, pt.Y - 18);
+                        var showPosition = !useVirtualLayout && p.PositionId.HasValue;
+                        var label = showPosition
+                            ? $"{idxText}:{p.ImageId}_{p.PositionId.Value}"
+                            : $"{idxText}:{p.ImageId}";
+                        g.DrawString(label, _labelFont, brText, pt.X + 2, pt.Y - 18);
                     }
 
                     // draw HNext edges first (within row)
