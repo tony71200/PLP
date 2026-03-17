@@ -99,6 +99,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public OrderMode Mode { get; set; }
         public OrderedRow[] Rows { get; set; }
         public Dictionary<int, NodeLinks> LinksById { get; set; } // key: ImageId
+        public RobotMovement RobotMovement { get; set; }
     }
 
     public sealed class OrderedRow

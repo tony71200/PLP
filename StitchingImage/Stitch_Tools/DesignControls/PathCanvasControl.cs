@@ -228,7 +228,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     {
                         var node = seq[c];
                         if (node == null) continue;
-                        result[node.ImageId] = new PointF(c, -r);
+                        var vertical = comp?.Graph != null && (comp.Graph.RobotMovement == RobotMovement.Up || comp.Graph.RobotMovement == RobotMovement.Down);
+                        result[node.ImageId] = vertical ? new PointF(r, -c) : new PointF(c, -r);
                     }
                 }
 

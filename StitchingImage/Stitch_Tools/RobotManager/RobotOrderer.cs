@@ -80,7 +80,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         ? BuildRowsByPosition(pts, opt, shouldUseFlyNode: false)
                         : BuildRowsByCoordinates(pts, rowTol, opt));
 
-                var graph = BuildGraph(rows, opt);
+                var graph = shouldUseFlyNode
+                    ? BuildGraphFlyNode(rows, opt)
+                    : BuildGraph(rows, opt);
                 var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
                 components.Add(new OrderComponent
                 {
@@ -597,10 +599,85 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         private static double GetSecondaryAxisValue(ImageInfo info, bool horizontalMove)
             => horizontalMove ? info.YRobot : info.XRobot;
 
+        private static bool IsVerticalMovement(OrderOptions opt)
+            => opt.RobotMovement == RobotMovement.Up || opt.RobotMovement == RobotMovement.Down;
+
+        private static OrderGraph BuildGraphFlyNode(OrderedRow[] rows, OrderOptions opt)
+        {
+            var links = new Dictionary<int, NodeLinks>();
+            var stitchRows = rows ?? Array.Empty<OrderedRow>();
+
+            for (int r = 0; r < stitchRows.Length; r++)
+            {
+                var seq = stitchRows[r].Sequence ?? Array.Empty<ImageInfo>();
+                if (opt.Mode == OrderMode.BranchDown && r != 0)
+                    continue;
+
+                for (int i = 0; i < seq.Length; i++)
+                {
+                    var id = seq[i].ImageId;
+                    if (!links.TryGetValue(id, out var nl))
+                    {
+                        nl = new NodeLinks { ImageId = id };
+                        links[id] = nl;
+                    }
+                    nl.HNext = (i < seq.Length - 1) ? (int?)seq[i + 1].ImageId : null;
+                }
+            }
+
+            for (int r = 0; r < stitchRows.Length - 1; r++)
+            {
+                var currentSeq = stitchRows[r].Sequence ?? Array.Empty<ImageInfo>();
+                var nextSeq = stitchRows[r + 1].Sequence ?? Array.Empty<ImageInfo>();
+
+                if (opt.Mode == OrderMode.BranchDown)
+                {
+                    var count = Math.Min(currentSeq.Length, nextSeq.Length);
+                    for (int i = 0; i < count; i++)
+                    {
+                        var from = currentSeq[i];
+                        var to = nextSeq[i];
+                        if (from == null || to == null) continue;
+
+                        if (!links.TryGetValue(from.ImageId, out var nl))
+                        {
+                            nl = new NodeLinks { ImageId = from.ImageId };
+                            links[from.ImageId] = nl;
+                        }
+                        nl.VNext = to.ImageId;
+                    }
+                }
+                else
+                {
+                    var from = (opt.Mode == OrderMode.Branch) ? stitchRows[r].Head : stitchRows[r].Tail;
+                    var to = stitchRows[r + 1].Head;
+                    if (from == null || to == null) continue;
+
+                    if (!links.TryGetValue(from.ImageId, out var nl))
+                    {
+                        nl = new NodeLinks { ImageId = from.ImageId };
+                        links[from.ImageId] = nl;
+                    }
+                    nl.VNext = to.ImageId;
+                }
+            }
+
+            return new OrderGraph
+            {
+                Mode = opt.Mode,
+                Rows = stitchRows,
+                LinksById = links,
+                RobotMovement = opt.RobotMovement
+            };
+        }
+
         private static OrderGraph BuildGraph(OrderedRow[] rows, OrderOptions opt)
         {
             var links = new Dictionary<int, NodeLinks>();
-            var stitchRows = BuildStitchRows(rows, opt);
+            var stitchRows = IsVerticalMovement(opt)
+                ? BuildStitchColumns(rows, opt)
+                : BuildStitchRows(rows, opt);
+
 
             // HNext: chain inside each row
             for (int r = 0; r < stitchRows.Length; r++)
@@ -668,9 +745,38 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             {
                 Mode = opt.Mode,
                 Rows = stitchRows,
-                LinksById = links
+                LinksById = links,
+                RobotMovement = opt.RobotMovement
             };
         }
+        private static OrderedRow[] BuildStitchColumns(OrderedRow[] rows, OrderOptions opt)
+        {
+            if (opt.Mode == OrderMode.Snake)
+                return rows;
+
+            bool spineTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
+            var adjusted = new OrderedRow[rows.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var seq = rows[i].Sequence?.ToArray() ?? Array.Empty<ImageInfo>();
+                if (seq.Length > 1)
+                {
+                    bool forward = opt.RobotMovement == RobotMovement.Down;
+                    bool headOnTop = forward;
+                    if (headOnTop != spineTop)
+                        Array.Reverse(seq);
+                }
+
+                adjusted[i] = new OrderedRow
+                {
+                    RowIndex = rows[i].RowIndex,
+                    Sequence = seq
+                };
+            }
+
+            return adjusted;
+        }
+
         private static OrderedRow[] BuildStitchRows(OrderedRow[] rows, OrderOptions opt)
         {
             if (opt.Mode == OrderMode.Snake)
