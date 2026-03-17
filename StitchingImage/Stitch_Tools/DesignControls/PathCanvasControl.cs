@@ -57,7 +57,12 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             }
 
             var allPts = _data.Components.SelectMany(c => c.Points).ToArray();
-            var bounds = Bounds2D.FromPoints(allPts);
+            var hasMissingLayoutData = allPts.Any(p => !p.PositionId.HasValue || double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot));
+            var useVirtualLayout = hasMissingLayoutData;
+            var virtualCoords = useVirtualLayout ? BuildVirtualCoordinates(_data.Components) : new Dictionary<int, PointF>();
+            var bounds = useVirtualLayout
+                ? ComputeVirtualBounds(allPts, virtualCoords)
+                : Bounds2D.FromPoints(allPts);
 
             float padLeft = 58f;   // extra for Y axis labels
             float padBottom = 46f; // extra for X axis labels
@@ -82,13 +87,14 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             if (scale > 25_000f) scale = 25_000f;
             Func<ImageInfo, PointF> map = p =>
             {
-                float x = (float)((p.XRobot - bounds.MinX) * scale + padLeft);
-                float y = (float)((bounds.MaxY - p.YRobot) * scale + padTop); // invert Y for screen
+                var logical = useVirtualLayout ? GetVirtualPoint(p, virtualCoords) : new PointF((float)p.XRobot, (float)p.YRobot);
+                float x = (float)((logical.X - bounds.MinX) * scale + padLeft);
+                float y = (float)((bounds.MaxY - logical.Y) * scale + padTop); // invert Y for screen
                 return new PointF(x, y);
             };
 
             // axes
-            if (!_hideAxes)
+            if (!_hideAxes && !useVirtualLayout)
                 DrawAxes(g, bounds, padLeft, padTop, plotW, plotH);
             // component boxes + labels
 
@@ -98,14 +104,18 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             {
                 foreach (var c in _data.Components)
                 {
+                    var componentBounds = useVirtualLayout
+                        ? ComputeVirtualBounds(c.Points ?? Array.Empty<ImageInfo>(), virtualCoords)
+                        : c.Bounds;
+
                     var tl = new PointF(
-                        (float)((c.Bounds.MinX - bounds.MinX) * scale + padLeft),
-                        (float)((bounds.MaxY - c.Bounds.MaxY) * scale + padTop)
+                        (float)((componentBounds.MinX - bounds.MinX) * scale + padLeft),
+                        (float)((bounds.MaxY - componentBounds.MaxY) * scale + padTop)
                     );
 
                     var br = new PointF(
-                        (float)((c.Bounds.MaxX - bounds.MinX) * scale + padLeft),
-                        (float)((bounds.MaxY - c.Bounds.MinY) * scale + padTop)
+                        (float)((componentBounds.MaxX - bounds.MinX) * scale + padLeft),
+                        (float)((bounds.MaxY - componentBounds.MinY) * scale + padTop)
                     );
 
                     var rect = RectangleF.FromLTRB(
@@ -186,6 +196,78 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     }
                 }
             }
+        }
+
+
+        private static Dictionary<int, PointF> BuildVirtualCoordinates(IEnumerable<OrderComponent> components)
+        {
+            var result = new Dictionary<int, PointF>();
+            if (components == null)
+                return result;
+
+            int fallbackIndex = 0;
+            foreach (var comp in components)
+            {
+                var rows = comp?.Graph?.Rows ?? Array.Empty<OrderedRow>();
+                for (int r = 0; r < rows.Length; r++)
+                {
+                    var seq = rows[r].Sequence ?? Array.Empty<ImageInfo>();
+                    for (int c = 0; c < seq.Length; c++)
+                    {
+                        var node = seq[c];
+                        if (node == null) continue;
+                        result[node.ImageId] = new PointF(c, -r);
+                    }
+                }
+
+                foreach (var p in comp?.Points ?? Array.Empty<ImageInfo>())
+                {
+                    if (!result.ContainsKey(p.ImageId))
+                    {
+                        result[p.ImageId] = new PointF(fallbackIndex, 0);
+                        fallbackIndex++;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private static PointF GetVirtualPoint(ImageInfo info, Dictionary<int, PointF> coords)
+        {
+            if (info != null && coords != null && coords.TryGetValue(info.ImageId, out var p))
+                return p;
+            return new PointF(0, 0);
+        }
+
+        private static Bounds2D ComputeVirtualBounds(IEnumerable<ImageInfo> points, Dictionary<int, PointF> coords)
+        {
+            if (points == null)
+                return new Bounds2D { MinX = 0, MinY = 0, MaxX = 1, MaxY = 1 };
+
+            var used = 0;
+            double minX = double.MaxValue;
+            double minY = double.MaxValue;
+            double maxX = double.MinValue;
+            double maxY = double.MinValue;
+
+            foreach (var p in points)
+            {
+                if (p == null) continue;
+                var vp = GetVirtualPoint(p, coords);
+                if (vp.X < minX) minX = vp.X;
+                if (vp.Y < minY) minY = vp.Y;
+                if (vp.X > maxX) maxX = vp.X;
+                if (vp.Y > maxY) maxY = vp.Y;
+                used++;
+            }
+
+            if (used == 0)
+                return new Bounds2D { MinX = 0, MinY = 0, MaxX = 1, MaxY = 1 };
+
+            if (Math.Abs(maxX - minX) < 1e-9) maxX = minX + 1;
+            if (Math.Abs(maxY - minY) < 1e-9) maxY = minY + 1;
+            return new Bounds2D { MinX = minX, MinY = minY, MaxX = maxX, MaxY = maxY };
         }
 
         private void DrawAxes(Graphics g, Bounds2D b, float padLeft, float padTop, float plotW, float plotH)

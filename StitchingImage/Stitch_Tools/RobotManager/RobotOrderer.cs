@@ -27,41 +27,58 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var hasMissingCoordinates = images.Any(i => double.IsNaN(i.XRobot) || double.IsNaN(i.YRobot));
             var hasMissingPosition = images.Any(i => !i.PositionId.HasValue);
             var shouldUseFlyNode = hasMissingCoordinates || hasMissingPosition;
-            var effectiveClusterOrder = shouldUseFlyNode ? ClusterOrderMode.Position : opt.ClusterOrder;
-
-            var (dX, dY) = EstimateTypicalStep(images);
-            if (dX <= 0) dX = 1.0;
-            if (dY <= 0) dY = 1.0;
 
             bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
-            var rowTol = horizontalMove
-                ? Math.Max(1e-9, opt.RowFactor * dY)
-                : Math.Max(1e-9, opt.RowFactor * dX);
 
-            var stepPrimary = horizontalMove ? dX : dY;
-            var connectThrMax = Math.Max(1e-9, opt.GapFactor * stepPrimary);
-            var primaryTol = Math.Max(1e-9, 0.3 * dX);
-            var secondaryTol = Math.Max(1e-9, 0.5 * dY);
+            double dX = 1.0;
+            double dY = 1.0;
+            double rowTol = 1.0;
+            double stepPrimary = 1.0;
+            double connectThrMax = 1.0;
+            double primaryTol = 0.1;
 
             List<ImageInfo[]> comps;
-            if (effectiveClusterOrder == ClusterOrderMode.Position)
+            if (shouldUseFlyNode)
             {
-                comps = BuildComponentsByPosition(images, opt, shouldUseFlyNode);
+                // Fly-node mode intentionally avoids coordinate-based clustering/step estimation.
+                comps = new List<ImageInfo[]> { images.OrderBy(p => p.ImageId).ToArray() };
             }
             else
             {
-                comps = ConnectedComponents(images, connectThrMax, primaryTol, horizontalMove);
-                //comps = ConnectedComponentsGrid(images, connectThrMax, primaryTol, horizontalMove, secondaryTol);
-                comps.Sort((a, b) => CompareComponents(a, b, opt));
+                var estimated = EstimateTypicalStep(images);
+                dX = estimated.Item1;
+                dY = estimated.Item2;
+                if (dX <= 0) dX = 1.0;
+                if (dY <= 0) dY = 1.0;
+
+                rowTol = horizontalMove
+                    ? Math.Max(1e-9, opt.RowFactor * dY)
+                    : Math.Max(1e-9, opt.RowFactor * dX);
+
+                stepPrimary = horizontalMove ? dX : dY;
+                connectThrMax = Math.Max(1e-9, opt.GapFactor * stepPrimary);
+                primaryTol = Math.Max(1e-9, 0.3 * dX);
+
+                if (opt.ClusterOrder == ClusterOrderMode.Position)
+                {
+                    comps = BuildComponentsByPosition(images, opt, shouldUseFlyNode: false);
+                }
+                else
+                {
+                    comps = ConnectedComponents(images, connectThrMax, primaryTol, horizontalMove);
+                    comps.Sort((a, b) => CompareComponents(a, b, opt));
+                }
             }
 
             var components = new List<OrderComponent>();
             for (int ci = 0; ci < comps.Count; ci++)
             {
                 var pts = comps[ci];
-                var rows = effectiveClusterOrder == ClusterOrderMode.Position
-                    ? BuildRowsByPosition(pts, opt, shouldUseFlyNode)
-                    : BuildRowsByCoordinates(pts, rowTol, opt);
+                var rows = shouldUseFlyNode
+                    ? BuildRowsByFlyNodeTraditional(pts, opt)
+                    : (opt.ClusterOrder == ClusterOrderMode.Position
+                        ? BuildRowsByPosition(pts, opt, shouldUseFlyNode: false)
+                        : BuildRowsByCoordinates(pts, rowTol, opt));
 
                 var graph = BuildGraph(rows, opt);
                 var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
@@ -407,6 +424,68 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             {
                 RowIndex = idx,
                 Sequence = r.Items.ToArray()
+            }).ToArray();
+        }
+
+        private static OrderedRow[] BuildRowsByFlyNodeTraditional(ImageInfo[] pts, OrderOptions opt)
+        {
+            var sorted = pts.OrderBy(p => p.ImageId).ToArray();
+            var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+            var horizontalMove = opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right;
+            var startTop = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight;
+            var startLeft = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft;
+
+            var gridRows = new List<List<ImageInfo>>();
+            for (int i = 0; i < sorted.Length; i += interval)
+                gridRows.Add(sorted.Skip(i).Take(interval).ToList());
+
+            var travelRows = new List<List<ImageInfo>>();
+            if (horizontalMove)
+            {
+                var orderedRows = startTop ? gridRows : gridRows.AsEnumerable().Reverse().ToList();
+                var firstForward = opt.RobotMovement == RobotMovement.Right;
+                int rowIdx = 0;
+                foreach (var row in orderedRows)
+                {
+                    var seq = row.ToList();
+                    var forward = (rowIdx % 2 == 0) ? firstForward : !firstForward;
+                    if (!forward) seq.Reverse();
+                    travelRows.Add(seq);
+                    rowIdx++;
+                }
+            }
+            else
+            {
+                var columns = new List<List<ImageInfo>>();
+                for (int c = 0; c < interval; c++)
+                {
+                    var col = new List<ImageInfo>();
+                    for (int r = 0; r < gridRows.Count; r++)
+                    {
+                        if (c < gridRows[r].Count)
+                            col.Add(gridRows[r][c]);
+                    }
+                    if (col.Count > 0)
+                        columns.Add(col);
+                }
+
+                var orderedCols = startLeft ? columns : columns.AsEnumerable().Reverse().ToList();
+                var firstForward = opt.RobotMovement == RobotMovement.Down;
+                int colIdx = 0;
+                foreach (var col in orderedCols)
+                {
+                    var seq = col.ToList();
+                    var forward = (colIdx % 2 == 0) ? firstForward : !firstForward;
+                    if (!forward) seq.Reverse();
+                    travelRows.Add(seq);
+                    colIdx++;
+                }
+            }
+
+            return travelRows.Select((seq, idx) => new OrderedRow
+            {
+                RowIndex = idx,
+                Sequence = seq.ToArray()
             }).ToArray();
         }
 
