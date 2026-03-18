@@ -102,13 +102,13 @@ namespace StitchingImage.Stitch_Tools.Utils
             if (!m.Success) return false;
 
             int id = 0;
-            int group;
+            int group = 0;
             int? position = null;
 
             if (m.Groups["id"].Success && !int.TryParse(m.Groups["id"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id))
                 return false;
-            if (!TryGetInt(m, "group", out group))
-                return false;
+            if (TryGetInt(m, "group", out var tempgroup))
+                group = tempgroup;
             if (TryGetNullableInt(m, "position", out var tempPosition))
                 position = tempPosition;
 

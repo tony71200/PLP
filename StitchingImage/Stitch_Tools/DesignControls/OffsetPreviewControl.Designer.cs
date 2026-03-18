@@ -71,8 +71,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.txtVMatchTime = new System.Windows.Forms.TextBox();
             this.splitPreview = new System.Windows.Forms.SplitContainer();
             this.grpHorizontal = new System.Windows.Forms.GroupBox();
-            this.grpVertical = new System.Windows.Forms.GroupBox();
             this.previewHorizontal = new StitchingImage.Stitch_Tools.DesignControls.ImagePreviewControl();
+            this.grpVertical = new System.Windows.Forms.GroupBox();
             this.previewVertical = new StitchingImage.Stitch_Tools.DesignControls.ImagePreviewControl();
             this.layoutMain.SuspendLayout();
             this.panelControls.SuspendLayout();
@@ -588,17 +588,6 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.grpHorizontal.TabStop = false;
             this.grpHorizontal.Text = "Horizontal Preview";
             // 
-            // grpVertical
-            // 
-            this.grpVertical.Controls.Add(this.previewVertical);
-            this.grpVertical.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.grpVertical.Location = new System.Drawing.Point(0, 0);
-            this.grpVertical.Name = "grpVertical";
-            this.grpVertical.Size = new System.Drawing.Size(407, 249);
-            this.grpVertical.TabIndex = 1;
-            this.grpVertical.TabStop = false;
-            this.grpVertical.Text = "Vertical Preview";
-            // 
             // previewHorizontal
             // 
             this.previewHorizontal.BackColor = System.Drawing.Color.DarkGray;
@@ -609,6 +598,17 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.previewHorizontal.Name = "previewHorizontal";
             this.previewHorizontal.Size = new System.Drawing.Size(405, 228);
             this.previewHorizontal.TabIndex = 0;
+            // 
+            // grpVertical
+            // 
+            this.grpVertical.Controls.Add(this.previewVertical);
+            this.grpVertical.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grpVertical.Location = new System.Drawing.Point(0, 0);
+            this.grpVertical.Name = "grpVertical";
+            this.grpVertical.Size = new System.Drawing.Size(407, 249);
+            this.grpVertical.TabIndex = 1;
+            this.grpVertical.TabStop = false;
+            this.grpVertical.Text = "Vertical Preview";
             // 
             // previewVertical
             // 

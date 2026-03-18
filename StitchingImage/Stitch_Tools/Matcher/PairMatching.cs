@@ -128,10 +128,13 @@ namespace StitchingImage.Stitch_Tools.Matcher
         protected bool IsRobotDirectionConsistent(Direction direction, 
             double dxRobot, double dyRobot, double tx, double ty)
         {
+            if (double.IsNaN(dxRobot) || double.IsNaN(dyRobot))
+                return true;
             if (direction == Direction.Horizontal)
             {
                 if (Math.Abs(tx) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dxRobot) < 1e-9)
                     return true;
+                
                 return Math.Sign(tx) == Math.Sign(dxRobot);
             }
 

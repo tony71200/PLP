@@ -4,6 +4,9 @@
 // NuGet: OpenCvSharp4, OpenCvSharp4.runtime.win
 // =======================================================
 using System;
+using System.Diagnostics.Eventing.Reader;
+using System.Security.RightsManagement;
+using System.Text;
 using OpenCvSharp;
 using StitchingImage.Stitch_Tools.Utils;
 
@@ -41,13 +44,22 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 string aSide, bSide;
                 if (direction == Direction.Horizontal)
                 {
-                    if (dxRobot >= 0) { aSide = "right"; bSide = "left"; }
-                    else { aSide = "left"; bSide = "right"; }
+                    if (double.IsNaN(dxRobot)) { aSide = "right"; bSide = "left"; }
+                    else
+                    {
+                        if (dxRobot >= 0) { aSide = "right"; bSide = "left"; }
+                        else { aSide = "left"; bSide = "right"; }
+                    }
+                    
                 }
                 else
                 {
-                    if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
-                    else { aSide = "bottom"; bSide = "top"; }
+                    if (double.IsNaN(dyRobot)) { aSide = "bottom"; bSide = "top"; }
+                    else
+                    {
+                        if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
+                        else { aSide = "bottom"; bSide = "top"; }
+                    }
                 }
 
                 var fractionW = NormalizeFraction(_cfg.PhaseCorrFractionW);
@@ -123,6 +135,7 @@ namespace StitchingImage.Stitch_Tools.Matcher
             out string failReason)
         {
             failReason = "empty_roi";
+            var isMatch = true;
 
             int ax, ay, bx, by;
             using (var aRoi = CropBorderRoi2(imgAWork, aSide, fractionW, fractionH, _cfg.RoiMinPx, out ax, out ay))
@@ -135,6 +148,7 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 if (aGray.Empty() || bGrayBase.Empty())
                 {
                     failReason = "empty_roi";
+                    isMatch = false;
                     return null;
                 }
 
@@ -150,7 +164,34 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 if (response < _cfg.PhaseCorrMinResponse)
                 {
                     failReason = $"phasecorr_low_response:{response:0.###}";
-                    return null;
+                    switch (aSide)
+                    {
+                        case "right":
+                            shift.X = -aRoi.Width;
+                            shift.Y = 0;
+                            break;
+                        case "left":
+                            shift.X = aRoi.Width;
+                            shift.Y = 0;
+                            break;
+                        case "bottom":
+                            shift.X = 0;
+                            shift.Y = -aRoi.Height;
+                            break;
+                        case "top":
+                            shift.X = 0;
+                            shift.Y = aRoi.Height;
+                            break;
+                        default:
+                            break;
+                    }
+                    isMatch &= false;
+                    
+                }
+                else
+                {
+                    failReason = "ok";
+                    isMatch = true;
                 }
 
                 var dx = -shift.X;
@@ -175,12 +216,12 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 mRigid.Set(1, 2, ty);
 
                 var overlap = OverlapRatio(aOrig, bOrig, tx, ty);
-                var accuracy = Clamp01((0.7 * response) + (0.3 * overlap));
-
+                var accuracy = Clamp01((0.8 * response) + (0.2 * (overlap)));
+                Logger.Info($"[Pharr] tx: {tx} | ty: {ty}");
                 var ev = new PairEval
                 {
-                    IsMatch = true,
-                    Reason = "ok",
+                    IsMatch = isMatch,
+                    Reason = failReason,
                     NKpA = 0,
                     NKpB = 0,
                     NMatches = 0,

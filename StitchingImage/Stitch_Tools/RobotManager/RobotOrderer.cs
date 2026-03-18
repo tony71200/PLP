@@ -621,7 +621,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         nl = new NodeLinks { ImageId = id };
                         links[id] = nl;
                     }
-                    nl.HNext = (i < seq.Length - 1) ? (int?)seq[i + 1].ImageId : null;
+                    if (opt.RobotMovement == RobotMovement.Down || opt.RobotMovement == RobotMovement.Up)
+                        nl.VNext = (i < seq.Length - 1) ? (int?)seq[i + 1].ImageId : null;
+                    else
+                        nl.HNext = (i < seq.Length - 1) ? (int?)seq[i + 1].ImageId : null;
                 }
             }
 
@@ -644,7 +647,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                             nl = new NodeLinks { ImageId = from.ImageId };
                             links[from.ImageId] = nl;
                         }
-                        nl.VNext = to.ImageId;
+                        if (opt.RobotMovement == RobotMovement.Down || opt.RobotMovement == RobotMovement.Up)
+                            nl.HNext = to.ImageId;
+                        else
+                            nl.VNext = to.ImageId;
                     }
                 }
                 else
@@ -658,7 +664,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         nl = new NodeLinks { ImageId = from.ImageId };
                         links[from.ImageId] = nl;
                     }
-                    nl.VNext = to.ImageId;
+                    if (opt.RobotMovement == RobotMovement.Down || opt.RobotMovement == RobotMovement.Up)
+                        nl.HNext = to.ImageId;
+                    else
+                        nl.VNext = to.ImageId;
                 }
             }
 

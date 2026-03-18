@@ -140,7 +140,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
                         swEdge.Stop();
 
-                        var ok = pr?.Eval != null && pr.Eval.IsMatch;
+                        var ok = pr?.Eval != null; //&& pr.Eval.IsMatch;
                         Logger.Info($"[MATCHING] {a.ImageId}->{b.ImageId} {PairMatching.ToHomoString(pr)} {PairMatching.ToEvalString(pr)}");
 
                         if (!ok)
@@ -148,7 +148,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                             pr?.HFullBToA?.Dispose();
                             pr?.MRigidBToA?.Dispose();
                         }
-
+                        Logger.Info($"[CHECK] {pr?.HFullBToA.At<double>(0, 2)} | {pr?.HFullBToA.At<double>(1, 2)}");
                         edgeResults.Add(new EdgeTransform
                         {
                             AId = e.AId,
@@ -179,6 +179,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                             Reason = "exception:" + ex.GetType().Name,
                             HBToA_Full = null,
                             MRigidBToA = null,
+                            Tx =  0,
+                            Ty =  0,
                             MatchMs = swEdge.Elapsed.TotalMilliseconds
                         });
                     }

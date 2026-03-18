@@ -178,7 +178,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                         var label = showPosition
                             ? $"{idxText}:{p.ImageId}_{p.PositionId.Value}"
                             : $"{idxText}:{p.ImageId}";
-                        g.DrawString(label, _labelFont, brText, pt.X + 2, pt.Y - 18);
+                        SizeF size = g.MeasureString(label, _labelFont);
+                        g.DrawString(label, _labelFont, brText, pt.X - (int)size.Width - 5, pt.Y - 18);
                     }
 
                     // draw HNext edges first (within row)
