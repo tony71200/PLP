@@ -11,6 +11,9 @@ namespace StitchingImage.Stitch_Tools.Utils
     public static class FilenameParser
     {
         private const string DefaultRegex = @"CameraImage(?<id>\d+)_(?<position>\d+|none|nan)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?|none|nan)_(?<x>-?\d+(?:\.\d+)?|none|nan)(?:\.\w+)$";
+        // [Codex] [Change time: 260318] [Centralize consistent missing-value defaults for optional position/x/y fields]
+        private static readonly int? MissingPositionId = null;
+        private const double MissingCoordinate = double.NaN;
         private static Regex _activeRegex = new Regex(DefaultRegex, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         public static string CurrentPattern { get; private set; } = DefaultRegex;
@@ -103,24 +106,46 @@ namespace StitchingImage.Stitch_Tools.Utils
 
             int id = 0;
             int group = 0;
-            int? position = null;
+            // [Codex] [Change time: 260318] [Initialize optional parser outputs from shared missing-value defaults]
+//            int? position = null;
+            int? position = MissingPositionId;
 
             if (m.Groups["id"].Success && !int.TryParse(m.Groups["id"].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id))
                 return false;
             if (TryGetInt(m, "group", out var tempgroup))
                 group = tempgroup;
-            if (TryGetNullableInt(m, "position", out var tempPosition))
-                position = tempPosition;
+            // [Codex] [Change time: 260318] [Use parser helpers that return consistent missing sentinels when fields are absent or marked none/nan]
+//            if (TryGetNullableInt(m, "position", out var tempPosition))
+//                position = tempPosition;
+            position = GetOptionalPosition(m, "position");
 
-            double x = double.NaN;
-            double y = double.NaN;
-            if (TryGetDouble(m, "x", out var px)) x = px;
-            if (TryGetDouble(m, "y", out var py)) y = py;
+//            double x = double.NaN;
+//            double y = double.NaN;
+//            if (TryGetDouble(m, "x", out var px)) x = px;
+//            if (TryGetDouble(m, "y", out var py)) y = py;
+            double x = GetOptionalCoordinate(m, "x");
+            double y = GetOptionalCoordinate(m, "y");
 
             if (!double.IsNaN(x) && invertX) x = -x;
 
             info = new ImageInfo(fileName, group, id, position, x, y);
             return true;
+        }
+
+
+        // [Codex] [Change time: 260318] [Normalize missing optional position/x/y values through one parser convention]
+        private static int? GetOptionalPosition(Match match, string name)
+        {
+            return TryGetNullableInt(match, name, out var value)
+                ? value
+                : MissingPositionId;
+        }
+
+        private static double GetOptionalCoordinate(Match match, string name)
+        {
+            return TryGetDouble(match, name, out var value)
+                ? value
+                : MissingCoordinate;
         }
 
         private static bool TryGetInt(Match match, string name, out int value)
@@ -131,7 +156,9 @@ namespace StitchingImage.Stitch_Tools.Utils
 
         private static bool TryGetNullableInt(Match match, string name, out int? value)
         {
-            value = null;
+            // [Codex] [Change time: 260318] [Keep absent position groups aligned with the shared missing-position sentinel]
+//            value = null;
+            value = MissingPositionId;
             if (!match.Groups[name].Success)
                 return false;
 
@@ -154,7 +181,9 @@ namespace StitchingImage.Stitch_Tools.Utils
 
         private static bool TryGetDouble(Match match, string name, out double value)
         {
-            value = 0;
+            // [Codex] [Change time: 260318] [Keep absent coordinate groups aligned with the shared missing-coordinate sentinel]
+//            value = 0;
+            value = MissingCoordinate;
             if (!match.Groups[name].Success)
                 return false;
 
@@ -163,7 +192,9 @@ namespace StitchingImage.Stitch_Tools.Utils
                 string.Equals(raw, "nan", StringComparison.OrdinalIgnoreCase) ||
                 string.IsNullOrWhiteSpace(raw))
             {
-                value = double.NaN;
+                // [Codex] [Change time: 260318] [Reuse the shared missing-coordinate sentinel for blank/none/nan tokens]
+//                value = double.NaN;
+                value = MissingCoordinate;
                 return true;
             }
 
