@@ -658,6 +658,21 @@ namespace StitchingImage
             RecomputeCurrent();
         }
 
+        // [Codex] [Change time: 260318] [Add missing scan direction index mapper]
+        private static int GetScanDirectionIndex(StartCorner corner, RobotMovement movement)
+        {
+            if (corner == StartCorner.TopLeft && movement == RobotMovement.Right) return 0;
+            if (corner == StartCorner.TopLeft && movement == RobotMovement.Down) return 1;
+            if (corner == StartCorner.TopRight && movement == RobotMovement.Left) return 2;
+            if (corner == StartCorner.TopRight && movement == RobotMovement.Down) return 3;
+            if (corner == StartCorner.BottomLeft && movement == RobotMovement.Right) return 4;
+            if (corner == StartCorner.BottomLeft && movement == RobotMovement.Up) return 5;
+            if (corner == StartCorner.BottomRight && movement == RobotMovement.Left) return 6;
+            if (corner == StartCorner.BottomRight && movement == RobotMovement.Up) return 7;
+
+            return 0;
+        }
+
 
         private void UpdateSystemConfigFromUi()
         {

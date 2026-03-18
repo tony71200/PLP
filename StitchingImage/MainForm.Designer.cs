@@ -35,6 +35,9 @@ namespace StitchingImage
             this._lblPreviewMp = new System.Windows.Forms.Label();
             this._lblSaveMode = new System.Windows.Forms.Label();
             this._cmbSaveMode = new System.Windows.Forms.ComboBox();
+            // [Codex] [Change time: 260318] [Add missing scan direction designer controls]
+            this._lblScanDirection = new System.Windows.Forms.Label();
+            this._cmbScanDirection = new System.Windows.Forms.ComboBox();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.nudBeta = new System.Windows.Forms.NumericUpDown();
             this.nudAlpha = new System.Windows.Forms.NumericUpDown();
@@ -265,6 +268,38 @@ namespace StitchingImage
             this._cmbSaveMode.Size = new System.Drawing.Size(190, 20);
             this._cmbSaveMode.TabIndex = 13;
             this._cmbSaveMode.SelectedIndexChanged += new System.EventHandler(this.SaveModeChanged);
+            // 
+            // [Codex] [Change time: 260318] [Add missing scan direction designer controls]
+            // _lblScanDirection
+            // 
+            this._lblScanDirection.AutoSize = true;
+            this._lblScanDirection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lblScanDirection.Location = new System.Drawing.Point(2, 0);
+            this._lblScanDirection.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
+            this._lblScanDirection.Name = "_lblScanDirection";
+            this._lblScanDirection.Size = new System.Drawing.Size(61, 30);
+            this._lblScanDirection.TabIndex = 17;
+            this._lblScanDirection.Text = "Scan Dir";
+            this._lblScanDirection.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            // 
+            // _cmbScanDirection
+            // 
+            this._cmbScanDirection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._cmbScanDirection.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._cmbScanDirection.FormattingEnabled = true;
+            this._cmbScanDirection.Items.AddRange(new object[] {
+            "TopLeft -> Right",
+            "TopLeft -> Down",
+            "TopRight -> Left",
+            "TopRight -> Down",
+            "BottomLeft -> Right",
+            "BottomLeft -> Up",
+            "BottomRight -> Left",
+            "BottomRight -> Up"});
+            this._cmbScanDirection.Location = new System.Drawing.Point(68, 3);
+            this._cmbScanDirection.Name = "_cmbScanDirection";
+            this._cmbScanDirection.Size = new System.Drawing.Size(190, 20);
+            this._cmbScanDirection.TabIndex = 18;
             // 
             // tableLayoutPanel1
             // 
@@ -1249,6 +1284,9 @@ namespace StitchingImage
         private System.Windows.Forms.NumericUpDown _nudPreviewMp;
         private System.Windows.Forms.Label _lblSaveMode;
         private System.Windows.Forms.ComboBox _cmbSaveMode;
+        // [Codex] [Change time: 260318] [Add missing scan direction designer controls]
+        private System.Windows.Forms.Label _lblScanDirection;
+        private System.Windows.Forms.ComboBox _cmbScanDirection;
         private System.Windows.Forms.Button _btnOutputBrowse;
         private System.Windows.Forms.TextBox _txtOutput;
         private System.Windows.Forms.Label _lblOutput;
