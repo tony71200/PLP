@@ -806,8 +806,11 @@ namespace StitchingImage
                 RowFactor = (double)_nudRow.Value,
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
-                StartCorner = CurrentCorner,
-                RobotMovement = CurrentRobotDir,
+                // [Codex] [Change time: 260318] [Replace removed legacy corner/direction properties with unified scan-direction state]
+                // StartCorner = CurrentCorner,
+                // RobotMovement = CurrentRobotDir,
+                StartCorner = _systemConfig.StartCorner,
+                RobotMovement = _systemConfig.RobotMovement,
                 ClusterOrder = CurrentClusterOrder,
                 FlyNodeInterval = (int)num_flynode.Value
             };
