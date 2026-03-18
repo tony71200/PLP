@@ -32,13 +32,9 @@ namespace StitchingImage
             this.tool_layout = new System.Windows.Forms.TableLayoutPanel();
             this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
             this._nudPreviewMp = new System.Windows.Forms.NumericUpDown();
-            this._cmbCorner = new System.Windows.Forms.ComboBox();
-            this.label5 = new System.Windows.Forms.Label();
-            this._cmbRobotDir = new System.Windows.Forms.ComboBox();
             this._lblPreviewMp = new System.Windows.Forms.Label();
             this._lblSaveMode = new System.Windows.Forms.Label();
             this._cmbSaveMode = new System.Windows.Forms.ComboBox();
-            this.label4 = new System.Windows.Forms.Label();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.nudBeta = new System.Windows.Forms.NumericUpDown();
             this.nudAlpha = new System.Windows.Forms.NumericUpDown();
@@ -67,6 +63,8 @@ namespace StitchingImage
             this._chkStartRTL = new System.Windows.Forms.CheckBox();
             this._chkSnakeByIndex = new System.Windows.Forms.CheckBox();
             this._txtFilenamePattern = new System.Windows.Forms.TextBox();
+            this._btnChangeFormat = new System.Windows.Forms.Button();
+            this._btnReloadByPattern = new System.Windows.Forms.Button();
             this._lblFilenamePattern = new System.Windows.Forms.Label();
             this._lblFilenamePatternStatus = new System.Windows.Forms.Label();
             this.cnt_btn = new System.Windows.Forms.Button();
@@ -234,45 +232,6 @@ namespace StitchingImage
             0,
             65536});
             // 
-            // _cmbCorner
-            // 
-            this._cmbCorner.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._cmbCorner.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this._cmbCorner.FormattingEnabled = true;
-            this._cmbCorner.Items.AddRange(new object[] {
-            "TopLeft",
-            "TopRight",
-            "BottomLeft",
-            "BottomRight"});
-            this._cmbCorner.Location = new System.Drawing.Point(68, 3);
-            this._cmbCorner.Name = "_cmbCorner";
-            this._cmbCorner.Size = new System.Drawing.Size(190, 20);
-            this._cmbCorner.TabIndex = 7;
-            // 
-            // label5
-            // 
-            this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(3, 30);
-            this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(59, 12);
-            this.label5.TabIndex = 10;
-            this.label5.Text = "Robot Mov";
-            // 
-            // _cmbRobotDir
-            // 
-            this._cmbRobotDir.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._cmbRobotDir.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this._cmbRobotDir.FormattingEnabled = true;
-            this._cmbRobotDir.Items.AddRange(new object[] {
-            "Left",
-            "Right",
-            "Up",
-            "Down"});
-            this._cmbRobotDir.Location = new System.Drawing.Point(68, 33);
-            this._cmbRobotDir.Name = "_cmbRobotDir";
-            this._cmbRobotDir.Size = new System.Drawing.Size(190, 20);
-            this._cmbRobotDir.TabIndex = 8;
-            // 
             // _lblPreviewMp
             // 
             this._lblPreviewMp.AutoSize = true;
@@ -307,38 +266,34 @@ namespace StitchingImage
             this._cmbSaveMode.TabIndex = 13;
             this._cmbSaveMode.SelectedIndexChanged += new System.EventHandler(this.SaveModeChanged);
             // 
-            // label4
-            // 
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(3, 0);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(38, 24);
-            this.label4.TabIndex = 9;
-            this.label4.Text = "Start Corner";
-            // 
             // tableLayoutPanel1
             // 
             this.tableLayoutPanel1.CausesValidation = false;
-            this.tableLayoutPanel1.ColumnCount = 4;
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
-            this.tableLayoutPanel1.Controls.Add(this.nudBeta, 3, 3);
-            this.tableLayoutPanel1.Controls.Add(this.nudAlpha, 1, 3);
-            this.tableLayoutPanel1.Controls.Add(this._btnSelectFolder, 0, 0);
-            this.tableLayoutPanel1.Controls.Add(this._nudRow, 3, 2);
-            this.tableLayoutPanel1.Controls.Add(this.label2, 2, 2);
-            this.tableLayoutPanel1.Controls.Add(this._nudGap, 1, 2);
-            this.tableLayoutPanel1.Controls.Add(this.label1, 0, 2);
-            this.tableLayoutPanel1.Controls.Add(this._lblOutput, 0, 1);
-            this.tableLayoutPanel1.Controls.Add(this._txtOutput, 1, 1);
-            this.tableLayoutPanel1.Controls.Add(this.lbl_dir, 1, 0);
-            this.tableLayoutPanel1.Controls.Add(this._btnOutputBrowse, 3, 1);
-            this.tableLayoutPanel1.Controls.Add(this.label6, 0, 3);
-            this.tableLayoutPanel1.Controls.Add(this.label7, 2, 3);
-            this.tableLayoutPanel1.Controls.Add(this.label8, 0, 4);
-            this.tableLayoutPanel1.Controls.Add(this.num_flynode, 1, 4);
+            this.tableLayoutPanel1.ColumnCount = 6;
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 16.66667F));
+            this.tableLayoutPanel1.Controls.Add(this.nudBeta, 3, 4);
+            this.tableLayoutPanel1.Controls.Add(this.nudAlpha, 1, 4);
+            this.tableLayoutPanel1.Controls.Add(this._txtFilenamePattern, 0, 0);
+            this.tableLayoutPanel1.Controls.Add(this._btnChangeFormat, 4, 0);
+            this.tableLayoutPanel1.Controls.Add(this._btnReloadByPattern, 5, 0);
+            this.tableLayoutPanel1.Controls.Add(this._btnSelectFolder, 0, 1);
+            this.tableLayoutPanel1.Controls.Add(this._nudRow, 3, 3);
+            this.tableLayoutPanel1.Controls.Add(this.label2, 2, 3);
+            this.tableLayoutPanel1.Controls.Add(this._nudGap, 1, 3);
+            this.tableLayoutPanel1.Controls.Add(this.label1, 0, 3);
+            this.tableLayoutPanel1.Controls.Add(this._lblOutput, 0, 2);
+            this.tableLayoutPanel1.Controls.Add(this._txtOutput, 1, 2);
+            this.tableLayoutPanel1.Controls.Add(this.lbl_dir, 1, 1);
+            this.tableLayoutPanel1.Controls.Add(this._btnOutputBrowse, 5, 2);
+            this.tableLayoutPanel1.Controls.Add(this.label6, 0, 4);
+            this.tableLayoutPanel1.Controls.Add(this.label7, 2, 4);
+            this.tableLayoutPanel1.Controls.Add(this.label8, 4, 4);
+            this.tableLayoutPanel1.Controls.Add(this.num_flynode, 5, 4);
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(268, 3);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
@@ -347,15 +302,37 @@ namespace StitchingImage
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel1.Size = new System.Drawing.Size(259, 156);
             this.tableLayoutPanel1.TabIndex = 1;
+            // 
+            // _btnChangeFormat
+            // 
+            this._btnChangeFormat.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._btnChangeFormat.Location = new System.Drawing.Point(170, 1);
+            this._btnChangeFormat.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._btnChangeFormat.Name = "_btnChangeFormat";
+            this._btnChangeFormat.Size = new System.Drawing.Size(39, 28);
+            this._btnChangeFormat.TabIndex = 20;
+            this._btnChangeFormat.Text = "Change Format";
+            this._btnChangeFormat.UseVisualStyleBackColor = true;
+            // 
+            // _btnReloadByPattern
+            // 
+            this._btnReloadByPattern.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._btnReloadByPattern.Location = new System.Drawing.Point(213, 1);
+            this._btnReloadByPattern.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._btnReloadByPattern.Name = "_btnReloadByPattern";
+            this._btnReloadByPattern.Size = new System.Drawing.Size(44, 28);
+            this._btnReloadByPattern.TabIndex = 21;
+            this._btnReloadByPattern.Text = "Reload";
+            this._btnReloadByPattern.UseVisualStyleBackColor = true;
             // 
             // nudBeta
             // 
             this.nudBeta.Dock = System.Windows.Forms.DockStyle.Fill;
             this.nudBeta.ImeMode = System.Windows.Forms.ImeMode.On;
-            this.nudBeta.Location = new System.Drawing.Point(194, 91);
+            this.nudBeta.Location = new System.Drawing.Point(130, 121);
             this.nudBeta.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.nudBeta.Maximum = new decimal(new int[] {
             128,
@@ -368,13 +345,13 @@ namespace StitchingImage
             0,
             -2147483648});
             this.nudBeta.Name = "nudBeta";
-            this.nudBeta.Size = new System.Drawing.Size(63, 22);
+            this.nudBeta.Size = new System.Drawing.Size(39, 22);
             this.nudBeta.TabIndex = 17;
             // 
             // nudAlpha
             // 
             this.nudAlpha.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.nudAlpha.Location = new System.Drawing.Point(66, 91);
+            this.nudAlpha.Location = new System.Drawing.Point(45, 121);
             this.nudAlpha.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.nudAlpha.Maximum = new decimal(new int[] {
             5,
@@ -387,7 +364,7 @@ namespace StitchingImage
             0,
             -2147483648});
             this.nudAlpha.Name = "nudAlpha";
-            this.nudAlpha.Size = new System.Drawing.Size(60, 22);
+            this.nudAlpha.Size = new System.Drawing.Size(39, 22);
             this.nudAlpha.TabIndex = 16;
             this.nudAlpha.Value = new decimal(new int[] {
             1,
@@ -397,10 +374,11 @@ namespace StitchingImage
             // 
             // _btnSelectFolder
             // 
-            this._btnSelectFolder.Location = new System.Drawing.Point(2, 1);
+            this._btnSelectFolder.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._btnSelectFolder.Location = new System.Drawing.Point(2, 31);
             this._btnSelectFolder.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._btnSelectFolder.Name = "_btnSelectFolder";
-            this._btnSelectFolder.Size = new System.Drawing.Size(60, 23);
+            this._btnSelectFolder.Size = new System.Drawing.Size(39, 28);
             this._btnSelectFolder.TabIndex = 0;
             this._btnSelectFolder.Text = "open Folder";
             this._btnSelectFolder.UseVisualStyleBackColor = true;
@@ -416,7 +394,7 @@ namespace StitchingImage
             0,
             0,
             65536});
-            this._nudRow.Location = new System.Drawing.Point(194, 61);
+            this._nudRow.Location = new System.Drawing.Point(130, 91);
             this._nudRow.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._nudRow.Maximum = new decimal(new int[] {
             10,
@@ -429,7 +407,7 @@ namespace StitchingImage
             0,
             65536});
             this._nudRow.Name = "_nudRow";
-            this._nudRow.Size = new System.Drawing.Size(63, 22);
+            this._nudRow.Size = new System.Drawing.Size(39, 22);
             this._nudRow.TabIndex = 4;
             this._nudRow.Value = new decimal(new int[] {
             60,
@@ -442,10 +420,10 @@ namespace StitchingImage
             // 
             this.label2.AutoSize = true;
             this.label2.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label2.Location = new System.Drawing.Point(130, 60);
+            this.label2.Location = new System.Drawing.Point(88, 90);
             this.label2.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(60, 30);
+            this.label2.Size = new System.Drawing.Size(38, 30);
             this.label2.TabIndex = 3;
             this.label2.Text = "row_factor";
             this.label2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -459,7 +437,7 @@ namespace StitchingImage
             0,
             0,
             131072});
-            this._nudGap.Location = new System.Drawing.Point(66, 61);
+            this._nudGap.Location = new System.Drawing.Point(45, 91);
             this._nudGap.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._nudGap.Maximum = new decimal(new int[] {
             10,
@@ -472,7 +450,7 @@ namespace StitchingImage
             0,
             65536});
             this._nudGap.Name = "_nudGap";
-            this._nudGap.Size = new System.Drawing.Size(60, 22);
+            this._nudGap.Size = new System.Drawing.Size(39, 22);
             this._nudGap.TabIndex = 2;
             this._nudGap.Value = new decimal(new int[] {
             200,
@@ -485,10 +463,10 @@ namespace StitchingImage
             // 
             this.label1.AutoSize = true;
             this.label1.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label1.Location = new System.Drawing.Point(2, 60);
+            this.label1.Location = new System.Drawing.Point(2, 90);
             this.label1.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(60, 30);
+            this.label1.Size = new System.Drawing.Size(39, 30);
             this.label1.TabIndex = 1;
             this.label1.Text = "gap_factor";
             this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -497,41 +475,41 @@ namespace StitchingImage
             // 
             this._lblOutput.AutoSize = true;
             this._lblOutput.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._lblOutput.Location = new System.Drawing.Point(2, 30);
+            this._lblOutput.Location = new System.Drawing.Point(2, 60);
             this._lblOutput.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this._lblOutput.Name = "_lblOutput";
-            this._lblOutput.Size = new System.Drawing.Size(60, 30);
+            this._lblOutput.Size = new System.Drawing.Size(39, 30);
             this._lblOutput.TabIndex = 10;
             this._lblOutput.Text = "Output";
             this._lblOutput.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // _txtOutput
             // 
-            this.tableLayoutPanel1.SetColumnSpan(this._txtOutput, 2);
+            this.tableLayoutPanel1.SetColumnSpan(this._txtOutput, 4);
             this._txtOutput.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtOutput.Location = new System.Drawing.Point(66, 31);
+            this._txtOutput.Location = new System.Drawing.Point(45, 61);
             this._txtOutput.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._txtOutput.Name = "_txtOutput";
-            this._txtOutput.Size = new System.Drawing.Size(124, 22);
+            this._txtOutput.Size = new System.Drawing.Size(164, 22);
             this._txtOutput.TabIndex = 11;
             // 
             // lbl_dir
             // 
-            this.tableLayoutPanel1.SetColumnSpan(this.lbl_dir, 3);
+            this.tableLayoutPanel1.SetColumnSpan(this.lbl_dir, 5);
             this.lbl_dir.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lbl_dir.Location = new System.Drawing.Point(67, 3);
+            this.lbl_dir.Location = new System.Drawing.Point(45, 33);
             this.lbl_dir.Name = "lbl_dir";
             this.lbl_dir.ReadOnly = true;
-            this.lbl_dir.Size = new System.Drawing.Size(189, 22);
+            this.lbl_dir.Size = new System.Drawing.Size(212, 22);
             this.lbl_dir.TabIndex = 13;
             // 
             // _btnOutputBrowse
             // 
             this._btnOutputBrowse.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._btnOutputBrowse.Location = new System.Drawing.Point(194, 31);
+            this._btnOutputBrowse.Location = new System.Drawing.Point(213, 61);
             this._btnOutputBrowse.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._btnOutputBrowse.Name = "_btnOutputBrowse";
-            this._btnOutputBrowse.Size = new System.Drawing.Size(63, 28);
+            this._btnOutputBrowse.Size = new System.Drawing.Size(44, 28);
             this._btnOutputBrowse.TabIndex = 12;
             this._btnOutputBrowse.Text = "Browse";
             this._btnOutputBrowse.UseVisualStyleBackColor = true;
@@ -541,9 +519,9 @@ namespace StitchingImage
             // 
             this.label6.AutoSize = true;
             this.label6.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label6.Location = new System.Drawing.Point(3, 90);
+            this.label6.Location = new System.Drawing.Point(3, 120);
             this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(58, 30);
+            this.label6.Size = new System.Drawing.Size(37, 30);
             this.label6.TabIndex = 14;
             this.label6.Text = "Alpha";
             this.label6.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -552,9 +530,9 @@ namespace StitchingImage
             // 
             this.label7.AutoSize = true;
             this.label7.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label7.Location = new System.Drawing.Point(131, 90);
+            this.label7.Location = new System.Drawing.Point(88, 120);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(58, 30);
+            this.label7.Size = new System.Drawing.Size(38, 30);
             this.label7.TabIndex = 15;
             this.label7.Text = "Beta";
             this.label7.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -562,7 +540,8 @@ namespace StitchingImage
             // label8
             // 
             this.label8.AutoSize = true;
-            this.label8.Location = new System.Drawing.Point(3, 120);
+            this.label8.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label8.Location = new System.Drawing.Point(173, 120);
             this.label8.Name = "label8";
             this.label8.Padding = new System.Windows.Forms.Padding(0, 5, 0, 0);
             this.label8.Size = new System.Drawing.Size(46, 17);
@@ -573,7 +552,8 @@ namespace StitchingImage
             // num_flynode
             // 
             this.num_flynode.Enabled = false;
-            this.num_flynode.Location = new System.Drawing.Point(67, 123);
+            this.num_flynode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.num_flynode.Location = new System.Drawing.Point(215, 121);
             this.num_flynode.Maximum = new decimal(new int[] {
             100000,
             0,
@@ -585,7 +565,7 @@ namespace StitchingImage
             0,
             0});
             this.num_flynode.Name = "num_flynode";
-            this.num_flynode.Size = new System.Drawing.Size(58, 22);
+            this.num_flynode.Size = new System.Drawing.Size(42, 22);
             this.num_flynode.TabIndex = 19;
             this.num_flynode.Value = new decimal(new int[] {
             11,
@@ -606,7 +586,6 @@ namespace StitchingImage
             this.IP_panel.Controls.Add(this._cmbClusterOrder);
             this.IP_panel.Controls.Add(this._chkStartRTL);
             this.IP_panel.Controls.Add(this._chkSnakeByIndex);
-            this.IP_panel.Controls.Add(this._txtFilenamePattern);
             this.IP_panel.Controls.Add(this._lblFilenamePattern);
             this.IP_panel.Controls.Add(this._lblFilenamePatternStatus);
             this.IP_panel.Controls.Add(this.cnt_btn);
@@ -725,10 +704,13 @@ namespace StitchingImage
             // 
             // _txtFilenamePattern
             // 
-            this._txtFilenamePattern.Location = new System.Drawing.Point(88, 140);
+            this.tableLayoutPanel1.SetColumnSpan(this._txtFilenamePattern, 4);
+            this._txtFilenamePattern.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtFilenamePattern.Location = new System.Drawing.Point(2, 1);
+            this._txtFilenamePattern.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._txtFilenamePattern.Name = "_txtFilenamePattern";
-            this._txtFilenamePattern.Size = new System.Drawing.Size(162, 22);
-            this._txtFilenamePattern.TabIndex = 20;
+            this._txtFilenamePattern.Size = new System.Drawing.Size(164, 22);
+            this._txtFilenamePattern.TabIndex = 19;
             // 
             // _lblFilenamePattern
             // 
@@ -1249,12 +1231,8 @@ namespace StitchingImage
         private System.Windows.Forms.TextBox tcp_txt;
         private System.Windows.Forms.ComboBox _cmbMode;
         private System.Windows.Forms.ComboBox _cmbClusterOrder;
-        private System.Windows.Forms.ComboBox _cmbCorner;
-        private System.Windows.Forms.ComboBox _cmbRobotDir;
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Label _lblClusterOrder;
-        private System.Windows.Forms.Label label5;
-        private System.Windows.Forms.Label label4;
         private System.Windows.Forms.Button run_btn;
         private System.Windows.Forms.Label _lblMatchMethod;
         private System.Windows.Forms.ComboBox _cmbMatchMethod;
@@ -1262,6 +1240,8 @@ namespace StitchingImage
         private System.Windows.Forms.TabPage tabPageOffsetCheck;
         private Stitch_Tools.DesignControls.ExternalOffsetPreviewControl _externalOffsetPreview;
         private System.Windows.Forms.TextBox _txtFilenamePattern;
+        private System.Windows.Forms.Button _btnChangeFormat;
+        private System.Windows.Forms.Button _btnReloadByPattern;
         private System.Windows.Forms.Label _lblFilenamePattern;
         private System.Windows.Forms.Label _lblFilenamePatternStatus;
         private System.Windows.Forms.CheckBox _chkSnakeByIndex;
