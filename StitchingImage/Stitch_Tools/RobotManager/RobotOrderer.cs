@@ -24,9 +24,16 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 };
             }
 
-            var hasMissingCoordinates = images.Any(i => double.IsNaN(i.XRobot) || double.IsNaN(i.YRobot));
-            var hasMissingPosition = images.Any(i => !i.PositionId.HasValue);
-            var shouldUseFlyNode = hasMissingCoordinates || hasMissingPosition;
+            // [Codex] [Change time: 260318] [Prefer available metadata and only enter manual row/column fallback when both metadata sources are missing]
+//            var hasMissingCoordinates = images.Any(i => double.IsNaN(i.XRobot) || double.IsNaN(i.YRobot));
+//            var hasMissingPosition = images.Any(i => !i.PositionId.HasValue);
+//            var shouldUseFlyNode = hasMissingCoordinates || hasMissingPosition;
+            var hasCoordinateMetadata = images.All(i => !double.IsNaN(i.XRobot) && !double.IsNaN(i.YRobot));
+            var hasPositionMetadata = images.All(i => i.PositionId.HasValue);
+            var useManualFallback = !hasCoordinateMetadata && !hasPositionMetadata;
+            var effectiveClusterOrder = hasPositionMetadata
+                ? ClusterOrderMode.Position
+                : (hasCoordinateMetadata ? ClusterOrderMode.Coordinates : opt.ClusterOrder);
 
             bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
 
@@ -38,9 +45,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             double primaryTol = 0.1;
 
             List<ImageInfo[]> comps;
-            if (shouldUseFlyNode)
+            if (useManualFallback)
             {
-                // Fly-node mode intentionally avoids coordinate-based clustering/step estimation.
+                // [Codex] [Change time: 260318] [Manual row/column fallback avoids metadata-based clustering and uses ImageId sequence only]
+//                // Fly-node mode intentionally avoids coordinate-based clustering/step estimation.
+//                comps = new List<ImageInfo[]> { images.OrderBy(p => p.ImageId).ToArray() };
                 comps = new List<ImageInfo[]> { images.OrderBy(p => p.ImageId).ToArray() };
             }
             else
@@ -59,9 +68,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 connectThrMax = Math.Max(1e-9, opt.GapFactor * stepPrimary);
                 primaryTol = Math.Max(1e-9, 0.3 * dX);
 
-                if (opt.ClusterOrder == ClusterOrderMode.Position)
+                if (effectiveClusterOrder == ClusterOrderMode.Position)
                 {
-                    comps = BuildComponentsByPosition(images, opt, shouldUseFlyNode: false);
+                    comps = BuildComponentsByPosition(images, opt);
                 }
                 else
                 {
@@ -74,14 +83,25 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             for (int ci = 0; ci < comps.Count; ci++)
             {
                 var pts = comps[ci];
-                var rows = shouldUseFlyNode
-                    ? BuildRowsByFlyNodeTraditional(pts, opt)
-                    : (opt.ClusterOrder == ClusterOrderMode.Position
-                        ? BuildRowsByPosition(pts, opt, shouldUseFlyNode: false)
+                // [Codex] [Change time: 260318] [Split manual row and manual column fallback into explicit business-level branches]
+//                var rows = shouldUseFlyNode
+//                    ? BuildRowsByFlyNodeTraditional(pts, opt)
+//                    : (opt.ClusterOrder == ClusterOrderMode.Position
+//                        ? BuildRowsByPosition(pts, opt, shouldUseFlyNode: false)
+//                        : BuildRowsByCoordinates(pts, rowTol, opt));
+                var rows = useManualFallback
+                    ? (effectiveClusterOrder == ClusterOrderMode.ManualColumn
+                        ? BuildManualColumns(pts, opt)
+                        : BuildManualRows(pts, opt))
+                    : (effectiveClusterOrder == ClusterOrderMode.Position
+                        ? BuildRowsByPosition(pts, opt)
                         : BuildRowsByCoordinates(pts, rowTol, opt));
 
-                var graph = shouldUseFlyNode
-                    ? BuildGraphFlyNode(rows, opt)
+//                var graph = shouldUseFlyNode
+//                    ? BuildGraphFlyNode(rows, opt)
+//                    : BuildGraph(rows, opt);
+                var graph = useManualFallback
+                    ? BuildGraphManual(rows, opt)
                     : BuildGraph(rows, opt);
                 var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
                 components.Add(new OrderComponent
@@ -388,9 +408,14 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             public List<ImageInfo> Items { get; } = new List<ImageInfo>();
         }
 
-        private static List<ImageInfo[]> BuildComponentsByPosition(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
+        // [Codex] [Change time: 260318] [Position-based grouping now relies only on real PositionId metadata]
+//        private static List<ImageInfo[]> BuildComponentsByPosition(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
+//        {
+//            var rows = BuildPositionRows(pts, opt, shouldUseFlyNode);
+//            var orderBuckets = new Dictionary<int, List<PositionRow>>();
+        private static List<ImageInfo[]> BuildComponentsByPosition(ImageInfo[] pts, OrderOptions opt)
         {
-            var rows = BuildPositionRows(pts, opt, shouldUseFlyNode);
+            var rows = BuildPositionRows(pts);
             var orderBuckets = new Dictionary<int, List<PositionRow>>();
 
             for (int i = 0; i < rows.Count; i++)
@@ -419,9 +444,13 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             return comps;
         }
 
-        private static OrderedRow[] BuildRowsByPosition(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
+        // [Codex] [Change time: 260318] [Position-based rows should not borrow manual interval semantics]
+//        private static OrderedRow[] BuildRowsByPosition(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
+//        {
+//            var rows = BuildPositionRows(pts, opt, shouldUseFlyNode);
+        private static OrderedRow[] BuildRowsByPosition(ImageInfo[] pts, OrderOptions opt)
         {
-            var rows = BuildPositionRows(pts, opt, shouldUseFlyNode);
+            var rows = BuildPositionRows(pts);
             return rows.Select((r, idx) => new OrderedRow
             {
                 RowIndex = idx,
@@ -429,27 +458,87 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }).ToArray();
         }
 
-        private static OrderedRow[] BuildRowsByFlyNodeTraditional(ImageInfo[] pts, OrderOptions opt)
+        // [Codex] [Change time: 260318] [Replace FlyNode fallback with explicit manual row and manual column builders]
+//        private static OrderedRow[] BuildRowsByFlyNodeTraditional(ImageInfo[] pts, OrderOptions opt)
+//        {
+//            var sorted = pts.OrderBy(p => p.ImageId).ToArray();
+//            var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+//            var horizontalMove = opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right;
+//            var startTop = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight;
+//            var startLeft = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft;
+//
+//            var lanes = new List<List<ImageInfo>>();
+//            for (int i = 0; i < sorted.Length; i += interval)
+//                lanes.Add(sorted.Skip(i).Take(interval).ToList());
+//
+//            IEnumerable<List<ImageInfo>> orderedLanes = horizontalMove
+//                ? (startTop ? lanes : lanes.AsEnumerable().Reverse())
+//                : (startLeft ? lanes : lanes.AsEnumerable().Reverse());
+//
+//            bool firstLaneForward = horizontalMove
+//                ? (opt.RobotMovement == RobotMovement.Right)
+//                : (opt.RobotMovement == RobotMovement.Down);
+//
+//            var travelRows = new List<List<ImageInfo>>();
+//            int laneIdx = 0;
+//            foreach (var lane in orderedLanes)
+//            {
+//                var seq = lane.ToList();
+//                var laneForward = (laneIdx % 2 == 0) ? firstLaneForward : !firstLaneForward;
+//                if (!laneForward)
+//                    seq.Reverse();
+//
+//                travelRows.Add(seq);
+//                laneIdx++;
+//            }
+//
+//            return travelRows.Select((seq, idx) => new OrderedRow
+//            {
+//                RowIndex = idx,
+//                Sequence = seq.ToArray()
+//            }).ToArray();
+//        }
+        private static OrderedRow[] BuildManualRows(ImageInfo[] pts, OrderOptions opt)
         {
             var sorted = pts.OrderBy(p => p.ImageId).ToArray();
             var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+            var rowGroups = ChunkByInterval(sorted, interval);
+            return BuildManualLanes(rowGroups, opt, horizontalLayout: true);
+        }
+
+        private static OrderedRow[] BuildManualColumns(ImageInfo[] pts, OrderOptions opt)
+        {
+            var sorted = pts.OrderBy(p => p.ImageId).ToArray();
+            var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+            var columnGroups = ChunkByInterval(sorted, interval);
+            return BuildManualLanes(columnGroups, opt, horizontalLayout: false);
+        }
+
+        private static List<List<ImageInfo>> ChunkByInterval(ImageInfo[] sorted, int interval)
+        {
+            var groups = new List<List<ImageInfo>>();
+            for (int i = 0; i < sorted.Length; i += interval)
+                groups.Add(sorted.Skip(i).Take(interval).ToList());
+            return groups;
+        }
+
+        private static OrderedRow[] BuildManualLanes(List<List<ImageInfo>> lanes, OrderOptions opt, bool horizontalLayout)
+        {
             var horizontalMove = opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right;
             var startTop = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight;
             var startLeft = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft;
 
-            var lanes = new List<List<ImageInfo>>();
-            for (int i = 0; i < sorted.Length; i += interval)
-                lanes.Add(sorted.Skip(i).Take(interval).ToList());
-
-            IEnumerable<List<ImageInfo>> orderedLanes = horizontalMove
+            IEnumerable<List<ImageInfo>> orderedLanes = horizontalLayout
                 ? (startTop ? lanes : lanes.AsEnumerable().Reverse())
                 : (startLeft ? lanes : lanes.AsEnumerable().Reverse());
 
-            bool firstLaneForward = horizontalMove
-                ? (opt.RobotMovement == RobotMovement.Right)
-                : (opt.RobotMovement == RobotMovement.Down);
+            bool firstLaneForward;
+            if (horizontalLayout)
+                firstLaneForward = horizontalMove ? (opt.RobotMovement == RobotMovement.Right) : (opt.RobotMovement == RobotMovement.Down);
+            else
+                firstLaneForward = horizontalMove ? startTop : (opt.RobotMovement == RobotMovement.Down);
 
-            var travelRows = new List<List<ImageInfo>>();
+            var arranged = new List<OrderedRow>();
             int laneIdx = 0;
             foreach (var lane in orderedLanes)
             {
@@ -458,32 +547,39 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 if (!laneForward)
                     seq.Reverse();
 
-                travelRows.Add(seq);
+                arranged.Add(new OrderedRow
+                {
+                    RowIndex = laneIdx,
+                    Sequence = seq.ToArray()
+                });
                 laneIdx++;
             }
 
-            return travelRows.Select((seq, idx) => new OrderedRow
-            {
-                RowIndex = idx,
-                Sequence = seq.ToArray()
-            }).ToArray();
+            return arranged.ToArray();
         }
 
-        private static int GetEffectivePositionId(ImageInfo p, int index, int flyNodeInterval, bool useFlyNode)
-        {
-            if (!useFlyNode && p.PositionId.HasValue)
-                return p.PositionId.Value;
+        // [Codex] [Change time: 260318] [Position ordering should use PositionId directly instead of synthetic FlyNode positions]
+//        private static int GetEffectivePositionId(ImageInfo p, int index, int flyNodeInterval, bool useFlyNode)
+//        {
+//            if (!useFlyNode && p.PositionId.HasValue)
+//                return p.PositionId.Value;
+//
+//            var interval = Math.Max(1, flyNodeInterval);
+//            var row = index / interval;
+//            var col = index % interval;
+//            return (row % 2 == 0) ? col : (interval - 1 - col);
+//        }
+        private static int GetEffectivePositionId(ImageInfo p)
+            => p.PositionId ?? 0;
 
-            var interval = Math.Max(1, flyNodeInterval);
-            var row = index / interval;
-            var col = index % interval;
-            return (row % 2 == 0) ? col : (interval - 1 - col);
-        }
-
-        private static List<PositionRow> BuildPositionRows(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
+        // [Codex] [Change time: 260318] [Position rows no longer depend on manual fallback flags]
+//        private static List<PositionRow> BuildPositionRows(ImageInfo[] pts, OrderOptions opt, bool shouldUseFlyNode)
+//        {
+//            var sorted = pts.OrderBy(p => p.ImageId).ToArray();
+//            var flyNodeInterval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+        private static List<PositionRow> BuildPositionRows(ImageInfo[] pts)
         {
             var sorted = pts.OrderBy(p => p.ImageId).ToArray();
-            var flyNodeInterval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
             var rows = new List<PositionRow>();
             PositionRow current = null;
             ImageInfo prev = null;
@@ -501,8 +597,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     continue;
                 }
 
-                var prevPos = GetEffectivePositionId(prev, idx - 1, flyNodeInterval, shouldUseFlyNode);
-                var currPos = GetEffectivePositionId(p, idx, flyNodeInterval, shouldUseFlyNode);
+                var prevPos = GetEffectivePositionId(prev);
+                var currPos = GetEffectivePositionId(p);
                 var delta = currPos - prevPos;
                 var step = Math.Sign(delta);
                 var isStep = Math.Abs(delta) == 1;
@@ -602,7 +698,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         private static bool IsVerticalMovement(OrderOptions opt)
             => opt.RobotMovement == RobotMovement.Up || opt.RobotMovement == RobotMovement.Down;
 
-        private static OrderGraph BuildGraphFlyNode(OrderedRow[] rows, OrderOptions opt)
+        // [Codex] [Change time: 260318] [Rename FlyNode graph builder to manual graph builder]
+//        private static OrderGraph BuildGraphFlyNode(OrderedRow[] rows, OrderOptions opt)
+        private static OrderGraph BuildGraphManual(OrderedRow[] rows, OrderOptions opt)
         {
             var links = new Dictionary<int, NodeLinks>();
             var stitchRows = rows ?? Array.Empty<OrderedRow>();

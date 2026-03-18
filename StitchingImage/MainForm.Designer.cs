@@ -1,4 +1,4 @@
-namespace StitchingImage
+﻿namespace StitchingImage
 {
     partial class MainForm
     {
@@ -581,7 +581,9 @@ namespace StitchingImage
             this.label8.Padding = new System.Windows.Forms.Padding(0, 5, 0, 0);
             this.label8.Size = new System.Drawing.Size(46, 17);
             this.label8.TabIndex = 18;
-            this.label8.Text = "Fly node";
+            // [Codex] [Change time: 260318] [Replace FlyNode jargon with manual layout interval wording]
+//            this.label8.Text = "Fly node";
+            this.label8.Text = "Items / row-col";
             this.label8.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // num_flynode
@@ -686,7 +688,9 @@ namespace StitchingImage
             this._lblClusterOrder.Name = "_lblClusterOrder";
             this._lblClusterOrder.Size = new System.Drawing.Size(38, 12);
             this._lblClusterOrder.TabIndex = 16;
-            this._lblClusterOrder.Text = "Cluster";
+            // [Codex] [Change time: 260318] [Rename cluster selection to ordering source for end users]
+//            this._lblClusterOrder.Text = "Cluster";
+            this._lblClusterOrder.Text = "Ordering";
             // 
             // _cmbMode
             // 
@@ -705,9 +709,15 @@ namespace StitchingImage
             // 
             this._cmbClusterOrder.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this._cmbClusterOrder.FormattingEnabled = true;
+            // [Codex] [Change time: 260318] [Expose business-friendly manual ordering choices in the UI]
+//            this._cmbClusterOrder.Items.AddRange(new object[] {
+//            "Coordinates",
+//            "Position"});
             this._cmbClusterOrder.Items.AddRange(new object[] {
             "Coordinates",
-            "Position"});
+            "Position",
+            "Manual Row",
+            "Manual Column"});
             this._cmbClusterOrder.Location = new System.Drawing.Point(160, 47);
             this._cmbClusterOrder.Name = "_cmbClusterOrder";
             this._cmbClusterOrder.Size = new System.Drawing.Size(90, 20);

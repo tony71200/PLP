@@ -50,10 +50,18 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         Down = 3
     }
 
+    // [Codex] [Change time: 260318] [Retain metadata-driven modes and expose business-friendly manual fallback choices]
+//    public enum ClusterOrderMode
+//    {
+//        Coordinates = 0,
+//        Position = 1
+//    }
     public enum ClusterOrderMode
     {
         Coordinates = 0,
-        Position = 1
+        Position = 1,
+        ManualRow = 2,
+        ManualColumn = 3
     }
 
     public sealed class OrderOptions
