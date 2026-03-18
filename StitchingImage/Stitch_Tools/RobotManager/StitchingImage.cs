@@ -105,22 +105,22 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     else
                     {
                         // try cached mean first (python v8)
-                        //if (!TryGetCachedFallback(aInfo, e.Direction, thetaUse, verticalSamples, horizontalBuckets, out HBToA, out var src))
-                        //{
-                        //    var aSize = EstimateOriginalSize(aInfo.FilePath);
-                        //    HBToA = FallbackBToA(e.Direction, aSize, thetaUse, dx, dy, cfg);
-                        //    src = "cfg_fallback";
-                        //}
+                        if (!TryGetCachedFallback(aInfo, e.Direction, thetaUse, verticalSamples, horizontalBuckets, out HBToA, out var src))
+                        {
+                           var aSize = EstimateOriginalSize(aInfo.FilePath);
+                           HBToA = FallbackBToA(e.Direction, aSize, thetaUse, dx, dy, cfg);
+                           src = "cfg_fallback";
+                        }
 
-                        //if (tfByEdge.TryGetValue((aId, bId), out var t2))
-                        //{
-                        //    t2.UsedFallback = true;
-                        //    t2.Reason = src;
-                        //}
+                        if (tfByEdge.TryGetValue((aId, bId), out var t2))
+                        {
+                           t2.UsedFallback = true;
+                           t2.Reason = src;
+                        }
 
-                        //var fbTx = HBToA.At<double>(0, 2);
-                        //var fbTy = HBToA.At<double>(1, 2);
-                        //Logger.Info($"[MATCHING FAILS: {aId}->{bId}] use {src} tx/ty={fbTx:0.###}/{fbTy:0.###} theta={thetaUse:0.####}");
+                        var fbTx = HBToA.At<double>(0, 2);
+                        var fbTy = HBToA.At<double>(1, 2);
+                        Logger.Info($"[MATCHING FAILS: {aId}->{bId}] use {src} tx/ty={fbTx:0.###}/{fbTy:0.###} theta={thetaUse:0.####}");
                     }
 
                     poseFull[bId] = (Ha * HBToA).ToMat();
@@ -333,22 +333,22 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     }
                     else
                     {
-                        //if (!TryGetCachedFallback(aInfo, e.Direction, thetaUse, verticalSamples, horizontalBuckets, out HBToA, out var src))
-                        //{
-                        //    var aSize = EstimateOriginalSize(aInfo.FilePath);
-                        //    HBToA = FallbackBToA(e.Direction, aSize, thetaUse, dx, dy, cfg);
-                        //    src = "cfg_fallback";
-                        //}
+                        if (!TryGetCachedFallback(aInfo, e.Direction, thetaUse, verticalSamples, horizontalBuckets, out HBToA, out var src))
+                        {
+                           var aSize = EstimateOriginalSize(aInfo.FilePath);
+                           HBToA = FallbackBToA(e.Direction, aSize, thetaUse, dx, dy, cfg);
+                           src = "cfg_fallback";
+                        }
 
-                        //if (tfByEdge.TryGetValue((aId, bId), out var t2))
-                        //{
-                        //    t2.UsedFallback = true;
-                        //    t2.Reason = src;
-                        //}
+                        if (tfByEdge.TryGetValue((aId, bId), out var t2))
+                        {
+                           t2.UsedFallback = true;
+                           t2.Reason = src;
+                        }
 
-                        //var fbTx = HBToA.At<double>(0, 2);
-                        //var fbTy = HBToA.At<double>(1, 2);
-                        //Logger.Info($"[MATCHING FAILS: {aId}->{bId}] use {src} tx/ty={fbTx:0.###}/{fbTy:0.###} theta={thetaUse:0.####}");
+                        var fbTx = HBToA.At<double>(0, 2);
+                        var fbTy = HBToA.At<double>(1, 2);
+                        Logger.Info($"[MATCHING FAILS: {aId}->{bId}] use {src} tx/ty={fbTx:0.###}/{fbTy:0.###} theta={thetaUse:0.####}");
                     }
                     Logger.Info($"[CHECK] {HBToA.At<double>(0, 2)} | {HBToA.At<double>(1, 2)}");
                     poseFull[bId] = (Ha * HBToA).ToMat();

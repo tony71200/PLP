@@ -1,4 +1,4 @@
-﻿namespace StitchingImage
+namespace StitchingImage
 {
     partial class MainForm
     {
@@ -188,19 +188,16 @@
             this.tableLayoutPanel2.ColumnCount = 2;
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 75F));
-            this.tableLayoutPanel2.Controls.Add(this._nudPreviewMp, 1, 3);
-            this.tableLayoutPanel2.Controls.Add(this._cmbCorner, 1, 0);
-            this.tableLayoutPanel2.Controls.Add(this.label5, 0, 1);
-            this.tableLayoutPanel2.Controls.Add(this._cmbRobotDir, 1, 1);
-            this.tableLayoutPanel2.Controls.Add(this._lblPreviewMp, 0, 3);
-            this.tableLayoutPanel2.Controls.Add(this._lblSaveMode, 0, 2);
-            this.tableLayoutPanel2.Controls.Add(this._cmbSaveMode, 1, 2);
-            this.tableLayoutPanel2.Controls.Add(this.label4, 0, 0);
+            this.tableLayoutPanel2.Controls.Add(this._nudPreviewMp, 1, 2);
+            this.tableLayoutPanel2.Controls.Add(this._cmbScanDirection, 1, 0);
+            this.tableLayoutPanel2.Controls.Add(this._lblPreviewMp, 0, 2);
+            this.tableLayoutPanel2.Controls.Add(this._lblSaveMode, 0, 1);
+            this.tableLayoutPanel2.Controls.Add(this._cmbSaveMode, 1, 1);
+            this.tableLayoutPanel2.Controls.Add(this._lblScanDirection, 0, 0);
             this.tableLayoutPanel2.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel2.Location = new System.Drawing.Point(533, 3);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
-            this.tableLayoutPanel2.RowCount = 4;
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
+            this.tableLayoutPanel2.RowCount = 3;
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));
             this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30F));

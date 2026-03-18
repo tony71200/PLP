@@ -1,4 +1,4 @@
-﻿using StitchingImage.Connection;
+using StitchingImage.Connection;
 using StitchingImage.Stitch_Tools.Matcher;
 using StitchingImage.Stitch_Tools.RobotManager;
 using StitchingImage.Stitch_Tools.Utils;
@@ -54,7 +54,10 @@ namespace StitchingImage
             _matchConfig = _settings.MatchConfig?.Clone() ?? new StitchingConfig();
             _systemConfig = _settings.SystemConfig?.Clone() ?? new SystemConfig();
             InitializeComponent();
-            ConfigureFilenamePatternLayout();
+// [Antigravity] [Change time: 260318] [Hooks relocated from ConfigureFilenamePatternLayout]
+//            ConfigureFilenamePatternLayout();
+            _btnChangeFormat.Click += (s, e) => OpenFormatDialog();
+            _btnReloadByPattern.Click += (s, e) => ReloadCurrentFolderIfAny();
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
             _txtFilenamePattern.Text = _filenamePattern;
             _txtFilenamePattern.ReadOnly = true;
@@ -70,8 +73,10 @@ namespace StitchingImage
                 "PhaseCorr"
             });
             _cmbMode.SelectedIndex = 1;
-            _cmbCorner.SelectedIndex = 0;
-            _cmbRobotDir.SelectedIndex = 1;
+// [Antigravity] [Change time: 260318] [Merge Corner and RobotDir]
+//            _cmbCorner.SelectedIndex = 0;
+//            _cmbRobotDir.SelectedIndex = 1;
+            _cmbScanDirection.SelectedIndex = 0;
             _cmbClusterOrder.SelectedIndex = 1;
             ApplySystemConfigToUi();
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
@@ -80,6 +85,8 @@ namespace StitchingImage
                 RecomputeCurrent();
                 UpdateOrderMode();
             };
+// [Antigravity] [Change time: 260318] [Merged scan direction listener]
+/*
             _cmbCorner.SelectedIndexChanged += (s, e) =>
             {
                 RecomputeCurrent();
@@ -89,6 +96,12 @@ namespace StitchingImage
             {
                 RecomputeCurrent();
                 UpdateRobotDir();
+            };
+*/
+            _cmbScanDirection.SelectedIndexChanged += (s, e) =>
+            {
+                RecomputeCurrent();
+                UpdateScanDirection();
             };
             _cmbClusterOrder.SelectedIndexChanged += (s, e) =>
             {
@@ -215,6 +228,8 @@ namespace StitchingImage
             _systemConfigGrid.RefreshValues();
             SaveSystemConfigChanges();
         }
+// [Antigravity] [Change time: 260318] [Merged StartCorner and RobotMovement]
+/*
         private StartCorner CurrentCorner
         {
             get
@@ -281,6 +296,25 @@ namespace StitchingImage
             _systemConfigGrid.RefreshValues();
             SaveSystemConfigChanges();
         }
+*/
+        private void UpdateScanDirection()
+        {
+            switch (_cmbScanDirection.SelectedIndex)
+            {
+                case 0: _systemConfig.StartCorner = StartCorner.TopLeft; _systemConfig.RobotMovement = RobotMovement.Right; break;
+                case 1: _systemConfig.StartCorner = StartCorner.TopLeft; _systemConfig.RobotMovement = RobotMovement.Down; break;
+                case 2: _systemConfig.StartCorner = StartCorner.TopRight; _systemConfig.RobotMovement = RobotMovement.Left; break;
+                case 3: _systemConfig.StartCorner = StartCorner.TopRight; _systemConfig.RobotMovement = RobotMovement.Down; break;
+                case 4: _systemConfig.StartCorner = StartCorner.BottomLeft; _systemConfig.RobotMovement = RobotMovement.Right; break;
+                case 5: _systemConfig.StartCorner = StartCorner.BottomLeft; _systemConfig.RobotMovement = RobotMovement.Up; break;
+                case 6: _systemConfig.StartCorner = StartCorner.BottomRight; _systemConfig.RobotMovement = RobotMovement.Left; break;
+                case 7: _systemConfig.StartCorner = StartCorner.BottomRight; _systemConfig.RobotMovement = RobotMovement.Up; break;
+                default: _systemConfig.StartCorner = StartCorner.TopLeft; _systemConfig.RobotMovement = RobotMovement.Right; break;
+            }
+            Logger.Info($"Scan Direction set to {_systemConfig.StartCorner} -> {_systemConfig.RobotMovement}.");
+            _systemConfigGrid.RefreshValues();
+            SaveSystemConfigChanges();
+        }
 
         private void UpdateMatchMethod()
         {
@@ -316,6 +350,8 @@ namespace StitchingImage
             SaveConfigChanges();
         }
 
+// [Antigravity] [Change time: 260318] [Dynamic pattern layout removed to Designer]
+/*
         private void ConfigureFilenamePatternLayout()
         {
             if (tableLayoutPanel1 == null)
@@ -377,6 +413,7 @@ namespace StitchingImage
 
             tableLayoutPanel1.ResumeLayout();
         }
+*/
 
         private void OpenFormatDialog()
         {
@@ -524,8 +561,11 @@ namespace StitchingImage
                 RowFactor = (double)_nudRow.Value,
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
-                StartCorner = CurrentCorner,
-                RobotMovement = CurrentRobotDir,
+// [Antigravity] [Change time: 260318] [Merged StartCorner and RobotMovement]
+//                StartCorner = CurrentCorner,
+//                RobotMovement = CurrentRobotDir,
+                StartCorner = _systemConfig.StartCorner,
+                RobotMovement = _systemConfig.RobotMovement,
                 ClusterOrder = CurrentClusterOrder,
                 FlyNodeInterval = (int)num_flynode.Value
             };
@@ -761,8 +801,10 @@ namespace StitchingImage
             _chkInvertX.Checked = _systemConfig.InvertX;
             _cmbClusterOrder.SelectedIndex = _systemConfig.ClusterOrderMode == ClusterOrderMode.Position ? 1 : 0;
 
-            _cmbCorner.SelectedIndex = GetCornerIndex(_systemConfig.StartCorner);
-            _cmbRobotDir.SelectedIndex = GetRobotDirIndex(_systemConfig.RobotMovement);
+// [Antigravity] [Change time: 260318] [Merged to single combobox]
+//            _cmbCorner.SelectedIndex = GetCornerIndex(_systemConfig.StartCorner);
+//            _cmbRobotDir.SelectedIndex = GetRobotDirIndex(_systemConfig.RobotMovement);
+            _cmbScanDirection.SelectedIndex = GetScanDirectionIndex(_systemConfig.StartCorner, _systemConfig.RobotMovement);
 
             var previewMp = (decimal)Math.Max((double)_nudPreviewMp.Minimum,
                 Math.Min((double)_nudPreviewMp.Maximum, _systemConfig.ComposeMegapix));
