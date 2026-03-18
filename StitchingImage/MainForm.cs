@@ -45,8 +45,6 @@ namespace StitchingImage
         private int _lastLoadFileCount;
         private int _lastLoadParsedCount;
         private string _lastLoadSampleImagePath;
-        private System.Windows.Forms.Button _btnChangeFormat;
-        private System.Windows.Forms.Button _btnReloadByPattern;
 
         public MainForm(AppSettings settings)
         {
@@ -54,8 +52,6 @@ namespace StitchingImage
             _matchConfig = _settings.MatchConfig?.Clone() ?? new StitchingConfig();
             _systemConfig = _settings.SystemConfig?.Clone() ?? new SystemConfig();
             InitializeComponent();
-// [Antigravity] [Change time: 260318] [Hooks relocated from ConfigureFilenamePatternLayout]
-//            ConfigureFilenamePatternLayout();
             _btnChangeFormat.Click += (s, e) => OpenFormatDialog();
             _btnReloadByPattern.Click += (s, e) => ReloadCurrentFolderIfAny();
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
@@ -73,9 +69,6 @@ namespace StitchingImage
                 "PhaseCorr"
             });
             _cmbMode.SelectedIndex = 1;
-// [Antigravity] [Change time: 260318] [Merge Corner and RobotDir]
-//            _cmbCorner.SelectedIndex = 0;
-//            _cmbRobotDir.SelectedIndex = 1;
             _cmbScanDirection.SelectedIndex = 0;
             _cmbClusterOrder.SelectedIndex = 1;
             ApplySystemConfigToUi();
@@ -85,19 +78,6 @@ namespace StitchingImage
                 RecomputeCurrent();
                 UpdateOrderMode();
             };
-// [Antigravity] [Change time: 260318] [Merged scan direction listener]
-/*
-            _cmbCorner.SelectedIndexChanged += (s, e) =>
-            {
-                RecomputeCurrent();
-                UpdateCorner();
-            };
-            _cmbRobotDir.SelectedIndexChanged += (s, e) =>
-            {
-                RecomputeCurrent();
-                UpdateRobotDir();
-            };
-*/
             _cmbScanDirection.SelectedIndexChanged += (s, e) =>
             {
                 RecomputeCurrent();
@@ -228,75 +208,6 @@ namespace StitchingImage
             _systemConfigGrid.RefreshValues();
             SaveSystemConfigChanges();
         }
-// [Antigravity] [Change time: 260318] [Merged StartCorner and RobotMovement]
-/*
-        private StartCorner CurrentCorner
-        {
-            get
-            {
-                switch (_cmbCorner.SelectedIndex)
-                {
-                    case 0: return StartCorner.TopLeft;
-                    case 1: return StartCorner.TopRight;
-                    case 2: return StartCorner.BottomLeft;
-                    case 3: return StartCorner.BottomRight;
-                    default: return StartCorner.TopLeft;
-                }
-            }
-        }
-
-        private void UpdateCorner()
-        {
-            switch (_cmbCorner.SelectedIndex)
-            {
-                case 0:
-                    _systemConfig.StartCorner = StartCorner.TopLeft; break;
-                case 1:
-                    _systemConfig.StartCorner = StartCorner.TopRight; break;
-                case 2:
-                    _systemConfig.StartCorner = StartCorner.BottomLeft; break;
-                case 3:
-                    _systemConfig.StartCorner = StartCorner.BottomRight; break;
-                default: _systemConfig.StartCorner = StartCorner.TopLeft; break;
-            }
-            Logger.Info($"StartCorner set to {_systemConfig.StartCorner}.");
-            _systemConfigGrid.RefreshValues();
-            SaveSystemConfigChanges();
-        }
-
-        private RobotMovement CurrentRobotDir
-        {
-            get
-            {
-                switch (_cmbRobotDir.SelectedIndex)
-                {
-                    case 0: return RobotMovement.Left;
-                    case 1: return RobotMovement.Right;
-                    case 2: return RobotMovement.Up;
-                    case 3: return RobotMovement.Down;
-                    default: return RobotMovement.Right;
-                }
-            }
-        }
-        private void UpdateRobotDir()
-        {
-            switch (_cmbRobotDir.SelectedIndex)
-            {
-                case 0:
-                    _systemConfig.RobotMovement = RobotMovement.Left; break;
-                case 1:
-                    _systemConfig.RobotMovement = RobotMovement.Right; break;
-                case 2:
-                    _systemConfig.RobotMovement = RobotMovement.Up; break;
-                case 3:
-                    _systemConfig.RobotMovement = RobotMovement.Down; break;
-                default: _systemConfig.RobotMovement = RobotMovement.Left; break;
-            }
-            Logger.Info($"RobotMovement set to {_systemConfig.RobotMovement}.");
-            _systemConfigGrid.RefreshValues();
-            SaveSystemConfigChanges();
-        }
-*/
         private void UpdateScanDirection()
         {
             switch (_cmbScanDirection.SelectedIndex)
@@ -349,71 +260,6 @@ namespace StitchingImage
             _configGrid.RefreshValues();
             SaveConfigChanges();
         }
-
-// [Antigravity] [Change time: 260318] [Dynamic pattern layout removed to Designer]
-/*
-        private void ConfigureFilenamePatternLayout()
-        {
-            if (tableLayoutPanel1 == null)
-                return;
-
-            tableLayoutPanel1.SuspendLayout();
-
-            tableLayoutPanel1.RowCount = 5;
-            tableLayoutPanel1.RowStyles.Clear();
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
-            tableLayoutPanel1.RowStyles.Add(new RowStyle(SizeType.Absolute, 30F));
-            tableLayoutPanel1.RowStyles.Add(new RowStyle());
-
-            tableLayoutPanel1.SetRow(_btnSelectFolder, 1);
-            tableLayoutPanel1.SetRow(lbl_dir, 1);
-            tableLayoutPanel1.SetRow(_lblOutput, 2);
-            tableLayoutPanel1.SetRow(_txtOutput, 2);
-            tableLayoutPanel1.SetRow(_btnOutputBrowse, 2);
-            tableLayoutPanel1.SetRow(label1, 3);
-            tableLayoutPanel1.SetRow(_nudGap, 3);
-            tableLayoutPanel1.SetRow(label2, 3);
-            tableLayoutPanel1.SetRow(_nudRow, 3);
-            tableLayoutPanel1.SetRow(label6, 4);
-            tableLayoutPanel1.SetRow(nudAlpha, 4);
-            tableLayoutPanel1.SetRow(label7, 4);
-            tableLayoutPanel1.SetRow(nudBeta, 4);
-
-            _txtFilenamePattern.Visible = true;
-            _txtFilenamePattern.ReadOnly = true;
-            tableLayoutPanel1.Controls.Add(_txtFilenamePattern, 0, 0);
-            tableLayoutPanel1.SetColumnSpan(_txtFilenamePattern, 2);
-
-            _btnChangeFormat = new System.Windows.Forms.Button
-            {
-                Name = "_btnChangeFormat",
-                Text = "Change Format",
-                Dock = DockStyle.Fill,
-                Margin = new Padding(2, 1, 2, 1)
-            };
-            _btnChangeFormat.Click += (s, e) => OpenFormatDialog();
-            tableLayoutPanel1.Controls.Add(_btnChangeFormat, 2, 0);
-
-            _btnReloadByPattern = new System.Windows.Forms.Button
-            {
-                Name = "_btnReloadByPattern",
-                Text = "Reload",
-                Dock = DockStyle.Fill,
-                Margin = new Padding(2, 1, 2, 1)
-            };
-            _btnReloadByPattern.Click += (s, e) => ReloadCurrentFolderIfAny();
-            tableLayoutPanel1.Controls.Add(_btnReloadByPattern, 3, 0);
-
-            // hide old controls in TCP panel to avoid layout shift
-            if (_lblFilenamePattern != null) _lblFilenamePattern.Visible = false;
-            if (_lblFilenamePatternStatus != null) _lblFilenamePatternStatus.Visible = false;
-            if (IP_panel != null) IP_panel.Size = new Size(259, 156);
-
-            tableLayoutPanel1.ResumeLayout();
-        }
-*/
 
         private void OpenFormatDialog()
         {
@@ -801,9 +647,6 @@ namespace StitchingImage
             _chkInvertX.Checked = _systemConfig.InvertX;
             _cmbClusterOrder.SelectedIndex = _systemConfig.ClusterOrderMode == ClusterOrderMode.Position ? 1 : 0;
 
-// [Antigravity] [Change time: 260318] [Merged to single combobox]
-//            _cmbCorner.SelectedIndex = GetCornerIndex(_systemConfig.StartCorner);
-//            _cmbRobotDir.SelectedIndex = GetRobotDirIndex(_systemConfig.RobotMovement);
             _cmbScanDirection.SelectedIndex = GetScanDirectionIndex(_systemConfig.StartCorner, _systemConfig.RobotMovement);
 
             var previewMp = (decimal)Math.Max((double)_nudPreviewMp.Minimum,
@@ -815,37 +658,21 @@ namespace StitchingImage
             RecomputeCurrent();
         }
 
-        private static int GetCornerIndex(StartCorner corner)
+        // [Codex] [Change time: 260318] [Add missing scan direction index mapper]
+        private static int GetScanDirectionIndex(StartCorner corner, RobotMovement movement)
         {
-            switch (corner)
-            {
-                case StartCorner.TopRight:
-                    return 1;
-                case StartCorner.BottomLeft:
-                    return 2;
-                case StartCorner.BottomRight:
-                    return 3;
-                default:
-                    return 0;
-            }
+            if (corner == StartCorner.TopLeft && movement == RobotMovement.Right) return 0;
+            if (corner == StartCorner.TopLeft && movement == RobotMovement.Down) return 1;
+            if (corner == StartCorner.TopRight && movement == RobotMovement.Left) return 2;
+            if (corner == StartCorner.TopRight && movement == RobotMovement.Down) return 3;
+            if (corner == StartCorner.BottomLeft && movement == RobotMovement.Right) return 4;
+            if (corner == StartCorner.BottomLeft && movement == RobotMovement.Up) return 5;
+            if (corner == StartCorner.BottomRight && movement == RobotMovement.Left) return 6;
+            if (corner == StartCorner.BottomRight && movement == RobotMovement.Up) return 7;
+
+            return 0;
         }
 
-        private static int GetRobotDirIndex(RobotMovement movement)
-        {
-            switch (movement)
-            {
-                case RobotMovement.Left:
-                    return 0;
-                case RobotMovement.Right:
-                    return 1;
-                case RobotMovement.Up:
-                    return 2;
-                case RobotMovement.Down:
-                    return 3;
-                default:
-                    return 1;
-            }
-        }
 
         private void UpdateSystemConfigFromUi()
         {
@@ -979,8 +806,11 @@ namespace StitchingImage
                 RowFactor = (double)_nudRow.Value,
                 InvertXOnParse = _chkInvertX.Checked,
                 Mode = CurrentMode,
-                StartCorner = CurrentCorner,
-                RobotMovement = CurrentRobotDir,
+                // [Codex] [Change time: 260318] [Replace removed legacy corner/direction properties with unified scan-direction state]
+                // StartCorner = CurrentCorner,
+                // RobotMovement = CurrentRobotDir,
+                StartCorner = _systemConfig.StartCorner,
+                RobotMovement = _systemConfig.RobotMovement,
                 ClusterOrder = CurrentClusterOrder,
                 FlyNodeInterval = (int)num_flynode.Value
             };
