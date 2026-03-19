@@ -1,4 +1,4 @@
-// =======================================================
+﻿// =======================================================
 // File: StitchingImage/Stitch_Tools/Matcher/FeatureMatcher.cs
 // Target: .NET Framework 4.8
 // NuGet: OpenCvSharp4, OpenCvSharp4.runtime.win
@@ -38,17 +38,19 @@ namespace StitchingImage.Stitch_Tools.Matcher
             using (var imgAWork = ReadForWork(imgAPath, _cfg.WorkMegapix, out aOrig, out scaleAWork))
             using (var imgBWork = ReadForWork(imgBPath, _cfg.WorkMegapix, out bOrig, out scaleBWork))
             {
-                string aSide, bSide;
-                if (direction == Direction.Horizontal)
-                {
-                    if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
-                    else { aSide = "left"; bSide = "right"; }
-                }
-                else
-                {
-                    if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
-                    else { aSide = "bottom"; bSide = "top"; }
-                }
+                // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+                // string aSide, bSide;
+                // if (direction == Direction.Horizontal)
+                // {
+                //     if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
+                //     else { aSide = "left"; bSide = "right"; }
+                // }
+                // else
+                // {
+                //     if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
+                //     else { aSide = "bottom"; bSide = "top"; }
+                // }
+                var (aSide, bSide) = DetermineFeatureMatchSides(direction, dxRobot, dyRobot);
 
                 int ax, ay, bx, by;
                 Rect aRoiRect, bRoiRect;
@@ -190,9 +192,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
             return m;
         }
 
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
         private static Mat ExtractEdgeRoi(
             Mat imgWork,
-            string side,          // "left/right/top/bottom"
+            EdgeSide side,
             double frac,
             int minPx,
             out int ox,
@@ -212,20 +215,30 @@ namespace StitchingImage.Stitch_Tools.Matcher
             return new Mat(imgWork, roiRect);
         }
 
-        private static Rect EdgeRoiRect(int h, int w, string side, double frac, int minPx)
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        private static Rect EdgeRoiRect(int h, int w, EdgeSide side, double frac, int minPx)
         {
-            if (side == "left" || side == "right")
+            switch (side)
             {
-                var rw = (int)Math.Round(frac * w);
-                rw = Math.Max(minPx, Math.Min(w, rw));
-                var x = (side == "right") ? 0 : (w - rw);
-                return new Rect(x, 0, rw, h);
+                case EdgeSide.Left:
+                case EdgeSide.Right:
+                {
+                    var rw = (int)Math.Round(frac * w);
+                    rw = Math.Max(minPx, Math.Min(w, rw));
+                    var x = side == EdgeSide.Right ? 0 : (w - rw);
+                    return new Rect(x, 0, rw, h);
+                }
+                case EdgeSide.Top:
+                case EdgeSide.Bottom:
+                {
+                    var rh = (int)Math.Round(frac * h);
+                    rh = Math.Max(minPx, Math.Min(h, rh));
+                    var y = side == EdgeSide.Top ? 0 : (h - rh);
+                    return new Rect(0, y, w, rh);
+                }
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(side), side, null);
             }
-
-            var rh = (int)Math.Round(frac * h);
-            rh = Math.Max(minPx, Math.Min(h, rh));
-            var y = (side == "top") ? 0 : (h - rh);
-            return new Rect(0, y, w, rh);
         }
 
         private static void DetectAndCompute(Feature2D detector, Mat bgr, out KeyPoint[] kps, Mat des)
@@ -285,17 +298,19 @@ namespace StitchingImage.Stitch_Tools.Matcher
             using (var imgAWork = ReadForWork(imgAPath, _cfg.WorkMegapix, out aOrig, out scaleAWork))
             using (var imgBWork = ReadForWork(imgBPath, _cfg.WorkMegapix, out bOrig, out scaleBWork))
             {
-                string aSide, bSide;
-                if (direction == Direction.Horizontal)
-                {
-                    if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
-                    else { aSide = "left"; bSide = "right"; }
-                }
-                else
-                {
-                    if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
-                    else { aSide = "bottom"; bSide = "top"; }
-                }
+                // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+                // string aSide, bSide;
+                // if (direction == Direction.Horizontal)
+                // {
+                //     if (dxRobot <= 0) { aSide = "right"; bSide = "left"; }
+                //     else { aSide = "left"; bSide = "right"; }
+                // }
+                // else
+                // {
+                //     if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
+                //     else { aSide = "bottom"; bSide = "top"; }
+                // }
+                var (aSide, bSide) = DetermineFeatureMatchSides(direction, dxRobot, dyRobot);
 
                 int ax, ay, bx, by;
                 Rect aRoiRect, bRoiRect;
