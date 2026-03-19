@@ -11,8 +11,12 @@ using StitchingImage.Stitch_Tools.Utils;
 
 namespace StitchingImage.Stitch_Tools.Matcher
 {
+    // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+    // public enum Direction { Horizontal, Vertical }
+    // public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse }
     public enum Direction { Horizontal, Vertical }
     public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse }
+    public enum EdgeSide { Left, Right, Top, Bottom }
 
     public sealed class PairEval
     {
@@ -141,6 +145,36 @@ namespace StitchingImage.Stitch_Tools.Matcher
             if (Math.Abs(ty) < _cfg.MinAbsTranslationForRobotCheck || Math.Abs(dyRobot) < 1e-9)
                 return true;
             return Math.Sign(ty) == -Math.Sign(dyRobot);
+        }
+
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        protected (EdgeSide ASide, EdgeSide BSide) DetermineFeatureMatchSides(Direction direction, double dxRobot, double dyRobot)
+        {
+            if (direction == Direction.Horizontal)
+                return dxRobot <= 0
+                    ? (EdgeSide.Right, EdgeSide.Left)
+                    : (EdgeSide.Left, EdgeSide.Right);
+
+            return dyRobot >= 0
+                ? (EdgeSide.Top, EdgeSide.Bottom)
+                : (EdgeSide.Bottom, EdgeSide.Top);
+        }
+
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        protected (EdgeSide ASide, EdgeSide BSide) DeterminePhaseCorrSides(Direction direction, double dxRobot, double dyRobot)
+        {
+            if (direction == Direction.Horizontal)
+            {
+                if (double.IsNaN(dxRobot) || dxRobot >= 0)
+                    return (EdgeSide.Right, EdgeSide.Left);
+
+                return (EdgeSide.Left, EdgeSide.Right);
+            }
+
+            if (double.IsNaN(dyRobot) || dyRobot < 0)
+                return (EdgeSide.Bottom, EdgeSide.Top);
+
+            return (EdgeSide.Top, EdgeSide.Bottom);
         }
 
         protected double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY)

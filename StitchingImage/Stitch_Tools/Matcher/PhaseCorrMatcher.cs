@@ -1,4 +1,4 @@
-// =======================================================
+﻿// =======================================================
 // File: StitchingImage/Stitch_Tools/PhaseCorrMatcher.cs
 // Target: .NET Framework 4.8
 // NuGet: OpenCvSharp4, OpenCvSharp4.runtime.win
@@ -41,26 +41,27 @@ namespace StitchingImage.Stitch_Tools.Matcher
             using (var imgAWork = ReadForWork(imgAPath, _cfg.WorkMegapix, out var aOrig, out scaleAWork))
             using (var imgBWork = ReadForWork(imgBPath, _cfg.WorkMegapix, out var bOrig, out scaleBWork))
             {
-                string aSide, bSide;
-                if (direction == Direction.Horizontal)
-                {
-                    if (double.IsNaN(dxRobot)) { aSide = "right"; bSide = "left"; }
-                    else
-                    {
-                        if (dxRobot >= 0) { aSide = "right"; bSide = "left"; }
-                        else { aSide = "left"; bSide = "right"; }
-                    }
-                    
-                }
-                else
-                {
-                    if (double.IsNaN(dyRobot)) { aSide = "bottom"; bSide = "top"; }
-                    else
-                    {
-                        if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
-                        else { aSide = "bottom"; bSide = "top"; }
-                    }
-                }
+                // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+                // string aSide, bSide;
+                // if (direction == Direction.Horizontal)
+                // {
+                //     if (double.IsNaN(dxRobot)) { aSide = "right"; bSide = "left"; }
+                //     else
+                //     {
+                //         if (dxRobot >= 0) { aSide = "right"; bSide = "left"; }
+                //         else { aSide = "left"; bSide = "right"; }
+                //     }
+                // }
+                // else
+                // {
+                //     if (double.IsNaN(dyRobot)) { aSide = "bottom"; bSide = "top"; }
+                //     else
+                //     {
+                //         if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
+                //         else { aSide = "bottom"; bSide = "top"; }
+                //     }
+                // }
+                var (aSide, bSide) = DeterminePhaseCorrSides(direction, dxRobot, dyRobot);
 
                 var fractionW = NormalizeFraction(_cfg.PhaseCorrFractionW);
                 var fractionH = NormalizeFraction(_cfg.PhaseCorrFractionH);
@@ -121,8 +122,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
         private PairResult TryMatchPhaseCorr(
             Mat imgAWork,
             Mat imgBWork,
-            string aSide,
-            string bSide,
+            EdgeSide aSide,
+            EdgeSide bSide,
             double fractionW,
             double fractionH,
             double scaleAWork,
@@ -166,24 +167,24 @@ namespace StitchingImage.Stitch_Tools.Matcher
                     failReason = $"phasecorr_low_response:{response:0.###}";
                     switch (aSide)
                     {
-                        case "right":
+                        case EdgeSide.Right:
                             shift.X = -aRoi.Width;
                             shift.Y = 0;
                             break;
-                        case "left":
+                        case EdgeSide.Left:
                             shift.X = aRoi.Width;
                             shift.Y = 0;
                             break;
-                        case "bottom":
+                        case EdgeSide.Bottom:
                             shift.X = 0;
                             shift.Y = -aRoi.Height;
                             break;
-                        case "top":
+                        case EdgeSide.Top:
                             shift.X = 0;
                             shift.Y = aRoi.Height;
                             break;
                         default:
-                            break;
+                            throw new ArgumentOutOfRangeException(nameof(aSide), aSide, null);
                     }
                     isMatch &= false;
                     
@@ -250,7 +251,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
             }
         }
 
-        private static Mat CropBorderRoi2(Mat img, string side, double fractionWPercent, double fractionHPercent, int minPx, out int ox, out int oy)
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        private static Mat CropBorderRoi2(Mat img, EdgeSide side, double fractionWPercent, double fractionHPercent, int minPx, out int ox, out int oy)
         {
             fractionWPercent = Math.Max(0.01, fractionWPercent);
             fractionHPercent = Math.Max(0.01, fractionHPercent);
@@ -268,28 +270,28 @@ namespace StitchingImage.Stitch_Tools.Matcher
 
             switch (side)
             {
-                case "left":
+                case EdgeSide.Left:
                     x = 0;
                     y = 0;
                     cropH = h;
                     break;
-                case "right":
+                case EdgeSide.Right:
                     x = (int)(w - cropW);
                     y = 0;
                     cropH = h;
                     break;
-                case "top":
+                case EdgeSide.Top:
                     x = 0;
                     y = 0;
                     cropW = w;
                     break;
-                case "bottom":
+                case EdgeSide.Bottom:
                     x = 0;
                     y = (int)(h - cropH);
                     cropW = w;
                     break;
                 default:
-                    throw new ArgumentException("side must be left/right/top/bottom", nameof(side));
+                    throw new ArgumentOutOfRangeException(nameof(side), side, null);
             }
 
             ox = x;
@@ -305,7 +307,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
             return value > 1.0 ? value / 100d : value;
         }
 
-        private static Mat CropBorderRoi(Mat img, string side, int fractionW, int fractionH, int minPx, out int ox, out int oy)
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        private static Mat CropBorderRoi(Mat img, EdgeSide side, int fractionW, int fractionH, int minPx, out int ox, out int oy)
         {
             fractionW = Math.Max(1, fractionW);
             fractionH = Math.Max(1, fractionH);
@@ -323,24 +326,24 @@ namespace StitchingImage.Stitch_Tools.Matcher
 
             switch (side)
             {
-                case "left":
+                case EdgeSide.Left:
                     x = 0;
                     y = 0;
                     break;
-                case "right":
+                case EdgeSide.Right:
                     x = w - cropW;
                     y = 0;
                     break;
-                case "top":
+                case EdgeSide.Top:
                     x = 0;
                     y = 0;
                     break;
-                case "bottom":
+                case EdgeSide.Bottom:
                     x = 0;
                     y = h - cropH;
                     break;
                 default:
-                    throw new ArgumentException("side must be left/right/top/bottom", nameof(side));
+                    throw new ArgumentOutOfRangeException(nameof(side), side, null);
             }
 
             ox = x;
