@@ -57,7 +57,7 @@ namespace StitchingImage
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
             _txtFilenamePattern.Text = _filenamePattern;
             _txtFilenamePattern.ReadOnly = true;
-            _chkSnakeByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
+            _chkZigzagByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
             _cmbMatchMethod.Items.AddRange(new object[]
             {
                 "Coarse+Fine",
@@ -171,7 +171,7 @@ namespace StitchingImage
                 switch (_cmbMode.SelectedIndex)
                 {
                     case 0:
-                        return _chkSnakeByIndex.Checked ? OrderMode.Snake : OrderMode.Branch;
+                        return _chkZigzagByIndex.Checked ? OrderMode.Zigzag : OrderMode.Branch;
                     case 2:
                         return OrderMode.BranchDown;
                     default:
@@ -185,7 +185,7 @@ namespace StitchingImage
             switch (_cmbMode.SelectedIndex)
             {
                 case 0:
-                    _systemConfig.OrderMode = _chkSnakeByIndex.Checked ? OrderMode.Snake : OrderMode.Branch; break;
+                    _systemConfig.OrderMode = _chkZigzagByIndex.Checked ? OrderMode.Zigzag : OrderMode.Branch; break;
                 case 2:
                     _systemConfig.OrderMode = OrderMode.BranchDown; break;
                 default:
