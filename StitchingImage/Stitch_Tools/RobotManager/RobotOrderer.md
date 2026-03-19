@@ -121,7 +121,7 @@ Core functions:
 - `EstimateTypicalStep()`
 - `ConnectedComponents()`
 - `ClusterRowsBySecondaryAxis()`
-- `ApplySnakeDirection()`
+- `ApplySnakeDirection()` -> ApplyZigzagDirection()
 - `BuildGraph()`
 
 ### Position ordering
@@ -186,13 +186,13 @@ It affects:
 - whether the move is horizontal (`Left/Right`) or vertical (`Up/Down`)
 - step estimation thresholds and row tolerance
 - row sorting in coordinate mode
-- snake direction in `ApplySnakeDirection()`
+- zigzag direction in `ApplySnakeDirection()` -> ApplyZigzagDirection()
 - manual lane direction in `BuildManualLanes()`
 - how manual graph links are written to `HNext` / `VNext`
 
 ### `OrderMode`
 Controls how already-built rows/columns are connected in the stitch graph.
-- `Snake` — tail of current row connects to head of next row
+- `Zigzag` — tail of current row/column connects to tail of next row/column and next row/column is reversed
 - `Branch` — head of current row connects to head of next row
 - `BranchDown` — corresponding nodes connect row-to-row by index
 
@@ -212,7 +212,7 @@ This means a row that looks correct at the layout level may still be reversed or
 ### Metadata mode can re-normalize rows
 In metadata-driven modes:
 - `BuildGraph()` may call `BuildStitchRows()` or `BuildStitchColumns()`
-- for non-`Snake` modes, these helpers may reverse `OrderedRow.Sequence` to align heads with the selected spine/corner
+- for non-`Zigzag` modes, these helpers may reverse `OrderedRow.Sequence` to align heads with the selected spine/corner
 
 Consequence:
 - `OrderedRow.Sequence` produced earlier is not always the final traversal order used by `Flatten()`
@@ -226,7 +226,7 @@ Consequence:
 - `Branch` and `BranchDown` can behave differently between metadata mode and manual mode, even if the user expects similar semantics
 
 ### Position mode still has coordinate coupling
-Even when `Position` wins the mode selection, non-`Snake` graph normalization may still depend on `XRobot/YRobot`.
+Even when `Position` wins the mode selection, non-`Zigzag` graph normalization may still depend on `XRobot/YRobot`.
 
 Consequence:
 - position-only datasets can still behave unpredictably when coordinates are missing or invalid
@@ -245,12 +245,12 @@ Consequence:
 
 ## Verification Examples
 
-### `OrderMode = Snake`
+### `OrderMode = Zigzag`
 Expected for a `TopLeft` / `Right` 2x3 layout:
 - row 0: `A -> B -> C`
 - row 1: `F -> E -> D`
-- transition: `C -> F`
-- flattened expectation: `A->B, B->C, C->F, F->E, E->D`
+- transition: `C -> D`
+- flattened expectation: `A->B, B->C, C->D, D->E, E->F`
 
 ### `OrderMode = Branch`
 Expected for a `TopLeft` / `Right` 2x3 layout with left spine:
@@ -274,7 +274,7 @@ Example data:
 
 Expected:
 - row clustering yields `[A,B,C]` and `[D,E,F]`
-- snake mode then yields `[A,B,C]` and `[F,E,D]`
+- zigzag mode then yields `[A,B,C]` and `[F,E,D]`
 
 ### `ClusterOrderMode = Position`
 Example ordered by `ImageId` with `PositionId` values:
@@ -295,7 +295,7 @@ Example:
 Expected:
 - chunks: `[1,2,3]`, `[4,5,6]`
 - lane direction depends on `StartCorner` and `RobotMovement`
-- common snake-like result for `TopLeft` / `Right`: `[1,2,3]`, `[6,5,4]`
+- common zigzag-like result for `TopLeft` / `Right`: `[1,2,3]`, `[6,5,4]`
 
 ### `Manual Column`
 Example:
