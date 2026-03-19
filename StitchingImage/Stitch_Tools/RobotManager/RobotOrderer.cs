@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 namespace StitchingImage.Stitch_Tools.RobotManager
 {
 // [Codex] [Change time: 260319] [Align ordering comments and helper names with Zigzag business terminology]
-//    // (Connected-components + cluster rows by Y + new snake law)
     // (Connected-components + cluster rows by Y + new zigzag law)
     // =======================================================
     public static class RobotOrderer
@@ -869,7 +868,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 // [Codex] [Change time: 260319] [Clarify that OrderMode.Snake currently means Zigzag in business/UI]
 //            if (opt.Mode == OrderMode.Snake)
 //                return rows;
-            if (opt.Mode == OrderMode.Snake)
+            if (opt.Mode == OrderMode.Zigzag)
                 return rows;
 
             bool spineTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
@@ -900,7 +899,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 // [Codex] [Change time: 260319] [Clarify that OrderMode.Snake currently means Zigzag in business/UI]
 //            if (opt.Mode == OrderMode.Snake)
 //                return rows;
-            if (opt.Mode == OrderMode.Snake)
+            if (opt.Mode == OrderMode.Zigzag)
                 return rows;
 
             bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);

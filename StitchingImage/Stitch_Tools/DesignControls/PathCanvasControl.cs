@@ -159,7 +159,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     DrawLayoutDirectionArrows(g, graph, map, zigzagLayoutPen);
                     DrawStitchTraversalArrows(g, graph, byId, map, stitchTraversePen);
                     DrawComponentNodes(g, comp, map, brPoint, brText, indexById, useVirtualLayout);
-                    DrawTraversalLegend(g, comp, brText);
+                    //DrawTraversalLegend(g, comp, brText);
                 }
             }
         }
@@ -205,7 +205,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
         private static string GetBusinessModeLabel(OrderMode mode)
         {
-            if (mode == OrderMode.Snake)
+            if (mode == OrderMode.Zigzag)
                 return "Zigzag (OrderMode.Snake)";
             return mode.ToString();
         }
@@ -232,8 +232,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
                 var showPosition = !useVirtualLayout && p.PositionId.HasValue;
                 var label = showPosition
-                    ? $"{idxText}:{p.ImageId}_{p.PositionId.Value}"
-                    : $"{idxText}:{p.ImageId}";
+                    ? $"{p.ImageId}_{p.PositionId.Value}"
+                    : $"{p.ImageId}";
                 SizeF size = g.MeasureString(label, _labelFont);
                 g.DrawString(label, _labelFont, textBrush, pt.X - (int)size.Width - 5, pt.Y - 18);
             }

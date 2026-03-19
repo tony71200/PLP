@@ -32,15 +32,17 @@
             this.tool_layout = new System.Windows.Forms.TableLayoutPanel();
             this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
             this._nudPreviewMp = new System.Windows.Forms.NumericUpDown();
+            this._cmbScanDirection = new System.Windows.Forms.ComboBox();
             this._lblPreviewMp = new System.Windows.Forms.Label();
             this._lblSaveMode = new System.Windows.Forms.Label();
             this._cmbSaveMode = new System.Windows.Forms.ComboBox();
-            // [Codex] [Change time: 260318] [Add missing scan direction designer controls]
             this._lblScanDirection = new System.Windows.Forms.Label();
-            this._cmbScanDirection = new System.Windows.Forms.ComboBox();
             this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.nudBeta = new System.Windows.Forms.NumericUpDown();
             this.nudAlpha = new System.Windows.Forms.NumericUpDown();
+            this._txtFilenamePattern = new System.Windows.Forms.TextBox();
+            this._btnChangeFormat = new System.Windows.Forms.Button();
+            this._btnReloadByPattern = new System.Windows.Forms.Button();
             this._btnSelectFolder = new System.Windows.Forms.Button();
             this._nudRow = new System.Windows.Forms.NumericUpDown();
             this.label2 = new System.Windows.Forms.Label();
@@ -64,10 +66,7 @@
             this._cmbMode = new System.Windows.Forms.ComboBox();
             this._cmbClusterOrder = new System.Windows.Forms.ComboBox();
             this._chkStartRTL = new System.Windows.Forms.CheckBox();
-            this._chkSnakeByIndex = new System.Windows.Forms.CheckBox();
-            this._txtFilenamePattern = new System.Windows.Forms.TextBox();
-            this._btnChangeFormat = new System.Windows.Forms.Button();
-            this._btnReloadByPattern = new System.Windows.Forms.Button();
+            this._chkZigzagByIndex = new System.Windows.Forms.CheckBox();
             this._lblFilenamePattern = new System.Windows.Forms.Label();
             this._lblFilenamePatternStatus = new System.Windows.Forms.Label();
             this.cnt_btn = new System.Windows.Forms.Button();
@@ -214,7 +213,7 @@
             0,
             0,
             65536});
-            this._nudPreviewMp.Location = new System.Drawing.Point(67, 91);
+            this._nudPreviewMp.Location = new System.Drawing.Point(67, 61);
             this._nudPreviewMp.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._nudPreviewMp.Maximum = new decimal(new int[] {
             500,
@@ -235,53 +234,6 @@
             0,
             65536});
             // 
-            // _lblPreviewMp
-            // 
-            this._lblPreviewMp.AutoSize = true;
-            this._lblPreviewMp.Location = new System.Drawing.Point(2, 90);
-            this._lblPreviewMp.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
-            this._lblPreviewMp.Name = "_lblPreviewMp";
-            this._lblPreviewMp.Size = new System.Drawing.Size(57, 24);
-            this._lblPreviewMp.TabIndex = 16;
-            this._lblPreviewMp.Text = "preview_mp";
-            // 
-            // _lblSaveMode
-            // 
-            this._lblSaveMode.AutoSize = true;
-            this._lblSaveMode.Location = new System.Drawing.Point(2, 60);
-            this._lblSaveMode.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
-            this._lblSaveMode.Name = "_lblSaveMode";
-            this._lblSaveMode.Size = new System.Drawing.Size(57, 12);
-            this._lblSaveMode.TabIndex = 14;
-            this._lblSaveMode.Text = "save_mode";
-            // 
-            // _cmbSaveMode
-            // 
-            this._cmbSaveMode.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._cmbSaveMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this._cmbSaveMode.FormattingEnabled = true;
-            this._cmbSaveMode.Items.AddRange(new object[] {
-            "Preview",
-            "Full"});
-            this._cmbSaveMode.Location = new System.Drawing.Point(68, 63);
-            this._cmbSaveMode.Name = "_cmbSaveMode";
-            this._cmbSaveMode.Size = new System.Drawing.Size(190, 20);
-            this._cmbSaveMode.TabIndex = 13;
-            this._cmbSaveMode.SelectedIndexChanged += new System.EventHandler(this.SaveModeChanged);
-            // 
-            // [Codex] [Change time: 260318] [Add missing scan direction designer controls]
-            // _lblScanDirection
-            // 
-            this._lblScanDirection.AutoSize = true;
-            this._lblScanDirection.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._lblScanDirection.Location = new System.Drawing.Point(2, 0);
-            this._lblScanDirection.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
-            this._lblScanDirection.Name = "_lblScanDirection";
-            this._lblScanDirection.Size = new System.Drawing.Size(61, 30);
-            this._lblScanDirection.TabIndex = 17;
-            this._lblScanDirection.Text = "Scan Dir";
-            this._lblScanDirection.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
             // _cmbScanDirection
             // 
             this._cmbScanDirection.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -300,6 +252,52 @@
             this._cmbScanDirection.Name = "_cmbScanDirection";
             this._cmbScanDirection.Size = new System.Drawing.Size(190, 20);
             this._cmbScanDirection.TabIndex = 18;
+            // 
+            // _lblPreviewMp
+            // 
+            this._lblPreviewMp.AutoSize = true;
+            this._lblPreviewMp.Location = new System.Drawing.Point(2, 60);
+            this._lblPreviewMp.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
+            this._lblPreviewMp.Name = "_lblPreviewMp";
+            this._lblPreviewMp.Size = new System.Drawing.Size(57, 24);
+            this._lblPreviewMp.TabIndex = 16;
+            this._lblPreviewMp.Text = "preview_mp";
+            // 
+            // _lblSaveMode
+            // 
+            this._lblSaveMode.AutoSize = true;
+            this._lblSaveMode.Location = new System.Drawing.Point(2, 30);
+            this._lblSaveMode.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
+            this._lblSaveMode.Name = "_lblSaveMode";
+            this._lblSaveMode.Size = new System.Drawing.Size(57, 12);
+            this._lblSaveMode.TabIndex = 14;
+            this._lblSaveMode.Text = "save_mode";
+            // 
+            // _cmbSaveMode
+            // 
+            this._cmbSaveMode.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._cmbSaveMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._cmbSaveMode.FormattingEnabled = true;
+            this._cmbSaveMode.Items.AddRange(new object[] {
+            "Preview",
+            "Full"});
+            this._cmbSaveMode.Location = new System.Drawing.Point(68, 33);
+            this._cmbSaveMode.Name = "_cmbSaveMode";
+            this._cmbSaveMode.Size = new System.Drawing.Size(190, 20);
+            this._cmbSaveMode.TabIndex = 13;
+            this._cmbSaveMode.SelectedIndexChanged += new System.EventHandler(this.SaveModeChanged);
+            // 
+            // _lblScanDirection
+            // 
+            this._lblScanDirection.AutoSize = true;
+            this._lblScanDirection.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lblScanDirection.Location = new System.Drawing.Point(2, 0);
+            this._lblScanDirection.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
+            this._lblScanDirection.Name = "_lblScanDirection";
+            this._lblScanDirection.Size = new System.Drawing.Size(61, 30);
+            this._lblScanDirection.TabIndex = 17;
+            this._lblScanDirection.Text = "Scan Dir";
+            this._lblScanDirection.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // tableLayoutPanel1
             // 
@@ -341,33 +339,11 @@
             this.tableLayoutPanel1.Size = new System.Drawing.Size(259, 156);
             this.tableLayoutPanel1.TabIndex = 1;
             // 
-            // _btnChangeFormat
-            // 
-            this._btnChangeFormat.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._btnChangeFormat.Location = new System.Drawing.Point(170, 1);
-            this._btnChangeFormat.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
-            this._btnChangeFormat.Name = "_btnChangeFormat";
-            this._btnChangeFormat.Size = new System.Drawing.Size(39, 28);
-            this._btnChangeFormat.TabIndex = 20;
-            this._btnChangeFormat.Text = "Change Format";
-            this._btnChangeFormat.UseVisualStyleBackColor = true;
-            // 
-            // _btnReloadByPattern
-            // 
-            this._btnReloadByPattern.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._btnReloadByPattern.Location = new System.Drawing.Point(213, 1);
-            this._btnReloadByPattern.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
-            this._btnReloadByPattern.Name = "_btnReloadByPattern";
-            this._btnReloadByPattern.Size = new System.Drawing.Size(44, 28);
-            this._btnReloadByPattern.TabIndex = 21;
-            this._btnReloadByPattern.Text = "Reload";
-            this._btnReloadByPattern.UseVisualStyleBackColor = true;
-            // 
             // nudBeta
             // 
             this.nudBeta.Dock = System.Windows.Forms.DockStyle.Fill;
             this.nudBeta.ImeMode = System.Windows.Forms.ImeMode.On;
-            this.nudBeta.Location = new System.Drawing.Point(130, 121);
+            this.nudBeta.Location = new System.Drawing.Point(131, 121);
             this.nudBeta.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.nudBeta.Maximum = new decimal(new int[] {
             128,
@@ -407,6 +383,38 @@
             0,
             0});
             // 
+            // _txtFilenamePattern
+            // 
+            this.tableLayoutPanel1.SetColumnSpan(this._txtFilenamePattern, 4);
+            this._txtFilenamePattern.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtFilenamePattern.Location = new System.Drawing.Point(2, 1);
+            this._txtFilenamePattern.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._txtFilenamePattern.Name = "_txtFilenamePattern";
+            this._txtFilenamePattern.Size = new System.Drawing.Size(168, 22);
+            this._txtFilenamePattern.TabIndex = 19;
+            // 
+            // _btnChangeFormat
+            // 
+            this._btnChangeFormat.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._btnChangeFormat.Location = new System.Drawing.Point(174, 1);
+            this._btnChangeFormat.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._btnChangeFormat.Name = "_btnChangeFormat";
+            this._btnChangeFormat.Size = new System.Drawing.Size(39, 28);
+            this._btnChangeFormat.TabIndex = 20;
+            this._btnChangeFormat.Text = "Change Format";
+            this._btnChangeFormat.UseVisualStyleBackColor = true;
+            // 
+            // _btnReloadByPattern
+            // 
+            this._btnReloadByPattern.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._btnReloadByPattern.Location = new System.Drawing.Point(217, 1);
+            this._btnReloadByPattern.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._btnReloadByPattern.Name = "_btnReloadByPattern";
+            this._btnReloadByPattern.Size = new System.Drawing.Size(40, 28);
+            this._btnReloadByPattern.TabIndex = 21;
+            this._btnReloadByPattern.Text = "Reload";
+            this._btnReloadByPattern.UseVisualStyleBackColor = true;
+            // 
             // _btnSelectFolder
             // 
             this._btnSelectFolder.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -429,7 +437,7 @@
             0,
             0,
             65536});
-            this._nudRow.Location = new System.Drawing.Point(130, 91);
+            this._nudRow.Location = new System.Drawing.Point(131, 91);
             this._nudRow.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._nudRow.Maximum = new decimal(new int[] {
             10,
@@ -458,7 +466,7 @@
             this.label2.Location = new System.Drawing.Point(88, 90);
             this.label2.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(38, 30);
+            this.label2.Size = new System.Drawing.Size(39, 30);
             this.label2.TabIndex = 3;
             this.label2.Text = "row_factor";
             this.label2.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -525,26 +533,26 @@
             this._txtOutput.Location = new System.Drawing.Point(45, 61);
             this._txtOutput.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._txtOutput.Name = "_txtOutput";
-            this._txtOutput.Size = new System.Drawing.Size(164, 22);
+            this._txtOutput.Size = new System.Drawing.Size(168, 22);
             this._txtOutput.TabIndex = 11;
             // 
             // lbl_dir
             // 
             this.tableLayoutPanel1.SetColumnSpan(this.lbl_dir, 5);
             this.lbl_dir.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.lbl_dir.Location = new System.Drawing.Point(45, 33);
+            this.lbl_dir.Location = new System.Drawing.Point(46, 33);
             this.lbl_dir.Name = "lbl_dir";
             this.lbl_dir.ReadOnly = true;
-            this.lbl_dir.Size = new System.Drawing.Size(212, 22);
+            this.lbl_dir.Size = new System.Drawing.Size(210, 22);
             this.lbl_dir.TabIndex = 13;
             // 
             // _btnOutputBrowse
             // 
             this._btnOutputBrowse.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._btnOutputBrowse.Location = new System.Drawing.Point(213, 61);
+            this._btnOutputBrowse.Location = new System.Drawing.Point(217, 61);
             this._btnOutputBrowse.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._btnOutputBrowse.Name = "_btnOutputBrowse";
-            this._btnOutputBrowse.Size = new System.Drawing.Size(44, 28);
+            this._btnOutputBrowse.Size = new System.Drawing.Size(40, 28);
             this._btnOutputBrowse.TabIndex = 12;
             this._btnOutputBrowse.Text = "Browse";
             this._btnOutputBrowse.UseVisualStyleBackColor = true;
@@ -556,41 +564,36 @@
             this.label6.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label6.Location = new System.Drawing.Point(3, 120);
             this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(37, 30);
+            this.label6.Size = new System.Drawing.Size(37, 36);
             this.label6.TabIndex = 14;
             this.label6.Text = "Alpha";
-            this.label6.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // label7
             // 
             this.label7.AutoSize = true;
             this.label7.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label7.Location = new System.Drawing.Point(88, 120);
+            this.label7.Location = new System.Drawing.Point(89, 120);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(38, 30);
+            this.label7.Size = new System.Drawing.Size(37, 36);
             this.label7.TabIndex = 15;
             this.label7.Text = "Beta";
-            this.label7.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // label8
             // 
             this.label8.AutoSize = true;
             this.label8.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label8.Location = new System.Drawing.Point(173, 120);
+            this.label8.Location = new System.Drawing.Point(175, 120);
             this.label8.Name = "label8";
             this.label8.Padding = new System.Windows.Forms.Padding(0, 5, 0, 0);
-            this.label8.Size = new System.Drawing.Size(46, 17);
+            this.label8.Size = new System.Drawing.Size(37, 36);
             this.label8.TabIndex = 18;
-            // [Codex] [Change time: 260318] [Replace FlyNode jargon with manual layout interval wording]
-//            this.label8.Text = "Fly node";
             this.label8.Text = "Items / row-col";
-            this.label8.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
             // num_flynode
             // 
-            this.num_flynode.Enabled = false;
             this.num_flynode.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.num_flynode.Location = new System.Drawing.Point(215, 121);
+            this.num_flynode.Enabled = false;
+            this.num_flynode.Location = new System.Drawing.Point(218, 123);
             this.num_flynode.Maximum = new decimal(new int[] {
             100000,
             0,
@@ -602,7 +605,7 @@
             0,
             0});
             this.num_flynode.Name = "num_flynode";
-            this.num_flynode.Size = new System.Drawing.Size(42, 22);
+            this.num_flynode.Size = new System.Drawing.Size(38, 22);
             this.num_flynode.TabIndex = 19;
             this.num_flynode.Value = new decimal(new int[] {
             11,
@@ -622,7 +625,7 @@
             this.IP_panel.Controls.Add(this._cmbMode);
             this.IP_panel.Controls.Add(this._cmbClusterOrder);
             this.IP_panel.Controls.Add(this._chkStartRTL);
-            this.IP_panel.Controls.Add(this._chkSnakeByIndex);
+            this.IP_panel.Controls.Add(this._chkZigzagByIndex);
             this.IP_panel.Controls.Add(this._lblFilenamePattern);
             this.IP_panel.Controls.Add(this._lblFilenamePatternStatus);
             this.IP_panel.Controls.Add(this.cnt_btn);
@@ -684,31 +687,22 @@
             // _lblClusterOrder
             // 
             this._lblClusterOrder.AutoSize = true;
-            this._lblClusterOrder.Location = new System.Drawing.Point(110, 47);
+            this._lblClusterOrder.Location = new System.Drawing.Point(136, 50);
             this._lblClusterOrder.Name = "_lblClusterOrder";
-            this._lblClusterOrder.Size = new System.Drawing.Size(38, 12);
+            this._lblClusterOrder.Size = new System.Drawing.Size(47, 12);
             this._lblClusterOrder.TabIndex = 16;
-            // [Codex] [Change time: 260318] [Rename cluster selection to ordering source for end users]
-//            this._lblClusterOrder.Text = "Cluster";
             this._lblClusterOrder.Text = "Ordering";
             // 
             // _cmbMode
             // 
             this._cmbMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this._cmbMode.FormattingEnabled = true;
-            // [Codex] [Change time: 260319] [Update mode labels to user-friendly Zigzag/Branch wording without changing internal logic]
-//            this._cmbMode.Items.AddRange(new object[] {
-//            "Snake",
-//            "Branch",
-//            "BranchDown"});
             this._cmbMode.Items.AddRange(new object[] {
             "Zigzag",
             "Branch",
             "Branch Down"});
             this._cmbMode.Location = new System.Drawing.Point(42, 47);
             this._cmbMode.Name = "_cmbMode";
-            // [Codex] [Change time: 260319] [Widen mode combo box so updated user-facing labels fit cleanly]
-//            this._cmbMode.Size = new System.Drawing.Size(62, 20);
             this._cmbMode.Size = new System.Drawing.Size(88, 20);
             this._cmbMode.TabIndex = 6;
             // 
@@ -716,16 +710,12 @@
             // 
             this._cmbClusterOrder.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this._cmbClusterOrder.FormattingEnabled = true;
-            // [Codex] [Change time: 260318] [Expose business-friendly manual ordering choices in the UI]
-//            this._cmbClusterOrder.Items.AddRange(new object[] {
-//            "Coordinates",
-//            "Position"});
             this._cmbClusterOrder.Items.AddRange(new object[] {
             "Coordinates",
             "Position",
             "Manual Row",
             "Manual Column"});
-            this._cmbClusterOrder.Location = new System.Drawing.Point(160, 47);
+            this._cmbClusterOrder.Location = new System.Drawing.Point(186, 47);
             this._cmbClusterOrder.Name = "_cmbClusterOrder";
             this._cmbClusterOrder.Size = new System.Drawing.Size(90, 20);
             this._cmbClusterOrder.TabIndex = 17;
@@ -742,31 +732,17 @@
             this._chkStartRTL.UseVisualStyleBackColor = true;
             this._chkStartRTL.CheckedChanged += new System.EventHandler(this._chkStartRTL_CheckedChanged);
             // 
-            // _chkSnakeByIndex
+            // _chkZigzagByIndex
             // 
-            this._chkSnakeByIndex.AutoSize = true;
-            this._chkSnakeByIndex.Checked = true;
-            this._chkSnakeByIndex.CheckState = System.Windows.Forms.CheckState.Checked;
-            this._chkSnakeByIndex.Location = new System.Drawing.Point(5, 123);
-            this._chkSnakeByIndex.Name = "_chkSnakeByIndex";
-            // [Codex] [Change time: 260319] [Resize Zigzag layout checkbox to fit clearer wording]
-//            this._chkSnakeByIndex.Size = new System.Drawing.Size(124, 16);
-            this._chkSnakeByIndex.Size = new System.Drawing.Size(138, 16);
-            this._chkSnakeByIndex.TabIndex = 18;
-            // [Codex] [Change time: 260319] [Clarify that index ordering controls the Zigzag layout only]
-//            this._chkSnakeByIndex.Text = "Snake by index order";
-            this._chkSnakeByIndex.Text = "Zigzag layout by index";
-            this._chkSnakeByIndex.UseVisualStyleBackColor = true;
-            // 
-            // _txtFilenamePattern
-            // 
-            this.tableLayoutPanel1.SetColumnSpan(this._txtFilenamePattern, 4);
-            this._txtFilenamePattern.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtFilenamePattern.Location = new System.Drawing.Point(2, 1);
-            this._txtFilenamePattern.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
-            this._txtFilenamePattern.Name = "_txtFilenamePattern";
-            this._txtFilenamePattern.Size = new System.Drawing.Size(164, 22);
-            this._txtFilenamePattern.TabIndex = 19;
+            this._chkZigzagByIndex.AutoSize = true;
+            this._chkZigzagByIndex.Checked = true;
+            this._chkZigzagByIndex.CheckState = System.Windows.Forms.CheckState.Checked;
+            this._chkZigzagByIndex.Location = new System.Drawing.Point(5, 123);
+            this._chkZigzagByIndex.Name = "_chkZigzagByIndex";
+            this._chkZigzagByIndex.Size = new System.Drawing.Size(132, 16);
+            this._chkZigzagByIndex.TabIndex = 18;
+            this._chkZigzagByIndex.Text = "Zigzag layout by index";
+            this._chkZigzagByIndex.UseVisualStyleBackColor = true;
             // 
             // _lblFilenamePattern
             // 
@@ -818,7 +794,7 @@
             this.tcp_txt.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.tcp_txt.Name = "tcp_txt";
             this.tcp_txt.ReadOnly = true;
-            this.tcp_txt.Size = new System.Drawing.Size(366, 22);
+            this.tcp_txt.Size = new System.Drawing.Size(213, 22);
             this.tcp_txt.TabIndex = 3;
             // 
             // tabControlMain
@@ -1300,7 +1276,7 @@
         private System.Windows.Forms.Button _btnReloadByPattern;
         private System.Windows.Forms.Label _lblFilenamePattern;
         private System.Windows.Forms.Label _lblFilenamePatternStatus;
-        private System.Windows.Forms.CheckBox _chkSnakeByIndex;
+        private System.Windows.Forms.CheckBox _chkZigzagByIndex;
         private System.Windows.Forms.Label _lblPreviewMp;
         private System.Windows.Forms.NumericUpDown _nudPreviewMp;
         private System.Windows.Forms.Label _lblSaveMode;

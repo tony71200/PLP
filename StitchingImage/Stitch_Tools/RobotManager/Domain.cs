@@ -30,7 +30,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
     public enum OrderMode
     {
-        Snake = 0,
+        Zigzag = 0,
         Branch = 1,
         BranchDown = 2
     }
