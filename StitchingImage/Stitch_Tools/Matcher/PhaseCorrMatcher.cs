@@ -34,7 +34,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
 
-            var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+            // var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            var layout = ResolvePairMatchLayout(directionHint, dxRobot, dyRobot, MatchSideSelectionMode.PhaseCorr);
+            var direction = layout.Direction;
 
             double scaleAWork, scaleBWork;
 
@@ -61,7 +64,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 //         else { aSide = "bottom"; bSide = "top"; }
                 //     }
                 // }
-                var (aSide, bSide) = DeterminePhaseCorrSides(direction, dxRobot, dyRobot);
+                // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+                // var (aSide, bSide) = DeterminePhaseCorrSides(direction, dxRobot, dyRobot);
+                var aSide = layout.ASide;
+                var bSide = layout.BSide;
 
                 var fractionW = NormalizeFraction(_cfg.PhaseCorrFractionW);
                 var fractionH = NormalizeFraction(_cfg.PhaseCorrFractionH);
@@ -351,8 +357,9 @@ namespace StitchingImage.Stitch_Tools.Matcher
             return new Mat(img, new Rect(x, y, cropW, cropH));
         }
 
-        private static Direction DirectionFromRobotDelta(double dy, double dx)
-            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        // private static Direction DirectionFromRobotDelta(double dy, double dx)
+        //     => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
 
         private static Mat EnsureGray32F(Mat src)
         {

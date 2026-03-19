@@ -29,7 +29,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
 
-            var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+            // var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            var layout = ResolvePairMatchLayout(directionHint, dxRobot, dyRobot, MatchSideSelectionMode.Feature);
+            var direction = layout.Direction;
             var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistX, estimateDistY);
 
             Size aOrig, bOrig;
@@ -50,7 +53,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 //     if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
                 //     else { aSide = "bottom"; bSide = "top"; }
                 // }
-                var (aSide, bSide) = DetermineFeatureMatchSides(direction, dxRobot, dyRobot);
+                // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+                // var (aSide, bSide) = DetermineFeatureMatchSides(direction, dxRobot, dyRobot);
+                var aSide = layout.ASide;
+                var bSide = layout.BSide;
 
                 int ax, ay, bx, by;
                 Rect aRoiRect, bRoiRect;
@@ -289,7 +295,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
             if (string.IsNullOrWhiteSpace(imgAPath)) throw new ArgumentNullException(nameof(imgAPath));
             if (string.IsNullOrWhiteSpace(imgBPath)) throw new ArgumentNullException(nameof(imgBPath));
 
-            var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+            // var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            var layout = ResolvePairMatchLayout(directionHint, dxRobot, dyRobot, MatchSideSelectionMode.Feature);
+            var direction = layout.Direction;
             var roiFrac = AdjustOverlapFraction(direction, dxRobot, dyRobot, estimateDistX, estimateDistY);
 
             Size aOrig, bOrig;
@@ -310,7 +319,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 //     if (dyRobot >= 0) { aSide = "top"; bSide = "bottom"; }
                 //     else { aSide = "bottom"; bSide = "top"; }
                 // }
-                var (aSide, bSide) = DetermineFeatureMatchSides(direction, dxRobot, dyRobot);
+                // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+                // var (aSide, bSide) = DetermineFeatureMatchSides(direction, dxRobot, dyRobot);
+                var aSide = layout.ASide;
+                var bSide = layout.BSide;
 
                 int ax, ay, bx, by;
                 Rect aRoiRect, bRoiRect;
@@ -695,8 +707,9 @@ namespace StitchingImage.Stitch_Tools.Matcher
             };
         }
 
-        private static Direction DirectionFromRobotDelta(double dy, double dx)
-            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        // private static Direction DirectionFromRobotDelta(double dy, double dx)
+        //     => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
 
         private static bool IsInlier(Mat mask, int i)
         {

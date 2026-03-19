@@ -17,6 +17,7 @@ namespace StitchingImage.Stitch_Tools.Matcher
     public enum Direction { Horizontal, Vertical }
     public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse }
     public enum EdgeSide { Left, Right, Top, Bottom }
+    public enum MatchSideSelectionMode { Feature, PhaseCorr }
 
     public sealed class PairEval
     {
@@ -74,6 +75,13 @@ namespace StitchingImage.Stitch_Tools.Matcher
     {
         public PairResult Result { get; set; }
         public MatchDebugInfo DebugInfo { get; set; }
+    }
+
+    public sealed class PairMatchLayout
+    {
+        public Direction Direction { get; set; }
+        public EdgeSide ASide { get; set; }
+        public EdgeSide BSide { get; set; }
     }
 
     public abstract class PairMatching : IDisposable
@@ -148,34 +156,102 @@ namespace StitchingImage.Stitch_Tools.Matcher
         }
 
         // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
-        protected (EdgeSide ASide, EdgeSide BSide) DetermineFeatureMatchSides(Direction direction, double dxRobot, double dyRobot)
-        {
-            if (direction == Direction.Horizontal)
-                return dxRobot <= 0
-                    ? (EdgeSide.Right, EdgeSide.Left)
-                    : (EdgeSide.Left, EdgeSide.Right);
+        // protected (EdgeSide ASide, EdgeSide BSide) DetermineFeatureMatchSides(Direction direction, double dxRobot, double dyRobot)
+        // {
+        //     if (direction == Direction.Horizontal)
+        //         return dxRobot <= 0
+        //             ? (EdgeSide.Right, EdgeSide.Left)
+        //             : (EdgeSide.Left, EdgeSide.Right);
+        //
+        //     return dyRobot >= 0
+        //         ? (EdgeSide.Top, EdgeSide.Bottom)
+        //         : (EdgeSide.Bottom, EdgeSide.Top);
+        // }
+        //
+        // // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        // protected (EdgeSide ASide, EdgeSide BSide) DeterminePhaseCorrSides(Direction direction, double dxRobot, double dyRobot)
+        // {
+        //     if (direction == Direction.Horizontal)
+        //     {
+        //         if (double.IsNaN(dxRobot) || dxRobot >= 0)
+        //             return (EdgeSide.Right, EdgeSide.Left);
+        //
+        //         return (EdgeSide.Left, EdgeSide.Right);
+        //     }
+        //
+        //     if (double.IsNaN(dyRobot) || dyRobot < 0)
+        //         return (EdgeSide.Bottom, EdgeSide.Top);
+        //
+        //     return (EdgeSide.Top, EdgeSide.Bottom);
+        // }
 
-            return dyRobot >= 0
-                ? (EdgeSide.Top, EdgeSide.Bottom)
-                : (EdgeSide.Bottom, EdgeSide.Top);
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        protected PairMatchLayout ResolvePairMatchLayout(
+            Direction? directionHint,
+            double dxRobot,
+            double dyRobot,
+            MatchSideSelectionMode selectionMode,
+            EdgeSide? aSideHint = null,
+            EdgeSide? bSideHint = null)
+        {
+            var direction = ResolveMatchDirection(directionHint, dxRobot, dyRobot);
+            var resolvedSides = ResolveMatchSides(direction, dxRobot, dyRobot, selectionMode);
+
+            return new PairMatchLayout
+            {
+                Direction = direction,
+                ASide = aSideHint ?? resolvedSides.ASide,
+                BSide = bSideHint ?? resolvedSides.BSide
+            };
         }
 
         // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
-        protected (EdgeSide ASide, EdgeSide BSide) DeterminePhaseCorrSides(Direction direction, double dxRobot, double dyRobot)
+        protected Direction ResolveMatchDirection(Direction? directionHint, double dxRobot, double dyRobot)
         {
-            if (direction == Direction.Horizontal)
-            {
-                if (double.IsNaN(dxRobot) || dxRobot >= 0)
-                    return (EdgeSide.Right, EdgeSide.Left);
-
-                return (EdgeSide.Left, EdgeSide.Right);
-            }
-
-            if (double.IsNaN(dyRobot) || dyRobot < 0)
-                return (EdgeSide.Bottom, EdgeSide.Top);
-
-            return (EdgeSide.Top, EdgeSide.Bottom);
+            return directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
         }
+
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        protected (EdgeSide ASide, EdgeSide BSide) ResolveMatchSides(
+            Direction direction,
+            double dxRobot,
+            double dyRobot,
+            MatchSideSelectionMode selectionMode)
+        {
+            switch (selectionMode)
+            {
+                case MatchSideSelectionMode.Feature:
+                    if (direction == Direction.Horizontal)
+                        return dxRobot <= 0
+                            ? (EdgeSide.Right, EdgeSide.Left)
+                            : (EdgeSide.Left, EdgeSide.Right);
+
+                    return dyRobot >= 0
+                        ? (EdgeSide.Top, EdgeSide.Bottom)
+                        : (EdgeSide.Bottom, EdgeSide.Top);
+
+                case MatchSideSelectionMode.PhaseCorr:
+                    if (direction == Direction.Horizontal)
+                    {
+                        if (double.IsNaN(dxRobot) || dxRobot >= 0)
+                            return (EdgeSide.Right, EdgeSide.Left);
+
+                        return (EdgeSide.Left, EdgeSide.Right);
+                    }
+
+                    if (double.IsNaN(dyRobot) || dyRobot < 0)
+                        return (EdgeSide.Bottom, EdgeSide.Top);
+
+                    return (EdgeSide.Top, EdgeSide.Bottom);
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(selectionMode), selectionMode, null);
+            }
+        }
+
+        // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        protected static Direction DirectionFromRobotDelta(double dy, double dx)
+            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
 
         protected double AdjustOverlapFraction(Direction direction, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY)
         {
