@@ -57,7 +57,9 @@ namespace StitchingImage
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
             _txtFilenamePattern.Text = _filenamePattern;
             _txtFilenamePattern.ReadOnly = true;
-            _chkZigzagByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
+            // [Codex] [Change time: 260319] [Stop treating layout zigzag toggle as stitch traversal mode]
+//            _chkZigzagByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
+            _chkLayoutZigzag.CheckedChanged += (s, e) => UpdateArrangementHelpText();
             _cmbMatchMethod.Items.AddRange(new object[]
             {
                 "Coarse+Fine",
@@ -68,17 +70,22 @@ namespace StitchingImage
                 "Manual",
                 "PhaseCorr"
             });
-            _cmbMode.SelectedIndex = 1;
+            // [Codex] [Change time: 260319] [Default traversal mode combo independently from layout arrangement checkbox]
+//            _cmbMode.SelectedIndex = 1;
+            _cmbTraversalMode.SelectedIndex = 0;
             _cmbScanDirection.SelectedIndex = 0;
             // [Codex] [Change time: 260318] [Default the fallback selector to the metadata-first position strategy]
 //            _cmbClusterOrder.SelectedIndex = 1;
             _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Position;
             ApplySystemConfigToUi();
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
-            _cmbMode.SelectedIndexChanged += (s, e) =>
+            // [Codex] [Change time: 260319] [Refresh traversal UI copy from the dedicated traversal combo]
+//            _cmbMode.SelectedIndexChanged += (s, e) =>
+            _cmbTraversalMode.SelectedIndexChanged += (s, e) =>
             {
                 RecomputeCurrent();
                 UpdateOrderMode();
+                UpdateArrangementHelpText();
             };
             _cmbScanDirection.SelectedIndexChanged += (s, e) =>
             {
@@ -89,6 +96,7 @@ namespace StitchingImage
             {
                 RecomputeCurrent();
                 UpdateClusterOrder();
+                UpdateArrangementHelpText();
             };
             _cmbMatchMethod.SelectedIndexChanged += (s, e) => UpdateMatchMethod();
             // Tony 20260202 Send log output to LOG_<level>_<YYYYMMDD>.txt.
@@ -129,6 +137,7 @@ namespace StitchingImage
             _btnSendToAh01.Visible = false;
 #endif
             StartSystemConfigWatcher();
+            UpdateArrangementHelpText();
         }
 
         private void EnsurePreviewControls()
@@ -168,10 +177,14 @@ namespace StitchingImage
         {
             get
             {
-                switch (_cmbMode.SelectedIndex)
+                // [Codex] [Change time: 260319] [Map traversal combo directly to stitch traversal OrderMode]
+//                switch (_cmbMode.SelectedIndex)
+                switch (_cmbTraversalMode.SelectedIndex)
                 {
                     case 0:
-                        return _chkZigzagByIndex.Checked ? OrderMode.Zigzag : OrderMode.Branch;
+                        return OrderMode.Zigzag;
+                    case 1:
+                        return OrderMode.Branch;
                     case 2:
                         return OrderMode.BranchDown;
                     default:
@@ -182,10 +195,14 @@ namespace StitchingImage
 
         private void UpdateOrderMode()
         {
-            switch (_cmbMode.SelectedIndex)
+            // [Codex] [Change time: 260319] [Persist the traversal combo selection directly without mixing in layout checkbox]
+//            switch (_cmbMode.SelectedIndex)
+            switch (_cmbTraversalMode.SelectedIndex)
             {
                 case 0:
-                    _systemConfig.OrderMode = _chkZigzagByIndex.Checked ? OrderMode.Zigzag : OrderMode.Branch; break;
+                    _systemConfig.OrderMode = OrderMode.Zigzag; break;
+                case 1:
+                    _systemConfig.OrderMode = OrderMode.Branch; break;
                 case 2:
                     _systemConfig.OrderMode = OrderMode.BranchDown; break;
                 default:
@@ -392,12 +409,26 @@ namespace StitchingImage
             _nudGap.Enabled = hasCompleteCoordinateMetadata;
             _nudRow.Enabled = hasCompleteCoordinateMetadata;
 
-            if (hasCompletePositionMetadata)
-                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Position;
-            else if (hasCompleteCoordinateMetadata)
-                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Coordinates;
-            else if (CurrentClusterOrder != ClusterOrderMode.ManualRow && CurrentClusterOrder != ClusterOrderMode.ManualColumn)
+            // [Codex] [Change time: 260319] [Keep cluster-order interaction responsive while constraining only invalid manual metadata cases]
+//            if (hasCompletePositionMetadata)
+//                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Position;
+//            else if (hasCompleteCoordinateMetadata)
+//                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Coordinates;
+//            else if (CurrentClusterOrder != ClusterOrderMode.ManualRow && CurrentClusterOrder != ClusterOrderMode.ManualColumn)
+//                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.ManualRow;
+            if (!requiresManualFallback
+                && (CurrentClusterOrder == ClusterOrderMode.ManualRow || CurrentClusterOrder == ClusterOrderMode.ManualColumn))
+            {
+                _cmbClusterOrder.SelectedIndex = hasCompletePositionMetadata
+                    ? (int)ClusterOrderMode.Position
+                    : (int)ClusterOrderMode.Coordinates;
+            }
+            else if (requiresManualFallback
+                && CurrentClusterOrder != ClusterOrderMode.ManualRow
+                && CurrentClusterOrder != ClusterOrderMode.ManualColumn)
+            {
                 _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.ManualRow;
+            }
 
             _lastLoadFileCount = files.Length;
             _lastLoadParsedCount = parsed;
@@ -406,6 +437,7 @@ namespace StitchingImage
                 _lstGroups.Items.Add(gid);
 
             _lblStatus.Text = $"Folder: {folder} | Files: {files.Length} | Parsed: {parsed} | Groups: {_store.GroupIds.Count}";
+            UpdateArrangementHelpText();
             // persist immediately
             _settings.LastFolderPath = _lastFolder ?? string.Empty;
             _settings.Save();
@@ -698,6 +730,9 @@ namespace StitchingImage
             // [Codex] [Change time: 260318] [Honor persisted manual row/column ordering selections]
 //            _cmbClusterOrder.SelectedIndex = _systemConfig.ClusterOrderMode == ClusterOrderMode.Position ? 1 : 0;
             _cmbClusterOrder.SelectedIndex = (int)_systemConfig.ClusterOrderMode;
+            // [Codex] [Change time: 260319] [Restore traversal combo from persisted OrderMode independently of layout checkbox]
+            _cmbTraversalMode.SelectedIndex = GetTraversalModeIndex(_systemConfig.OrderMode);
+            _chkLayoutZigzag.Checked = true;
 
             _cmbScanDirection.SelectedIndex = GetScanDirectionIndex(_systemConfig.StartCorner, _systemConfig.RobotMovement);
 
@@ -707,7 +742,34 @@ namespace StitchingImage
 
             SaveModeChanged(this, EventArgs.Empty);
             _applyingSystemConfig = false;
+            UpdateArrangementHelpText();
             RecomputeCurrent();
+        }
+
+        // [Codex] [Change time: 260319] [Add traversal combo mapper for the clarified UI]
+        private static int GetTraversalModeIndex(OrderMode mode)
+        {
+            if (mode == OrderMode.Zigzag) return 0;
+            if (mode == OrderMode.BranchDown) return 2;
+            return 1;
+        }
+
+        // [Codex] [Change time: 260319] [Surface the distinction between arrangement and stitch traversal in one short status line]
+        private void UpdateArrangementHelpText()
+        {
+            if (_lblArrangementHelp == null)
+                return;
+
+            var clusterLabel = _cmbClusterOrder.SelectedItem as string ?? CurrentClusterOrder.ToString();
+            var layoutLabel = _chkLayoutZigzag.Checked
+                ? "Layout: rows/columns are arranged as zigzag lanes when the selected ordering source allows it."
+                : "Layout: lanes may still come from metadata/manual ordering even when the zigzag layout hint is unchecked.";
+
+            var manualNote = (CurrentClusterOrder == ClusterOrderMode.ManualRow || CurrentClusterOrder == ClusterOrderMode.ManualColumn)
+                ? " Manual layout needs both PositionId and X/Y metadata to be unavailable."
+                : string.Empty;
+
+            _lblArrangementHelp.Text = $"{layoutLabel} Traversal: {_cmbTraversalMode.Text} controls stitch graph flow only. Ordering source: {clusterLabel}.{manualNote}";
         }
 
         // [Codex] [Change time: 260318] [Add missing scan direction index mapper]

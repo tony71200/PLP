@@ -2,6 +2,8 @@
 
 > Temporary terminology note: UI/business term **Zigzag** currently maps to the public enum/code symbol `OrderMode.Snake`. This document uses **Zigzag** for business meaning unless it references the literal symbol.
 
+> UI clarification note: in `MainForm`, **Layout** means how rows/columns are arranged before graph links are written, while **Traversal** means which stitch graph flow (`Zigzag`, `Branch`, `Branch Down`) is used after that layout already exists.
+
 ## Project Overview
 - **Project:** `PLP` / `StitchingImage`
 - **Stack:** C#, Windows Forms, .NET Framework 4.8

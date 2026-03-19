@@ -63,10 +63,15 @@
             this._lblMatchMethod = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
             this._lblClusterOrder = new System.Windows.Forms.Label();
-            this._cmbMode = new System.Windows.Forms.ComboBox();
+            // [Codex] [Change time: 260319] [Rename traversal combo to separate it from layout wording in code]
+//            this._cmbMode = new System.Windows.Forms.ComboBox();
+            this._cmbTraversalMode = new System.Windows.Forms.ComboBox();
             this._cmbClusterOrder = new System.Windows.Forms.ComboBox();
             this._chkStartRTL = new System.Windows.Forms.CheckBox();
-            this._chkZigzagByIndex = new System.Windows.Forms.CheckBox();
+            // [Codex] [Change time: 260319] [Rename layout checkbox to reflect arrangement-only meaning]
+//            this._chkZigzagByIndex = new System.Windows.Forms.CheckBox();
+            this._chkLayoutZigzag = new System.Windows.Forms.CheckBox();
+            this._lblArrangementHelp = new System.Windows.Forms.Label();
             this._lblFilenamePattern = new System.Windows.Forms.Label();
             this._lblFilenamePatternStatus = new System.Windows.Forms.Label();
             this.cnt_btn = new System.Windows.Forms.Button();
@@ -622,10 +627,11 @@
             this.IP_panel.Controls.Add(this._lblMatchMethod);
             this.IP_panel.Controls.Add(this.label3);
             this.IP_panel.Controls.Add(this._lblClusterOrder);
-            this.IP_panel.Controls.Add(this._cmbMode);
+            this.IP_panel.Controls.Add(this._cmbTraversalMode);
             this.IP_panel.Controls.Add(this._cmbClusterOrder);
             this.IP_panel.Controls.Add(this._chkStartRTL);
-            this.IP_panel.Controls.Add(this._chkZigzagByIndex);
+            this.IP_panel.Controls.Add(this._chkLayoutZigzag);
+            this.IP_panel.Controls.Add(this._lblArrangementHelp);
             this.IP_panel.Controls.Add(this._lblFilenamePattern);
             this.IP_panel.Controls.Add(this._lblFilenamePatternStatus);
             this.IP_panel.Controls.Add(this.cnt_btn);
@@ -682,7 +688,7 @@
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(32, 12);
             this.label3.TabIndex = 7;
-            this.label3.Text = "Mode";
+            this.label3.Text = "Traversal";
             // 
             // _lblClusterOrder
             // 
@@ -691,20 +697,20 @@
             this._lblClusterOrder.Name = "_lblClusterOrder";
             this._lblClusterOrder.Size = new System.Drawing.Size(47, 12);
             this._lblClusterOrder.TabIndex = 16;
-            this._lblClusterOrder.Text = "Ordering";
+            this._lblClusterOrder.Text = "Layout";
             // 
-            // _cmbMode
+            // _cmbTraversalMode
             // 
-            this._cmbMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this._cmbMode.FormattingEnabled = true;
-            this._cmbMode.Items.AddRange(new object[] {
-            "Zigzag",
-            "Branch",
-            "Branch Down"});
-            this._cmbMode.Location = new System.Drawing.Point(42, 47);
-            this._cmbMode.Name = "_cmbMode";
-            this._cmbMode.Size = new System.Drawing.Size(88, 20);
-            this._cmbMode.TabIndex = 6;
+            this._cmbTraversalMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this._cmbTraversalMode.FormattingEnabled = true;
+            this._cmbTraversalMode.Items.AddRange(new object[] {
+            "Zigzag traversal",
+            "Branch traversal",
+            "Branch Down traversal"});
+            this._cmbTraversalMode.Location = new System.Drawing.Point(56, 47);
+            this._cmbTraversalMode.Name = "_cmbTraversalMode";
+            this._cmbTraversalMode.Size = new System.Drawing.Size(119, 20);
+            this._cmbTraversalMode.TabIndex = 6;
             // 
             // _cmbClusterOrder
             // 
@@ -715,9 +721,9 @@
             "Position",
             "Manual Row",
             "Manual Column"});
-            this._cmbClusterOrder.Location = new System.Drawing.Point(186, 47);
+            this._cmbClusterOrder.Location = new System.Drawing.Point(181, 47);
             this._cmbClusterOrder.Name = "_cmbClusterOrder";
-            this._cmbClusterOrder.Size = new System.Drawing.Size(90, 20);
+            this._cmbClusterOrder.Size = new System.Drawing.Size(95, 20);
             this._cmbClusterOrder.TabIndex = 17;
             // 
             // _chkStartRTL
@@ -732,22 +738,33 @@
             this._chkStartRTL.UseVisualStyleBackColor = true;
             this._chkStartRTL.CheckedChanged += new System.EventHandler(this._chkStartRTL_CheckedChanged);
             // 
-            // _chkZigzagByIndex
+            // _chkLayoutZigzag
             // 
-            this._chkZigzagByIndex.AutoSize = true;
-            this._chkZigzagByIndex.Checked = true;
-            this._chkZigzagByIndex.CheckState = System.Windows.Forms.CheckState.Checked;
-            this._chkZigzagByIndex.Location = new System.Drawing.Point(5, 123);
-            this._chkZigzagByIndex.Name = "_chkZigzagByIndex";
-            this._chkZigzagByIndex.Size = new System.Drawing.Size(132, 16);
-            this._chkZigzagByIndex.TabIndex = 18;
-            this._chkZigzagByIndex.Text = "Zigzag layout by index";
-            this._chkZigzagByIndex.UseVisualStyleBackColor = true;
+            this._chkLayoutZigzag.AutoSize = true;
+            this._chkLayoutZigzag.Checked = true;
+            this._chkLayoutZigzag.CheckState = System.Windows.Forms.CheckState.Checked;
+            this._chkLayoutZigzag.Enabled = false;
+            this._chkLayoutZigzag.Location = new System.Drawing.Point(5, 123);
+            this._chkLayoutZigzag.Name = "_chkLayoutZigzag";
+            this._chkLayoutZigzag.Size = new System.Drawing.Size(171, 16);
+            this._chkLayoutZigzag.TabIndex = 18;
+            this._chkLayoutZigzag.Text = "Layout may still snake/zigzag";
+            this._chkLayoutZigzag.UseVisualStyleBackColor = true;
+            // 
+            // _lblArrangementHelp
+            // 
+            this._lblArrangementHelp.AutoSize = true;
+            this._lblArrangementHelp.Location = new System.Drawing.Point(4, 143);
+            this._lblArrangementHelp.MaximumSize = new System.Drawing.Size(272, 0);
+            this._lblArrangementHelp.Name = "_lblArrangementHelp";
+            this._lblArrangementHelp.Size = new System.Drawing.Size(266, 24);
+            this._lblArrangementHelp.TabIndex = 21;
+            this._lblArrangementHelp.Text = "Layout order arranges lanes; traversal mode only chooses the stitching graph flow.";
             // 
             // _lblFilenamePattern
             // 
             this._lblFilenamePattern.AutoSize = true;
-            this._lblFilenamePattern.Location = new System.Drawing.Point(4, 143);
+            this._lblFilenamePattern.Location = new System.Drawing.Point(4, 188);
             this._lblFilenamePattern.Name = "_lblFilenamePattern";
             this._lblFilenamePattern.Size = new System.Drawing.Size(69, 12);
             this._lblFilenamePattern.TabIndex = 19;
@@ -756,7 +773,7 @@
             // _lblFilenamePatternStatus
             // 
             this._lblFilenamePatternStatus.AutoSize = true;
-            this._lblFilenamePatternStatus.Location = new System.Drawing.Point(4, 165);
+            this._lblFilenamePatternStatus.Location = new System.Drawing.Point(4, 210);
             this._lblFilenamePatternStatus.Name = "_lblFilenamePatternStatus";
             this._lblFilenamePatternStatus.Size = new System.Drawing.Size(98, 12);
             this._lblFilenamePatternStatus.TabIndex = 21;
@@ -1261,7 +1278,7 @@
         private System.Windows.Forms.Panel IP_panel;
         private System.Windows.Forms.Button cnt_btn;
         private System.Windows.Forms.TextBox tcp_txt;
-        private System.Windows.Forms.ComboBox _cmbMode;
+        private System.Windows.Forms.ComboBox _cmbTraversalMode;
         private System.Windows.Forms.ComboBox _cmbClusterOrder;
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.Label _lblClusterOrder;
@@ -1276,7 +1293,8 @@
         private System.Windows.Forms.Button _btnReloadByPattern;
         private System.Windows.Forms.Label _lblFilenamePattern;
         private System.Windows.Forms.Label _lblFilenamePatternStatus;
-        private System.Windows.Forms.CheckBox _chkZigzagByIndex;
+        private System.Windows.Forms.CheckBox _chkLayoutZigzag;
+        private System.Windows.Forms.Label _lblArrangementHelp;
         private System.Windows.Forms.Label _lblPreviewMp;
         private System.Windows.Forms.NumericUpDown _nudPreviewMp;
         private System.Windows.Forms.Label _lblSaveMode;

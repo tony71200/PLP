@@ -36,6 +36,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         public void SetData(OrderedGroupResult data)
         {
             _data = data;
+            UpdateTraversalStatus();
             Invalidate();
         }
 
@@ -67,7 +68,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 : Bounds2D.FromPoints(allPts);
 
             float padLeft = 58f;   // extra for Y axis labels
-            float padBottom = 46f; // extra for X axis labels
+            float statusStripHeight = statusStripTraversal?.Visible == true ? statusStripTraversal.Height : 0f;
+            float padBottom = 46f + statusStripHeight; // extra for X axis labels + status strip
             float padTop = 20f;
             float padRight = 20f;
 
@@ -159,7 +161,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     DrawLayoutDirectionArrows(g, graph, map, zigzagLayoutPen);
                     DrawStitchTraversalArrows(g, graph, byId, map, stitchTraversePen);
                     DrawComponentNodes(g, comp, map, brPoint, brText, indexById, useVirtualLayout);
-                    //DrawTraversalLegend(g, comp, brText);
+                    DrawTraversalLegend(g, comp, brText);
                 }
             }
         }
@@ -255,6 +257,18 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     g.DrawLine(zigzagLayoutPen, OffsetPoint(from, offset), OffsetPoint(to, offset));
                 }
             }
+
+            // [Codex] [Change time: 260319] [Add square zigzag connectors between lanes so vertical down/up layout is visible]
+            var rows = graph?.Rows ?? Array.Empty<OrderedRow>();
+            for (int i = 0; i < rows.Length - 1; i++)
+            {
+                var current = rows[i]?.Sequence ?? Array.Empty<ImageInfo>();
+                var next = rows[i + 1]?.Sequence ?? Array.Empty<ImageInfo>();
+                if (current.Length == 0 || next.Length == 0)
+                    continue;
+
+                DrawOrthogonalArrow(g, zigzagLayoutPen, map(current[current.Length - 1]), map(next[0]), 10f);
+            }
         }
 
         private static void DrawStitchTraversalArrows(Graphics g, OrderGraph graph, Dictionary<int, ImageInfo> byId, Func<ImageInfo, PointF> map, Pen stitchTraversePen)
@@ -284,6 +298,37 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 ? ComputePerpendicularOffset(from, to, perpendicularOffset)
                 : PointF.Empty;
             g.DrawLine(pen, OffsetPoint(from, offset), OffsetPoint(to, offset));
+        }
+
+        private static void DrawOrthogonalArrow(Graphics g, Pen pen, PointF from, PointF to, float elbowPadding)
+        {
+            var dx = Math.Abs(to.X - from.X);
+            var dy = Math.Abs(to.Y - from.Y);
+            if (dx < 0.001f || dy < 0.001f)
+            {
+                g.DrawLine(pen, from, to);
+                return;
+            }
+
+            var horizontalFirst = dy >= dx;
+            if (horizontalFirst)
+            {
+                var midX = from.X + Math.Sign(to.X - from.X) * Math.Min(dx / 2f, elbowPadding);
+                var p1 = new PointF(midX, from.Y);
+                var p2 = new PointF(midX, to.Y);
+                g.DrawLine(pen, from, p1);
+                g.DrawLine(pen, p1, p2);
+                g.DrawLine(pen, p2, to);
+            }
+            else
+            {
+                var midY = from.Y + Math.Sign(to.Y - from.Y) * Math.Min(dy / 2f, elbowPadding);
+                var p1 = new PointF(from.X, midY);
+                var p2 = new PointF(to.X, midY);
+                g.DrawLine(pen, from, p1);
+                g.DrawLine(pen, p1, p2);
+                g.DrawLine(pen, p2, to);
+            }
         }
 
         private static PointF ComputePerpendicularOffset(PointF from, PointF to, float distance)
@@ -409,6 +454,23 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 g.DrawString("XRobot", _axisFont, br, x0 + plotW - 40, y0 + 26);
                 g.DrawString("YRobot", _axisFont, br, 6, padTop);
             }
+        }
+
+        private void UpdateTraversalStatus()
+        {
+            if (statusLabelTraversal == null)
+                return;
+
+            if (_data?.Components == null || _data.Components.Length == 0)
+            {
+                statusLabelTraversal.Text = "Traversal legend: Blue = layout order, Red = stitch traversal.";
+                return;
+            }
+
+            var graph = _data.Components[0]?.Graph;
+            var modeLabel = GetBusinessModeLabel(graph?.Mode ?? OrderMode.Branch);
+            var movementLabel = graph == null ? "-" : $"{graph.StartCorner} -> {graph.RobotMovement}";
+            statusLabelTraversal.Text = $"Traversal legend: Blue = layout order, Red = stitch traversal ({modeLabel}). Start/movement: {movementLabel}.";
         }
 
     }
