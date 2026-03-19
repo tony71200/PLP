@@ -7,7 +7,9 @@ using System.Threading.Tasks;
 
 namespace StitchingImage.Stitch_Tools.RobotManager
 {
-    // (Connected-components + cluster rows by Y + new snake law)
+// [Codex] [Change time: 260319] [Align ordering comments and helper names with Zigzag business terminology]
+//    // (Connected-components + cluster rows by Y + new snake law)
+    // (Connected-components + cluster rows by Y + new zigzag law)
     // =======================================================
     public static class RobotOrderer
     {
@@ -398,7 +400,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     .CompareTo(GetPrimaryAxisValue(b, horizontalMove)));
             }
 
-            return ApplySnakeDirection(rows, opt);
+// [Codex] [Change time: 260319] [Rename helper usage to Zigzag terminology while keeping enum symbol OrderMode.Snake]
+//            return ApplySnakeDirection(rows, opt);
+            return ApplyZigzagDirection(rows, opt);
         }
 
         private sealed class PositionRow
@@ -669,7 +673,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             return rows;
         }
 
-        private static OrderedRow[] ApplySnakeDirection(List<List<ImageInfo>> rows, OrderOptions opt)
+// [Codex] [Change time: 260319] [Rename helper to Zigzag terminology without changing traversal behavior]
+//        private static OrderedRow[] ApplySnakeDirection(List<List<ImageInfo>> rows, OrderOptions opt)
+        private static OrderedRow[] ApplyZigzagDirection(List<List<ImageInfo>> rows, OrderOptions opt)
         {
             bool forwardAscending = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Up;
 
@@ -809,7 +815,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             // VNext:
             // - Branch: Head(row)->Head(next)
             // - BranchDown: link each column node to the node below it
-            // - Snake : Tail(row)->Head(next)
+// [Codex] [Change time: 260319] [Use Zigzag business wording in graph comments]
+//            // - Snake : Tail(row)->Head(next)
+            // - Zigzag business mode : Tail(row)->Head(next) (implemented by OrderMode.Snake)
             for (int r = 0; r < stitchRows.Length - 1; r++)
             {
                 var currentSeq = stitchRows[r].Sequence ?? Array.Empty<ImageInfo>();
@@ -858,6 +866,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         }
         private static OrderedRow[] BuildStitchColumns(OrderedRow[] rows, OrderOptions opt)
         {
+// [Codex] [Change time: 260319] [Clarify that OrderMode.Snake currently means Zigzag in business/UI]
+//            if (opt.Mode == OrderMode.Snake)
+//                return rows;
             if (opt.Mode == OrderMode.Snake)
                 return rows;
 
@@ -886,6 +897,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
         private static OrderedRow[] BuildStitchRows(OrderedRow[] rows, OrderOptions opt)
         {
+// [Codex] [Change time: 260319] [Clarify that OrderMode.Snake currently means Zigzag in business/UI]
+//            if (opt.Mode == OrderMode.Snake)
+//                return rows;
             if (opt.Mode == OrderMode.Snake)
                 return rows;
 
@@ -937,7 +951,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     {
         /// <summary>
         /// Flatten an OrderGraph into ordered edge lists (From, To).
-        /// Snake:
+// [Codex] [Change time: 260319] [Clarify Flatten docs with Zigzag business wording]
+//        /// Snake:
+//        ///   - horizontal edges per row
+//        ///   - vertical edges Tail(row) -> Head(nextRow)
+        /// Zigzag business mode (<see cref="OrderMode.Snake"/>):
         ///   - horizontal edges per row
         ///   - vertical edges Tail(row) -> Head(nextRow)
         /// Branch:
@@ -997,7 +1015,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                             to.Add(nextSeq[i].ImageId);
                         }
                     }
-                    else // Snake
+// [Codex] [Change time: 260319] [Clarify business wording in fallback branch]
+//                    else // Snake
+                    else // Zigzag business mode (OrderMode.Snake)
                     {
                         var tail = rows[r].Tail;
                         if (tail == null) continue;

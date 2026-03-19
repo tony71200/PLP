@@ -70,9 +70,15 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public double RowFactor { get; set; } = 0.6;
         public bool InvertXOnParse { get; set; } = true;
 
+// [Codex] [Change time: 260319] [Align business terminology with Zigzag while preserving OrderMode.Snake symbol]
+//        /// <summary>
+//        /// New law directions: row0 RTL, row1 LTR, row2 RTL... when true.
+//        /// Used for both Snake and Branch row directions.
+//        /// </summary>
         /// <summary>
-        /// New law directions: row0 RTL, row1 LTR, row2 RTL... when true.
-        /// Used for both Snake and Branch row directions.
+        /// Business traversal directions: row0 RTL, row1 LTR, row2 RTL... when enabled.
+        /// Used for both Zigzag and Branch row directions.
+        /// Note: <see cref="OrderMode.Snake"/> is the current enum value for the Zigzag business term.
         /// </summary>
         public OrderMode Mode { get; set; } = OrderMode.Branch;
         public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
@@ -93,13 +99,23 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public HashSet<(int AId, int BId)> SpecialGapEdges { get; set; }
     }
 
+// [Codex] [Change time: 260319] [Document Zigzag business meaning without changing public enum names]
+//    /// <summary>
+//    /// Unified format: nodes + HNext/VNext links.
+//    /// - HNext: next node in the current row (directional).
+//    /// - VNext:
+//    ///   - Branch: head(row i) -> head(row i+1)
+//    ///   - BranchDown: tail(row i) -> head(row i+1)
+//    ///   - Snake : tail(row i) -> head(row i+1)
+//    /// </summary>
     /// <summary>
     /// Unified format: nodes + HNext/VNext links.
-    /// - HNext: next node in the current row (directional).
+    /// - HNext: next node in the current row/column traversal (directional).
     /// - VNext:
     ///   - Branch: head(row i) -> head(row i+1)
-    ///   - BranchDown: tail(row i) -> head(row i+1)
-    ///   - Snake : tail(row i) -> head(row i+1)
+    ///   - BranchDown: corresponding node(row i) -> node(row i+1)
+    ///   - Zigzag business mode: tail(row i) -> head(row i+1)
+    ///   Note: the public enum value remains <see cref="OrderMode.Snake"/> for now.
     /// </summary>
     /// 
     public sealed class OrderGraph

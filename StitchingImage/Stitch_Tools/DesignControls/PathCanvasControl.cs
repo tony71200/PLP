@@ -39,6 +39,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             Invalidate();
         }
 
+// [Codex] [Change time: 260319] [Restructure paint pipeline and add separated Zigzag/layout vs stitching arrows]
+//        protected override void OnPaint(PaintEventArgs e)
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -136,81 +138,167 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 }
             }
 
+// [Codex] [Change time: 260319] [Split node painting from arrow painting and add separate Zigzag layout/stitch visuals]
+//            using (var brPoint = new SolidBrush(Color.Black))
+//            using (var brText = new SolidBrush(Color.FromArgb(230, Color.RoyalBlue)))
+//            using (var penH = new Pen(Color.FromArgb(220, Color.Red), 2f))
+//            using (var penV = new Pen(Color.FromArgb(220, Color.DarkRed), 2f))
             using (var brPoint = new SolidBrush(Color.Black))
             using (var brText = new SolidBrush(Color.FromArgb(230, Color.RoyalBlue)))
-            using (var penH = new Pen(Color.FromArgb(220, Color.Red), 2f))
-            using (var penV = new Pen(Color.FromArgb(220, Color.DarkRed), 2f))
+            using (var zigzagLayoutPen = CreateArrowPen(Color.FromArgb(220, Color.DodgerBlue), 2.2f))
+            using (var stitchTraversePen = CreateArrowPen(Color.FromArgb(220, Color.Red), 2.6f))
             {
-                penH.CustomEndCap = new AdjustableArrowCap(5, 7, true);
-                penV.CustomEndCap = new AdjustableArrowCap(5, 7, true);
-
                 foreach (var comp in _data.Components.OrderBy(c => c.ComponentIndex))
                 {
                     var graph = comp.Graph;
                     if (graph == null || graph.LinksById == null) continue;
-                    // ✅ O(1) lookup for drawing edges
-                    var byId = comp.Points.ToDictionary(p => p.ImageId);
-                    // draw nodes
-                    var indexById = new Dictionary<int, int>();
-                    int snakeIdx = 1;
-                    foreach (var row in graph.Rows ?? new OrderedRow[0])
-                    {
-                        foreach (var node in row.Sequence ?? new ImageInfo[0])
-                            indexById[node.ImageId] = snakeIdx++;
 
-                        var rowSeq = row.Sequence ?? new ImageInfo[0];
-                        if (rowSeq.Length > 0)
-                        {
-                            var start = indexById[rowSeq[0].ImageId];
-                            var end = indexById[rowSeq[rowSeq.Length - 1].ImageId];
-                            var rowPt = map(rowSeq[0]);
-                            g.DrawString($"idx {start}->{end}", _axisFont, brText, rowPt.X + 4, rowPt.Y + 6);
-                        }
-                    }
+                    var byId = (comp.Points ?? Array.Empty<ImageInfo>()).ToDictionary(p => p.ImageId);
+                    var indexById = BuildTraversalIndexById(graph);
 
-                    foreach (var p in comp.Points)
-                    {
-                        var pt = map(p);
-                        const float r = 4.8f;
-                        g.FillEllipse(brPoint, pt.X - r, pt.Y - r, 2 * r, 2 * r);
-                        var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
-                        var showPosition = !useVirtualLayout && p.PositionId.HasValue;
-                        var label = showPosition
-                            ? $"{idxText}:{p.ImageId}_{p.PositionId.Value}"
-                            : $"{idxText}:{p.ImageId}";
-                        SizeF size = g.MeasureString(label, _labelFont);
-                        g.DrawString(label, _labelFont, brText, pt.X - (int)size.Width - 5, pt.Y - 18);
-                    }
-
-                    // draw HNext edges first (within row)
-                    foreach (var kv in graph.LinksById)
-                    {
-                        var fromId = kv.Key;
-                        var link = kv.Value;
-                        if (!link.HNext.HasValue) continue;
-                        ImageInfo from, to;
-                        if (!byId.TryGetValue(fromId, out from)) continue;
-                        if (!byId.TryGetValue(link.HNext.Value, out to)) continue;
-
-                        g.DrawLine(penH, map(from), map(to));
-                    }
-
-                    // draw VNext edges (branch head-to-head or snake tail->head)
-                    foreach (var kv in graph.LinksById)
-                    {
-                        var fromId = kv.Key;
-                        var link = kv.Value;
-                        if (!link.VNext.HasValue) continue;
-                        ImageInfo from, to;
-                        if (!byId.TryGetValue(fromId, out from)) continue;
-                        if (!byId.TryGetValue(link.VNext.Value, out to)) continue;
-
-                        g.DrawLine(penV, map(from), map(to));
-                    }
+                    DrawLayoutDirectionArrows(g, graph, map, zigzagLayoutPen);
+                    DrawStitchTraversalArrows(g, graph, byId, map, stitchTraversePen);
+                    DrawComponentNodes(g, comp, map, brPoint, brText, indexById, useVirtualLayout);
+                    DrawTraversalLegend(g, comp, brText);
                 }
             }
         }
 
+
+        private static Dictionary<int, int> BuildTraversalIndexById(OrderGraph graph)
+        {
+            var indexById = new Dictionary<int, int>();
+// [Codex] [Change time: 260319] [Rename traversal index variable to Zigzag business term]
+//            int snakeIdx = 1;
+            int zigzagIndex = 1;
+            foreach (var row in graph?.Rows ?? Array.Empty<OrderedRow>())
+            {
+                foreach (var node in row.Sequence ?? Array.Empty<ImageInfo>())
+                {
+//                    indexById[node.ImageId] = snakeIdx++;
+                    indexById[node.ImageId] = zigzagIndex++;
+                }
+            }
+
+            return indexById;
+        }
+
+        private static Pen CreateArrowPen(Color color, float width)
+        {
+            var pen = new Pen(color, width)
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round
+            };
+            pen.CustomEndCap = new AdjustableArrowCap(5, 7, true);
+            return pen;
+        }
+
+        private void DrawTraversalLegend(Graphics g, OrderComponent comp, Brush textBrush)
+        {
+            var modeLabel = GetBusinessModeLabel(comp?.Graph?.Mode ?? OrderMode.Branch);
+            var originX = 12f;
+            var originY = 12f + ((comp?.ComponentIndex ?? 0) * 32f);
+            g.DrawString($"Blue: zigzag layout ordering", _axisFont, textBrush, originX, originY);
+            g.DrawString($"Red: stitch traversal mode = {modeLabel}", _axisFont, textBrush, originX, originY + 12f);
+        }
+
+        private static string GetBusinessModeLabel(OrderMode mode)
+        {
+            if (mode == OrderMode.Snake)
+                return "Zigzag (OrderMode.Snake)";
+            return mode.ToString();
+        }
+
+        private void DrawComponentNodes(Graphics g, OrderComponent comp, Func<ImageInfo, PointF> map, Brush pointBrush, Brush textBrush, Dictionary<int, int> indexById, bool useVirtualLayout)
+        {
+            foreach (var row in comp?.Graph?.Rows ?? Array.Empty<OrderedRow>())
+            {
+                var rowSeq = row.Sequence ?? Array.Empty<ImageInfo>();
+                if (rowSeq.Length == 0)
+                    continue;
+
+                var start = indexById[rowSeq[0].ImageId];
+                var end = indexById[rowSeq[rowSeq.Length - 1].ImageId];
+                var rowPt = map(rowSeq[0]);
+                g.DrawString($"idx {start}->{end}", _axisFont, textBrush, rowPt.X + 4, rowPt.Y + 6);
+            }
+
+            foreach (var p in comp?.Points ?? Array.Empty<ImageInfo>())
+            {
+                var pt = map(p);
+                const float r = 4.8f;
+                g.FillEllipse(pointBrush, pt.X - r, pt.Y - r, 2 * r, 2 * r);
+                var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
+                var showPosition = !useVirtualLayout && p.PositionId.HasValue;
+                var label = showPosition
+                    ? $"{idxText}:{p.ImageId}_{p.PositionId.Value}"
+                    : $"{idxText}:{p.ImageId}";
+                SizeF size = g.MeasureString(label, _labelFont);
+                g.DrawString(label, _labelFont, textBrush, pt.X - (int)size.Width - 5, pt.Y - 18);
+            }
+        }
+
+        private static void DrawLayoutDirectionArrows(Graphics g, OrderGraph graph, Func<ImageInfo, PointF> map, Pen zigzagLayoutPen)
+        {
+            foreach (var row in graph?.Rows ?? Array.Empty<OrderedRow>())
+            {
+                var sequence = row.Sequence ?? Array.Empty<ImageInfo>();
+                if (sequence.Length < 2)
+                    continue;
+
+                for (int i = 0; i < sequence.Length - 1; i++)
+                {
+                    var from = map(sequence[i]);
+                    var to = map(sequence[i + 1]);
+                    var offset = ComputePerpendicularOffset(from, to, 8f);
+                    g.DrawLine(zigzagLayoutPen, OffsetPoint(from, offset), OffsetPoint(to, offset));
+                }
+            }
+        }
+
+        private static void DrawStitchTraversalArrows(Graphics g, OrderGraph graph, Dictionary<int, ImageInfo> byId, Func<ImageInfo, PointF> map, Pen stitchTraversePen)
+        {
+            foreach (var kv in graph?.LinksById ?? new Dictionary<int, NodeLinks>())
+            {
+                var fromId = kv.Key;
+                var link = kv.Value;
+
+                if (!byId.TryGetValue(fromId, out var from))
+                    continue;
+
+                if (link.HNext.HasValue && byId.TryGetValue(link.HNext.Value, out var hNext))
+                    DrawArrowSegment(g, stitchTraversePen, map(from), map(hNext), 0f);
+
+// [Codex] [Change time: 260319] [Clarify VNext comment with Zigzag business term]
+//                // draw VNext edges (branch head-to-head or snake tail->head)
+                // draw VNext edges (branch head-to-head or zigzag tail->head)
+                if (link.VNext.HasValue && byId.TryGetValue(link.VNext.Value, out var vNext))
+                    DrawArrowSegment(g, stitchTraversePen, map(from), map(vNext), 0f);
+            }
+        }
+
+        private static void DrawArrowSegment(Graphics g, Pen pen, PointF from, PointF to, float perpendicularOffset)
+        {
+            var offset = Math.Abs(perpendicularOffset) > 0.001f
+                ? ComputePerpendicularOffset(from, to, perpendicularOffset)
+                : PointF.Empty;
+            g.DrawLine(pen, OffsetPoint(from, offset), OffsetPoint(to, offset));
+        }
+
+        private static PointF ComputePerpendicularOffset(PointF from, PointF to, float distance)
+        {
+            var dx = to.X - from.X;
+            var dy = to.Y - from.Y;
+            var len = (float)Math.Sqrt(dx * dx + dy * dy);
+            if (len < 0.001f)
+                return PointF.Empty;
+
+            return new PointF(-dy / len * distance, dx / len * distance);
+        }
+
+        private static PointF OffsetPoint(PointF point, PointF offset)
+            => new PointF(point.X + offset.X, point.Y + offset.Y);
 
         private static Dictionary<int, PointF> BuildVirtualCoordinates(IEnumerable<OrderComponent> components)
         {

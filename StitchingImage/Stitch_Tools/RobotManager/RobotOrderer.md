@@ -1,4 +1,6 @@
-# AGENTS.md
+﻿# AGENTS.md
+
+> Temporary terminology note: UI/business term **Zigzag** currently maps to the public enum/code symbol `OrderMode.Snake`. This document uses **Zigzag** for business meaning unless it references the literal symbol.
 
 ## Project Overview
 - **Project:** `PLP` / `StitchingImage`
@@ -109,9 +111,36 @@
   - `BuildGraphManual()`
 - Use this only when real metadata cannot be trusted or does not exist
 
+## Distinguish Two Concepts
+
+### zigzag layout ordering
+This is the layout-building stage that decides how rows/columns are discovered and oriented before graph links are written.
+
+It includes:
+- component detection
+- row/column grouping
+- lane direction handling based on the active layout source
+
+Typical entry points:
+- `BuildRowsByCoordinates()` -> uses `ApplyZigzagDirection()`
+- `BuildRowsByPosition()` -> preserves `BuildPositionRows()` run direction from `PositionId`
+- `BuildManualRows()` / `BuildManualColumns()` -> use `BuildManualLanes()`
+
+### stitch traversal mode
+This is the graph-building stage controlled by `OrderMode`. It decides how already-built rows/columns are connected for stitching traversal.
+
+It includes:
+- `OrderMode.Snake` = UI/business term `Zigzag`
+- `OrderMode.Branch`
+- `OrderMode.BranchDown`
+
+Important:
+- layout ordering and stitch traversal mode are related but different concepts
+- this task keeps the public enum/code symbol `OrderMode.Snake` unchanged to avoid wide refactors
+
 ## When To Use Each Ordering Mode
 
-### Coordinate ordering
+### zigzag layout ordering: Coordinate ordering
 Use when:
 - all images have valid coordinates
 - `PositionId` is incomplete or unavailable
@@ -121,10 +150,13 @@ Core functions:
 - `EstimateTypicalStep()`
 - `ConnectedComponents()`
 - `ClusterRowsBySecondaryAxis()`
-- `ApplySnakeDirection()` -> ApplyZigzagDirection()
-- `BuildGraph()`
+- `ApplyZigzagDirection()`
 
-### Position ordering
+Checks in `RobotOrderer.cs`:
+- coordinate rows are sorted by primary axis in `BuildRowsByCoordinates()`
+- alternating zigzag direction is applied only here via `ApplyZigzagDirection()`
+
+### zigzag layout ordering: Position ordering
 Use when:
 - all images have `PositionId`
 - `PositionId` encodes scan order more reliably than physical coordinates
@@ -133,9 +165,12 @@ Core functions:
 - `BuildPositionRows()`
 - `BuildComponentsByPosition()`
 - `BuildRowsByPosition()`
-- `BuildGraph()`
 
-### `Manual Row`
+Checks in `RobotOrderer.cs`:
+- row breaks happen when `PositionId` no longer continues by step `+/-1`
+- `BuildRowsByPosition()` does **not** call `ApplyZigzagDirection()`; it keeps the run direction produced from `PositionId`
+
+### zigzag layout ordering: `Manual Row`
 Use when:
 - neither coordinates nor `PositionId` are available for the full group
 - `FlyNodeInterval` should be interpreted as images-per-row
@@ -146,7 +181,11 @@ Core functions:
 - `BuildManualLanes(..., horizontalLayout: true)`
 - `BuildGraphManual()`
 
-### `Manual Column`
+Checks in `RobotOrderer.cs`:
+- rows are chunks of `ImageId` ordered by `FlyNodeInterval`
+- alternating lane direction is handled in `BuildManualLanes()`
+
+### zigzag layout ordering: `Manual Column`
 Use when:
 - neither coordinates nor `PositionId` are available for the full group
 - `FlyNodeInterval` should be interpreted as images-per-column
@@ -156,6 +195,10 @@ Core functions:
 - `BuildManualColumns()`
 - `BuildManualLanes(..., horizontalLayout: false)`
 - `BuildGraphManual()`
+
+Checks in `RobotOrderer.cs`:
+- columns are chunks of `ImageId` ordered by `FlyNodeInterval`
+- alternating lane direction is handled in `BuildManualLanes()`
 
 ## Option Relationships
 
@@ -186,18 +229,18 @@ It affects:
 - whether the move is horizontal (`Left/Right`) or vertical (`Up/Down`)
 - step estimation thresholds and row tolerance
 - row sorting in coordinate mode
-- zigzag direction in `ApplySnakeDirection()` -> ApplyZigzagDirection()
+- zigzag direction in `ApplyZigzagDirection()`
 - manual lane direction in `BuildManualLanes()`
 - how manual graph links are written to `HNext` / `VNext`
 
 ### `OrderMode`
 Controls how already-built rows/columns are connected in the stitch graph.
-- `Zigzag` — tail of current row/column connects to tail of next row/column and next row/column is reversed
+- `OrderMode.Snake` (UI/business term `Zigzag`) — tail of current row/column connects to head of the next row/column, while the layout stage already alternates row direction for zigzag travel
 - `Branch` — head of current row connects to head of next row
 - `BranchDown` — corresponding nodes connect row-to-row by index
 
 Important:
-- `OrderMode` does **not** decide how rows are discovered
+- `OrderMode` does **not** decide how rows are discovered during zigzag layout ordering
 - `OrderMode` decides graph traversal topology after rows already exist
 
 ## Current Inconsistencies To Watch
@@ -212,7 +255,7 @@ This means a row that looks correct at the layout level may still be reversed or
 ### Metadata mode can re-normalize rows
 In metadata-driven modes:
 - `BuildGraph()` may call `BuildStitchRows()` or `BuildStitchColumns()`
-- for non-`Zigzag` modes, these helpers may reverse `OrderedRow.Sequence` to align heads with the selected spine/corner
+- for non-`Zigzag` stitch traversal modes, these helpers may reverse `OrderedRow.Sequence` to align heads with the selected spine/corner
 
 Consequence:
 - `OrderedRow.Sequence` produced earlier is not always the final traversal order used by `Flatten()`
@@ -226,7 +269,7 @@ Consequence:
 - `Branch` and `BranchDown` can behave differently between metadata mode and manual mode, even if the user expects similar semantics
 
 ### Position mode still has coordinate coupling
-Even when `Position` wins the mode selection, non-`Zigzag` graph normalization may still depend on `XRobot/YRobot`.
+Even when `Position` wins the zigzag layout ordering mode selection, non-`Zigzag` stitch graph normalization may still depend on `XRobot/YRobot`.
 
 Consequence:
 - position-only datasets can still behave unpredictably when coordinates are missing or invalid
@@ -245,21 +288,21 @@ Consequence:
 
 ## Verification Examples
 
-### `OrderMode = Zigzag`
+### `stitch traversal mode = Zigzag`
 Expected for a `TopLeft` / `Right` 2x3 layout:
 - row 0: `A -> B -> C`
 - row 1: `F -> E -> D`
 - transition: `C -> D`
 - flattened expectation: `A->B, B->C, C->D, D->E, E->F`
 
-### `OrderMode = Branch`
+### `stitch traversal mode = Branch`
 Expected for a `TopLeft` / `Right` 2x3 layout with left spine:
 - row 0: `A -> B -> C`
 - row 1 should normalize to `D -> E -> F`
 - vertical branch: `A -> D`
 - flattened expectation: `A->B, B->C, A->D, D->E, E->F`
 
-### `OrderMode = BranchDown`
+### `stitch traversal mode = BranchDown`
 Expected for a `TopLeft` / `Right` 2x3 layout:
 - row 0: `A -> B -> C`
 - row 1: `D -> E -> F`
@@ -285,7 +328,7 @@ Expected:
 - then a new row when the direction flips to `2,1,0`
 - resulting rows: `[A,B,C]` and `[D,E,F]`
 
-### `Manual Row`
+### zigzag layout ordering: `Manual Row`
 Example:
 - no coordinates
 - no `PositionId`
@@ -297,7 +340,7 @@ Expected:
 - lane direction depends on `StartCorner` and `RobotMovement`
 - common zigzag-like result for `TopLeft` / `Right`: `[1,2,3]`, `[6,5,4]`
 
-### `Manual Column`
+### zigzag layout ordering: `Manual Column`
 Example:
 - no coordinates
 - no `PositionId`
@@ -307,6 +350,16 @@ Example:
 Expected:
 - chunks interpreted as logical columns: `[1,2]`, `[3,4]`, `[5,6]`
 - first column and in-column direction depend on `StartCorner`, `RobotMovement`, and lane parity
+
+## Doc-to-Code Recheck Checklist
+- Re-open `RobotOrderer.cs` after updating this document.
+- Verify `BuildOrdersForGroup()` still chooses between `Coordinates`, `Position`, and manual fallback exactly as described here.
+- Verify which builder actually applies alternating direction:
+  - coordinate mode -> `ApplyZigzagDirection()`
+  - position mode -> `BuildPositionRows()` run direction
+  - manual mode -> `BuildManualLanes()`
+- Verify stitch traversal remains in `BuildGraph()` / `BuildGraphManual()` and not in the row-discovery stage.
+- Verify `OrderFlattener.Flatten()` still matches the `OrderMode` examples in this document.
 
 ## Testing Guidance
 - For logic changes, validate all three layers when possible:
