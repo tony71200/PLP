@@ -469,7 +469,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
             var graph = _data.Components[0]?.Graph;
             var modeLabel = GetBusinessModeLabel(graph?.Mode ?? OrderMode.Branch);
-            var movementLabel = graph == null ? "-" : $"{graph.StartCorner} -> {graph.RobotMovement}";
+            var movementLabel = graph == null ? "-" : $"-> {graph.RobotMovement}";
             statusLabelTraversal.Text = $"Traversal legend: Blue = layout order, Red = stitch traversal ({modeLabel}). Start/movement: {movementLabel}.";
         }
 
