@@ -696,13 +696,20 @@
             // 
             this._cmbMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this._cmbMode.FormattingEnabled = true;
+            // [Codex] [Change time: 260319] [Update mode labels to user-friendly Zigzag/Branch wording without changing internal logic]
+//            this._cmbMode.Items.AddRange(new object[] {
+//            "Snake",
+//            "Branch",
+//            "BranchDown"});
             this._cmbMode.Items.AddRange(new object[] {
-            "Snake",
+            "Zigzag",
             "Branch",
-            "BranchDown"});
+            "Branch Down"});
             this._cmbMode.Location = new System.Drawing.Point(42, 47);
             this._cmbMode.Name = "_cmbMode";
-            this._cmbMode.Size = new System.Drawing.Size(62, 20);
+            // [Codex] [Change time: 260319] [Widen mode combo box so updated user-facing labels fit cleanly]
+//            this._cmbMode.Size = new System.Drawing.Size(62, 20);
+            this._cmbMode.Size = new System.Drawing.Size(88, 20);
             this._cmbMode.TabIndex = 6;
             // 
             // _cmbClusterOrder
@@ -742,9 +749,13 @@
             this._chkSnakeByIndex.CheckState = System.Windows.Forms.CheckState.Checked;
             this._chkSnakeByIndex.Location = new System.Drawing.Point(5, 123);
             this._chkSnakeByIndex.Name = "_chkSnakeByIndex";
-            this._chkSnakeByIndex.Size = new System.Drawing.Size(124, 16);
+            // [Codex] [Change time: 260319] [Resize Zigzag layout checkbox to fit clearer wording]
+//            this._chkSnakeByIndex.Size = new System.Drawing.Size(124, 16);
+            this._chkSnakeByIndex.Size = new System.Drawing.Size(138, 16);
             this._chkSnakeByIndex.TabIndex = 18;
-            this._chkSnakeByIndex.Text = "Snake by index order";
+            // [Codex] [Change time: 260319] [Clarify that index ordering controls the Zigzag layout only]
+//            this._chkSnakeByIndex.Text = "Snake by index order";
+            this._chkSnakeByIndex.Text = "Zigzag layout by index";
             this._chkSnakeByIndex.UseVisualStyleBackColor = true;
             // 
             // _txtFilenamePattern
