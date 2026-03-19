@@ -206,6 +206,7 @@ namespace StitchingImage.Stitch_Tools.Matcher
         }
 
         // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
+        // [GPT-5.2-Codex] [Change time: 260319] [Use graph-provided direction hints first and only infer orientation from robot deltas when the graph has no hint]
         protected Direction ResolveMatchDirection(Direction? directionHint, double dxRobot, double dyRobot)
         {
             return directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);

@@ -33,6 +33,7 @@ namespace StitchingImage.Stitch_Tools.Matcher
             var byId = comp.Points.ToDictionary(p => p.ImageId);
 
             int fromId = -1, toId = -1;
+            Direction? directionHint = null;
 
             foreach (var kv in comp.Graph.LinksById)
             {
@@ -40,11 +41,21 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 {
                     fromId = kv.Key;
                     toId = kv.Value.HNext.Value;
+                    directionHint = Direction.Horizontal;
+                    break;
+                }
+
+                // [GPT-5.2-Codex] [Change time: 260319] [Allow edge tests to preserve vertical graph orientation instead of relying only on robot deltas]
+                if (kv.Value.VNext.HasValue)
+                {
+                    fromId = kv.Key;
+                    toId = kv.Value.VNext.Value;
+                    directionHint = Direction.Vertical;
                     break;
                 }
             }
             if (fromId < 0)
-                throw new InvalidOperationException("No HNext edge found.");
+                throw new InvalidOperationException("No HNext/VNext edge found.");
 
             var a = byId[fromId];
             var b = byId[toId];
@@ -54,7 +65,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
 
             using (var matcher = new ORBMatcher(cfg))
             {
-                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy, comp.EstimateDistanceX, comp.EstimateDistanceY);
+                // var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy, comp.EstimateDistanceX, comp.EstimateDistanceY);
+                var res = matcher.MatchPair(a.FilePath, b.FilePath, dx, dy, comp.EstimateDistanceX, comp.EstimateDistanceY, directionHint);
                 try
                 {
                     var ev = res.Eval;
