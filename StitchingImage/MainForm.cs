@@ -1,4 +1,4 @@
-using StitchingImage.Connection;
+﻿using StitchingImage.Connection;
 using StitchingImage.Stitch_Tools.Matcher;
 using StitchingImage.Stitch_Tools.RobotManager;
 using StitchingImage.Stitch_Tools.Utils;
@@ -70,7 +70,9 @@ namespace StitchingImage
             });
             _cmbMode.SelectedIndex = 1;
             _cmbScanDirection.SelectedIndex = 0;
-            _cmbClusterOrder.SelectedIndex = 1;
+            // [Codex] [Change time: 260318] [Default the fallback selector to the metadata-first position strategy]
+//            _cmbClusterOrder.SelectedIndex = 1;
+            _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Position;
             ApplySystemConfigToUi();
             _cmbMatchMethod.SelectedIndex = MatchMethodIndex(_matchConfig.Method);
             _cmbMode.SelectedIndexChanged += (s, e) =>
@@ -192,19 +194,45 @@ namespace StitchingImage
             _systemConfigGrid.RefreshValues();
             SaveSystemConfigChanges();
         }
-        private ClusterOrderMode CurrentClusterOrder => _cmbClusterOrder.SelectedIndex == 1
-            ? ClusterOrderMode.Position
-            : ClusterOrderMode.Coordinates;
+        // [Codex] [Change time: 260318] [Map UI selection directly to metadata/manual ordering modes]
+//        private ClusterOrderMode CurrentClusterOrder => _cmbClusterOrder.SelectedIndex == 1
+//            ? ClusterOrderMode.Position
+//            : ClusterOrderMode.Coordinates;
+        private ClusterOrderMode CurrentClusterOrder
+        {
+            get
+            {
+                switch (_cmbClusterOrder.SelectedIndex)
+                {
+                    case 1:
+                        return ClusterOrderMode.Position;
+                    case 2:
+                        return ClusterOrderMode.ManualRow;
+                    case 3:
+                        return ClusterOrderMode.ManualColumn;
+                    case 0:
+                    default:
+                        return ClusterOrderMode.Coordinates;
+                }
+            }
+        }
+        // [Codex] [Change time: 260318] [Persist the expanded metadata/manual ordering selection]
+//        private void UpdateClusterOrder()
+//        {
+//            switch (_cmbClusterOrder.SelectedIndex)
+//            {
+//                case 0:
+//                    _systemConfig.ClusterOrderMode = ClusterOrderMode.Coordinates; break;
+//                case 1:
+//                default:
+//                    _systemConfig.ClusterOrderMode = ClusterOrderMode.Position; break;
+//            }
+//            _systemConfigGrid.RefreshValues();
+//            SaveSystemConfigChanges();
+//        }
         private void UpdateClusterOrder()
         {
-            switch (_cmbClusterOrder.SelectedIndex)
-            {
-                case 0:
-                    _systemConfig.ClusterOrderMode = ClusterOrderMode.Coordinates; break;
-                case 1:
-                default:
-                    _systemConfig.ClusterOrderMode = ClusterOrderMode.Position; break;
-            }
+            _systemConfig.ClusterOrderMode = CurrentClusterOrder;
             _systemConfigGrid.RefreshValues();
             SaveSystemConfigChanges();
         }
@@ -328,7 +356,10 @@ namespace StitchingImage
                 .ToArray();
 
             int parsed = 0;
-            var hasMissingPositionOrCoordinates = false;
+            // [Codex] [Change time: 260318] [Track metadata availability separately so manual fallback only appears when both are missing]
+//            var hasMissingPositionOrCoordinates = false;
+            var hasCompletePositionMetadata = true;
+            var hasCompleteCoordinateMetadata = true;
             _lastLoadSampleImagePath = null;
             ApplyFilenamePatternFromUi();
             foreach (var f in files)
@@ -337,17 +368,36 @@ namespace StitchingImage
                 if (!FilenameParser.TryParse(f, invertX, out info)) continue;
                 _store.Add(info);
                 parsed++;
-                if (!info.PositionId.HasValue || double.IsNaN(info.XRobot) || double.IsNaN(info.YRobot))
-                    hasMissingPositionOrCoordinates = true;
+                // [Codex] [Change time: 260318] [Separate PositionId and X/Y metadata completeness checks]
+//                if (!info.PositionId.HasValue || double.IsNaN(info.XRobot) || double.IsNaN(info.YRobot))
+//                    hasMissingPositionOrCoordinates = true;
+                if (!info.PositionId.HasValue)
+                    hasCompletePositionMetadata = false;
+                if (double.IsNaN(info.XRobot) || double.IsNaN(info.YRobot))
+                    hasCompleteCoordinateMetadata = false;
                 if (_lastLoadSampleImagePath == null)
                     _lastLoadSampleImagePath = f;
             }
 
-            num_flynode.Enabled = hasMissingPositionOrCoordinates;
-            _chkInvertX.Enabled = !hasMissingPositionOrCoordinates;
-            _cmbClusterOrder.Enabled = !hasMissingPositionOrCoordinates;
-            _nudGap.Enabled = !hasMissingPositionOrCoordinates;
-            _nudRow.Enabled = !hasMissingPositionOrCoordinates;
+            // [Codex] [Change time: 260318] [Only enable manual row/column controls when both metadata sources are unavailable]
+//            num_flynode.Enabled = hasMissingPositionOrCoordinates;
+//            _chkInvertX.Enabled = !hasMissingPositionOrCoordinates;
+//            _cmbClusterOrder.Enabled = !hasMissingPositionOrCoordinates;
+//            _nudGap.Enabled = !hasMissingPositionOrCoordinates;
+//            _nudRow.Enabled = !hasMissingPositionOrCoordinates;
+            var requiresManualFallback = !hasCompletePositionMetadata && !hasCompleteCoordinateMetadata;
+            num_flynode.Enabled = requiresManualFallback;
+            _cmbClusterOrder.Enabled = true;
+            _chkInvertX.Enabled = hasCompleteCoordinateMetadata;
+            _nudGap.Enabled = hasCompleteCoordinateMetadata;
+            _nudRow.Enabled = hasCompleteCoordinateMetadata;
+
+            if (hasCompletePositionMetadata)
+                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Position;
+            else if (hasCompleteCoordinateMetadata)
+                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.Coordinates;
+            else if (CurrentClusterOrder != ClusterOrderMode.ManualRow && CurrentClusterOrder != ClusterOrderMode.ManualColumn)
+                _cmbClusterOrder.SelectedIndex = (int)ClusterOrderMode.ManualRow;
 
             _lastLoadFileCount = files.Length;
             _lastLoadParsedCount = parsed;
@@ -645,7 +695,9 @@ namespace StitchingImage
             _cmbSaveMode.SelectedIndex = _systemConfig.SaveMode == SaveMode.Full ? 1 : 0;
 
             _chkInvertX.Checked = _systemConfig.InvertX;
-            _cmbClusterOrder.SelectedIndex = _systemConfig.ClusterOrderMode == ClusterOrderMode.Position ? 1 : 0;
+            // [Codex] [Change time: 260318] [Honor persisted manual row/column ordering selections]
+//            _cmbClusterOrder.SelectedIndex = _systemConfig.ClusterOrderMode == ClusterOrderMode.Position ? 1 : 0;
+            _cmbClusterOrder.SelectedIndex = (int)_systemConfig.ClusterOrderMode;
 
             _cmbScanDirection.SelectedIndex = GetScanDirectionIndex(_systemConfig.StartCorner, _systemConfig.RobotMovement);
 
