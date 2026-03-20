@@ -703,6 +703,56 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         private static bool IsVerticalMovement(OrderOptions opt)
             => opt.RobotMovement == RobotMovement.Up || opt.RobotMovement == RobotMovement.Down;
 
+        #region ImageGrid
+        // [Codex] [Change time: 260320] [Add ImageGrid builders — not yet wired]
+        /// <summary>
+        /// Converts an OrderedRow[] produced by any row builder into an ImageGrid.
+        /// Preserves ragged rows by padding missing physical cells with null.
+        /// </summary>
+        private static ImageGrid ToImageGrid(OrderedRow[] rows, OrderOptions opt)
+        {
+            if (rows == null || rows.Length == 0)
+                return new ImageGrid(new ImageInfo[0, 0], Array.Empty<bool>(), 0);
+
+            int rowCount = rows.Length;
+            int colCount = rows.Max(r => r?.Sequence?.Length ?? 0);
+
+            bool horizontalMove = opt.RobotMovement == RobotMovement.Left
+                               || opt.RobotMovement == RobotMovement.Right;
+            bool spineLeft = opt.StartCorner == StartCorner.TopLeft
+                          || opt.StartCorner == StartCorner.BottomLeft;
+
+            int spineCol = spineLeft ? 0 : Math.Max(0, colCount - 1);
+
+            var grid = new ImageInfo[rowCount, colCount];
+            var rowForward = new bool[rowCount];
+
+            for (int r = 0; r < rowCount; r++)
+            {
+                var seq = rows[r]?.Sequence ?? Array.Empty<ImageInfo>();
+
+                bool isForward = true;
+                if (seq.Length >= 2)
+                {
+                    double first = horizontalMove ? seq[0].XRobot : seq[0].YRobot;
+                    double last = horizontalMove ? seq[seq.Length - 1].XRobot : seq[seq.Length - 1].YRobot;
+                    isForward = first <= last;
+                }
+
+                rowForward[r] = isForward;
+
+                for (int c = 0; c < seq.Length; c++)
+                {
+                    int physCol = isForward ? c : (seq.Length - 1 - c);
+                    if (physCol >= 0 && physCol < colCount)
+                        grid[r, physCol] = seq[c];
+                }
+            }
+
+            return new ImageGrid(grid, rowForward, spineCol);
+        }
+        #endregion
+
         // [Codex] [Change time: 260318] [Rename FlyNode graph builder to manual graph builder]
 //        private static OrderGraph BuildGraphFlyNode(OrderedRow[] rows, OrderOptions opt)
         private static OrderGraph BuildGraphManual(OrderedRow[] rows, OrderOptions opt)

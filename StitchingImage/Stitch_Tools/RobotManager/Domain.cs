@@ -134,6 +134,73 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public ImageInfo Tail => (Sequence != null && Sequence.Length > 0) ? Sequence[Sequence.Length - 1] : null;
     }
 
+    // [Codex] [Change time: 260320] [Add ImageGrid 2D layout type]
+    /// <summary>
+    /// A 2D physical layout of ImageInfo tiles, indexed by [row, col].
+    /// Grid[r, c] is the tile at physical row r and column c — never reordered.
+    /// Traversal direction per row is stored in RowForward[].
+    /// </summary>
+    public sealed class ImageGrid
+    {
+        /// <summary>Physical tile matrix. Grid[r, c] is stable and never reversed.</summary>
+        public ImageInfo[,] Grid { get; }
+
+        /// <summary>Number of rows in the grid.</summary>
+        public int Rows { get; }
+
+        /// <summary>Number of columns in the grid.</summary>
+        public int Cols { get; }
+
+        /// <summary>
+        /// Traversal direction for each row.
+        /// RowForward[r] = true  → traverse col 0..Cols-1 (left to right)
+        /// RowForward[r] = false → traverse col Cols-1..0 (right to left)
+        /// </summary>
+        public bool[] RowForward { get; }
+
+        /// <summary>
+        /// Column index that serves as the spine for Branch mode.
+        /// SpineCol = 0 when StartCorner is TopLeft or BottomLeft.
+        /// SpineCol = Cols-1 when StartCorner is TopRight or BottomRight.
+        /// </summary>
+        public int SpineCol { get; }
+
+        public ImageGrid(ImageInfo[,] grid, bool[] rowForward, int spineCol)
+        {
+            if (grid == null) throw new ArgumentNullException(nameof(grid));
+            if (rowForward == null) throw new ArgumentNullException(nameof(rowForward));
+
+            Grid = grid;
+            Rows = grid.GetLength(0);
+            Cols = grid.GetLength(1);
+            RowForward = rowForward;
+            SpineCol = spineCol;
+        }
+
+        /// <summary>
+        /// Returns the ImageInfo at physical position (r, c). Returns null if out of bounds.
+        /// </summary>
+        public ImageInfo At(int r, int c)
+        {
+            if (r < 0 || r >= Rows || c < 0 || c >= Cols)
+                return null;
+
+            return Grid[r, c];
+        }
+
+        /// <summary>
+        /// Returns the traversal sequence for row r, respecting RowForward[r].
+        /// </summary>
+        public ImageInfo[] GetRowSequence(int r)
+        {
+            var seq = new ImageInfo[Cols];
+            for (int c = 0; c < Cols; c++)
+                seq[c] = RowForward[r] ? Grid[r, c] : Grid[r, Cols - 1 - c];
+
+            return seq;
+        }
+    }
+
     public sealed class NodeLinks
     {
         public int ImageId { get; set; }
