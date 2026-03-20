@@ -101,9 +101,20 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 //                var graph = shouldUseFlyNode
 //                    ? BuildGraphFlyNode(rows, opt)
 //                    : BuildGraph(rows, opt);
+                // [Codex] [Change time: 260320] [Run ImageGrid graph builder alongside legacy graph path for temporary validation]
+//                var graph = useManualFallback
+//                    ? BuildGraphManual(rows, opt)
+//                    : BuildGraph(rows, opt);
+                var imageGrid = ToImageGrid(rows, opt);
+                var graphNew = BuildGraphFromGrid(imageGrid, opt);
+
+                // [Codex] [Change time: 260320] [Keep legacy graph path active temporarily for validation until ImageGrid output is confirmed]
                 var graph = useManualFallback
                     ? BuildGraphManual(rows, opt)
                     : BuildGraph(rows, opt);
+
+                // [Codex] [Change time: 260320] [Compare legacy/new graph outputs through Flatten and per-node links while old path remains active]
+                ValidateGraphRefactor(graph, graphNew, groupId, ci);
                 var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
                 components.Add(new OrderComponent
                 {
@@ -750,6 +761,136 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
 
             return new ImageGrid(grid, rowForward, spineCol);
+        }
+
+        // [Codex] [Change time: 260320] [Build graph directly from physical ImageGrid while preserving legacy builders for validation]
+        private static OrderGraph BuildGraphFromGrid(ImageGrid ig, OrderOptions opt)
+        {
+            if (ig == null) throw new ArgumentNullException(nameof(ig));
+
+            var links = new Dictionary<int, NodeLinks>();
+
+            NodeLinks GetOrAdd(ImageInfo image)
+            {
+                if (image == null)
+                    return null;
+
+                if (!links.TryGetValue(image.ImageId, out var nodeLinks))
+                {
+                    nodeLinks = new NodeLinks { ImageId = image.ImageId };
+                    links[image.ImageId] = nodeLinks;
+                }
+
+                return nodeLinks;
+            }
+
+            for (int r = 0; r < ig.Rows; r++)
+            {
+                var traversal = ig.GetRowSequence(r);
+                for (int i = 0; i < traversal.Length; i++)
+                    GetOrAdd(traversal[i]);
+            }
+
+            int horizontalRowLimit = opt.Mode == OrderMode.BranchDown ? Math.Min(1, ig.Rows) : ig.Rows;
+            for (int r = 0; r < horizontalRowLimit; r++)
+            {
+                var traversal = ig.GetRowSequence(r).Where(x => x != null).ToArray();
+                for (int i = 0; i < traversal.Length - 1; i++)
+                {
+                    GetOrAdd(traversal[i]).HNext = traversal[i + 1].ImageId;
+                }
+            }
+
+            for (int r = 0; r < ig.Rows - 1; r++)
+            {
+                if (opt.Mode == OrderMode.Zigzag)
+                {
+                    // [Codex] [Change time: 260320] [Preserve Zigzag endpoint rule using already-directed traversal rows without re-reversing]
+                    var currentTraversal = ig.GetRowSequence(r);
+                    var nextTraversal = ig.GetRowSequence(r + 1);
+                    var tail = currentTraversal.LastOrDefault(x => x != null);
+                    var head = nextTraversal.FirstOrDefault(x => x != null);
+                    if (tail != null && head != null)
+                        GetOrAdd(tail).VNext = head.ImageId;
+                }
+                else if (opt.Mode == OrderMode.Branch)
+                {
+                    var from = ig.At(r, ig.SpineCol);
+                    var to = ig.At(r + 1, ig.SpineCol);
+                    if (from != null && to != null)
+                        GetOrAdd(from).VNext = to.ImageId;
+                }
+                else if (opt.Mode == OrderMode.BranchDown)
+                {
+                    for (int c = 0; c < ig.Cols; c++)
+                    {
+                        var from = ig.At(r, c);
+                        var to = ig.At(r + 1, c);
+                        if (from != null && to != null)
+                            GetOrAdd(from).VNext = to.ImageId;
+                    }
+                }
+            }
+
+            var orderedRows = new OrderedRow[ig.Rows];
+            for (int r = 0; r < ig.Rows; r++)
+            {
+                orderedRows[r] = new OrderedRow
+                {
+                    RowIndex = r,
+                    Sequence = ig.GetRowSequence(r).Where(x => x != null).ToArray()
+                };
+            }
+
+            return new OrderGraph
+            {
+                Mode = opt.Mode,
+                Rows = orderedRows,
+                LinksById = links,
+                RobotMovement = opt.RobotMovement
+            };
+        }
+
+        // [Codex] [Change time: 260320] [Temporary legacy-vs-ImageGrid comparison hook for refactor validation]
+        private static void ValidateGraphRefactor(OrderGraph legacyGraph, OrderGraph graphNew, int groupId, int componentIndex)
+        {
+            if (legacyGraph == null || graphNew == null)
+                return;
+
+            var legacyFlatten = OrderFlattener.Flatten(legacyGraph);
+            var newFlatten = OrderFlattener.Flatten(graphNew);
+
+            bool sameFlatten = legacyFlatten.From.SequenceEqual(newFlatten.From)
+                && legacyFlatten.To.SequenceEqual(newFlatten.To);
+            bool sameLinks = HaveEquivalentLinks(legacyGraph.LinksById, graphNew.LinksById);
+
+            if (!sameFlatten || !sameLinks)
+            {
+                Debug.WriteLine(
+                    $"[RobotOrderer ImageGrid validation] Group {groupId}, Component {componentIndex}, FlattenMatch={sameFlatten}, LinksMatch={sameLinks}");
+            }
+        }
+
+        // [Codex] [Change time: 260320] [Compare legacy/new per-node links during temporary graph validation]
+        private static bool HaveEquivalentLinks(Dictionary<int, NodeLinks> left, Dictionary<int, NodeLinks> right)
+        {
+            left = left ?? new Dictionary<int, NodeLinks>();
+            right = right ?? new Dictionary<int, NodeLinks>();
+
+            if (left.Count != right.Count)
+                return false;
+
+            foreach (var kv in left)
+            {
+                if (!right.TryGetValue(kv.Key, out var other))
+                    return false;
+
+                var current = kv.Value;
+                if ((current?.HNext != other?.HNext) || (current?.VNext != other?.VNext))
+                    return false;
+            }
+
+            return true;
         }
         #endregion
 
