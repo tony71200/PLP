@@ -45,11 +45,37 @@ layout — and the three inconsistencies above are the result.
 Introduce `ImageGrid` as a stable 2D matrix of `ImageInfo` indexed by physical `(row, col)`.
 `ImageGrid` encodes physical layout and is never mutated after construction. All three graph modes
 (`Zigzag`, `Branch`, `BranchDown`) read from `ImageGrid` directly using unambiguous index math.
+Manual fallback and metadata-driven row builders must both converge into the same `ImageGrid`
+representation before graph construction so they emit identical `OrderGraph` semantics for the
+same `OrderMode`, `StartCorner`, and `RobotMovement` inputs.
 
 ### Key invariant
 
 > `Grid[r, c]` always refers to the physically correct tile at row `r`, column `c`, regardless of
 > traversal direction. Traversal direction is stored separately in `RowForward[r]`.
+
+## Target graph semantics (must be preserved)
+
+These rules define the intended behavior of the new grid-backed graph builder. The implementation
+must satisfy them identically whether rows come from metadata-driven clustering or the manual
+fallback chunking path.
+
+1. **Zigzag `VNext` uses traversal endpoints, not physical heads.**
+   `VNext = tail(row r) -> head(row r+1)`, where `head(row r+1)` is taken from the traversal order
+   returned by the row direction for row `r+1`. If `RowForward[r+1] == false`, then the head is the
+   physically last tile in that row because `GetRowSequence(r+1)` is reversed.
+2. **Branch uses the physical spine column.**
+   `Branch` vertical links must always use `SpineCol` on the physical grid:
+   `Grid[r, SpineCol] -> Grid[r+1, SpineCol]`. The traversal head of a row is not a substitute for
+   the spine unless it happens to lie on `SpineCol`.
+3. **BranchDown uses physical column alignment only.**
+   `BranchDown` vertical links are `Grid[r,c] -> Grid[r+1,c]` for each physical column `c`. They
+   must never be computed by traversal index because zigzag or spine-oriented row traversal can
+   reorder the per-row visit sequence.
+4. **Manual fallback and metadata-driven modes converge before graph build.**
+   After either path creates `OrderedRow[]`, both must be converted into the same physical-grid +
+   row-direction model so `BuildGraphFromGrid()` applies one shared set of semantics. There must be
+   no manual-only or metadata-only graph interpretation rules.
 
 ---
 
@@ -352,6 +378,19 @@ Once all verification examples pass:
 ## Verification Examples
 
 Use the same inputs as `RobotOrderer.md`. Expected `Flatten()` output must not change.
+
+## Compact verification matrix
+
+Use this matrix as a quick doc-to-code check while wiring the new path. It captures the requested
+reference cases and the semantic rule each case is intended to prove.
+
+| StartCorner | RobotMovement | Mode | Row direction expectation | Vertical-link expectation to verify |
+|-------------|---------------|------|---------------------------|-------------------------------------|
+| `TopLeft` | `Right` | `Zigzag` | Row 0 traverses left→right; row 1 traverses right→left. | `VNext = tail(row 0) -> head(row 1)` where `head(row 1)` is the first tile of the reversed traversal order. |
+| `TopLeft` | `Right` | `Branch` | Rows traverse from the left-side spine outward. | `VNext = Grid[r, SpineCol=0] -> Grid[r+1, SpineCol=0]`. |
+| `TopLeft` | `Right` | `BranchDown` | Row traversal may vary, but vertical links ignore traversal index. | `Grid[r,c] -> Grid[r+1,c]` for each physical column `c`. |
+| `BottomLeft` | `Up` | `Zigzag` | Column-major traversal keeps the bottom row as the start-side physical edge; alternating columns reverse traversal order. | `VNext = tail(column-like row r) -> head(column-like row r+1)` using the directed traversal order, not physical top/bottom alone. |
+| `BottomRight` | `Up` | `Branch` / `BranchDown` | Spine and column matching are evaluated on the physical grid with the rightmost physical column as the start-side anchor. | `Branch` uses `SpineCol = Cols-1`; `BranchDown` still links by physical column `c`, independent of traversal reversal. |
 
 ### Zigzag — `TopLeft` / `Right`, 2×3
 
