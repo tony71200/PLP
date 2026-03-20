@@ -1,4 +1,4 @@
-﻿using StitchingImage.Connection;
+using StitchingImage.Connection;
 using StitchingImage.Stitch_Tools.Matcher;
 using StitchingImage.Stitch_Tools.RobotManager;
 using StitchingImage.Stitch_Tools.Utils;
@@ -577,6 +577,22 @@ namespace StitchingImage
 
         private void MainForm_Load(object sender, EventArgs e)
         {
+#if DEBUG
+            // [Codex] [Change time: 260320] [Run ImageGrid graph verification on startup in DEBUG builds]
+            var verifyFailures = RobotOrderer.VerifyImageGridGraphParity();
+            if (verifyFailures.Count > 0)
+            {
+                foreach (var f in verifyFailures)
+                    Logger.Warning($"[GraphVerify] {f}");
+                MessageBox.Show(
+                    $"ImageGrid graph verification failed with {verifyFailures.Count} error(s).\nSee log for details.",
+                    "Graph Verification", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+            else
+            {
+                Logger.Info($"[GraphVerify] All {verifyFailures.Count} cases passed.");
+            }
+#endif
             if (_systemConfig.AutoLoadLastFolder
                 && !string.IsNullOrWhiteSpace(_settings.LastFolderPath)
                 && Directory.Exists(_settings.LastFolderPath))

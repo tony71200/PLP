@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -738,12 +738,23 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             {
                 var seq = rows[r]?.Sequence ?? Array.Empty<ImageInfo>();
 
+                // [Codex] [Change time: 260320] [Fix NaN direction inference — NaN<=NaN is always false, breaking Branch spine for manual mode]
+                //bool isForward = true;
+                //if (seq.Length >= 2)
+                //{
+                //    double first = horizontalMove ? seq[0].XRobot : seq[0].YRobot;
+                //    double last = horizontalMove ? seq[seq.Length - 1].XRobot : seq[seq.Length - 1].YRobot;
+                //    isForward = first <= last;
+                //}
                 bool isForward = true;
                 if (seq.Length >= 2)
                 {
                     double first = horizontalMove ? seq[0].XRobot : seq[0].YRobot;
                     double last = horizontalMove ? seq[seq.Length - 1].XRobot : seq[seq.Length - 1].YRobot;
-                    isForward = first <= last;
+                    if (double.IsNaN(first) || double.IsNaN(last))
+                        isForward = seq[0].ImageId <= seq[seq.Length - 1].ImageId;
+                    else
+                        isForward = first <= last;
                 }
 
                 rowForward[r] = isForward;
