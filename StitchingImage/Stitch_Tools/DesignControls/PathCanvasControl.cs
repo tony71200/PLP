@@ -217,13 +217,49 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             g.DrawString($"Red: stitch traversal mode = {modeLabel}", _axisFont, textBrush, originX, originY + 12f);
         }
 
+// [Codex] [Change time: 260320] [Remove stale Snake label and align node labels with implementation plan illustrations]
+//        private static string GetBusinessModeLabel(OrderMode mode)
+//        {
+//            if (mode == OrderMode.Zigzag)
+//                return "Zigzag (OrderMode.Snake)";
+//            return mode.ToString();
+//        }
         private static string GetBusinessModeLabel(OrderMode mode)
         {
             if (mode == OrderMode.Zigzag)
-                return "Zigzag (OrderMode.Snake)";
+                return "Zigzag";
             return mode.ToString();
         }
 
+// [Codex] [Change time: 260320] [Show traversal index for manual layout and ImageId-PositionId for position layout illustrations]
+//        private void DrawComponentNodes(Graphics g, OrderComponent comp, Func<ImageInfo, PointF> map, Brush pointBrush, Brush textBrush, Dictionary<int, int> indexById, bool useVirtualLayout)
+//        {
+//            foreach (var row in comp?.Graph?.Rows ?? Array.Empty<OrderedRow>())
+//            {
+//                var rowSeq = row.Sequence ?? Array.Empty<ImageInfo>();
+//                if (rowSeq.Length == 0)
+//                    continue;
+//
+//                var start = indexById[rowSeq[0].ImageId];
+//                var end = indexById[rowSeq[rowSeq.Length - 1].ImageId];
+//                var rowPt = map(rowSeq[0]);
+//                g.DrawString($"idx {start}->{end}", _axisFont, textBrush, rowPt.X + 4, rowPt.Y + 6);
+//            }
+//
+//            foreach (var p in comp?.Points ?? Array.Empty<ImageInfo>())
+//            {
+//                var pt = map(p);
+//                const float r = 4.8f;
+//                g.FillEllipse(pointBrush, pt.X - r, pt.Y - r, 2 * r, 2 * r);
+//                var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
+//                var showPosition = !useVirtualLayout && p.PositionId.HasValue;
+//                var label = showPosition
+//                    ? $"{p.ImageId}_{p.PositionId.Value}"
+//                    : $"{p.ImageId}";
+//                SizeF size = g.MeasureString(label, _labelFont);
+//                g.DrawString(label, _labelFont, textBrush, pt.X - (int)size.Width - 5, pt.Y - 18);
+//            }
+//        }
         private void DrawComponentNodes(Graphics g, OrderComponent comp, Func<ImageInfo, PointF> map, Brush pointBrush, Brush textBrush, Dictionary<int, int> indexById, bool useVirtualLayout)
         {
             foreach (var row in comp?.Graph?.Rows ?? Array.Empty<OrderedRow>())
@@ -243,11 +279,11 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 var pt = map(p);
                 const float r = 4.8f;
                 g.FillEllipse(pointBrush, pt.X - r, pt.Y - r, 2 * r, 2 * r);
-                var idxText = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
+                var traversalIndex = indexById.TryGetValue(p.ImageId, out var ord) ? ord.ToString() : "-";
                 var showPosition = !useVirtualLayout && p.PositionId.HasValue;
-                var label = showPosition
-                    ? $"{p.ImageId}_{p.PositionId.Value}"
-                    : $"{p.ImageId}";
+                var label = useVirtualLayout
+                    ? traversalIndex
+                    : (showPosition ? $"{p.ImageId}-{p.PositionId.Value}" : $"{p.ImageId}");
                 SizeF size = g.MeasureString(label, _labelFont);
                 g.DrawString(label, _labelFont, textBrush, pt.X - (int)size.Width - 5, pt.Y - 18);
             }

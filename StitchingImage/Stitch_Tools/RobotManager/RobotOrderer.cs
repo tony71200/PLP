@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -855,157 +855,438 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             };
         }
 
-        // [Codex] [Change time: 260320] [Build explicit ImageGrid verification pass covering Bottom corners, Up traversal, and metadata/manual parity]
+        // [Codex] [Change time: 260320] [Expand ImageGrid verification to cover manual and position illustration matrices across all corners/movements]
         internal static IReadOnlyList<string> VerifyImageGridGraphParity()
         {
-            var cases = new[]
-            {
-                new GraphVerificationCase(
-                    name: "Metadata BottomLeft Up Zigzag",
-                    images: CreateGridImages(300, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
-                        new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
-                        withPositionIds: false),
-                    options: new OrderOptions
-                    {
-                        Mode = OrderMode.Zigzag,
-                        StartCorner = StartCorner.BottomLeft,
-                        RobotMovement = RobotMovement.Up,
-                        ClusterOrder = ClusterOrderMode.Coordinates,
-                        FlyNodeInterval = 3
-                    },
-                    expectedRows: new[] { new[] { 1, 3, 5 }, new[] { 6, 4, 2 } },
-                    expectedFlatten: new (int From, int To)[] { (1, 3), (3, 5), (5, 6), (6, 4), (4, 2) },
-                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
-                    {
-                        (1, 3, null), (3, 5, null), (5, null, 6), (6, 4, null), (4, 2, null), (2, null, null)
-                    }),
-                new GraphVerificationCase(
-                    name: "Metadata BottomRight Up Branch",
-                    images: CreateGridImages(301, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
-                        new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
-                        withPositionIds: false),
-                    options: new OrderOptions
-                    {
-                        Mode = OrderMode.Branch,
-                        StartCorner = StartCorner.BottomRight,
-                        RobotMovement = RobotMovement.Up,
-                        ClusterOrder = ClusterOrderMode.Coordinates,
-                        FlyNodeInterval = 3
-                    },
-                    expectedRows: new[] { new[] { 5, 3, 1 }, new[] { 6, 4, 2 } },
-                    expectedFlatten: new (int From, int To)[] { (5, 3), (3, 1), (5, 6), (6, 4), (4, 2) },
-                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
-                    {
-                        (5, 3, 6), (3, 1, null), (1, null, null), (6, 4, null), (4, 2, null), (2, null, null)
-                    }),
-                new GraphVerificationCase(
-                    name: "Metadata BottomRight Up BranchDown",
-                    images: CreateGridImages(302, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
-                        new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
-                        withPositionIds: false),
-                    options: new OrderOptions
-                    {
-                        Mode = OrderMode.BranchDown,
-                        StartCorner = StartCorner.BottomRight,
-                        RobotMovement = RobotMovement.Up,
-                        ClusterOrder = ClusterOrderMode.Coordinates,
-                        FlyNodeInterval = 3
-                    },
-                    expectedRows: new[] { new[] { 5, 3, 1 }, new[] { 6, 4, 2 } },
-                    expectedFlatten: new (int From, int To)[] { (5, 3), (3, 1), (5, 6), (3, 4), (1, 2) },
-                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
-                    {
-                        (5, 3, 6), (3, 1, 4), (1, null, 2), (6, null, null), (4, null, null), (2, null, null)
-                    }),
-                new GraphVerificationCase(
-                    name: "Manual BottomLeft Up Zigzag",
-                    images: CreateManualImages(400, 6),
-                    options: new OrderOptions
-                    {
-                        Mode = OrderMode.Zigzag,
-                        StartCorner = StartCorner.BottomLeft,
-                        RobotMovement = RobotMovement.Up,
-                        ClusterOrder = ClusterOrderMode.ManualColumn,
-                        FlyNodeInterval = 3
-                    },
-                    expectedRows: new[] { new[] { 1, 2, 3 }, new[] { 6, 5, 4 } },
-                    expectedFlatten: new (int From, int To)[] { (1, 2), (2, 3), (3, 6), (6, 5), (5, 4) },
-                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
-                    {
-                        (1, 2, null), (2, 3, null), (3, null, 6), (6, 5, null), (5, 4, null), (4, null, null)
-                    }),
-                new GraphVerificationCase(
-                    name: "Manual BottomRight Up BranchDown",
-                    images: CreateManualImages(401, 6),
-                    options: new OrderOptions
-                    {
-                        Mode = OrderMode.BranchDown,
-                        StartCorner = StartCorner.BottomRight,
-                        RobotMovement = RobotMovement.Up,
-                        ClusterOrder = ClusterOrderMode.ManualColumn,
-                        FlyNodeInterval = 3
-                    },
-                    expectedRows: new[] { new[] { 3, 2, 1 }, new[] { 6, 5, 4 } },
-                    expectedFlatten: new (int From, int To)[] { (3, 2), (2, 1), (3, 6), (2, 5), (1, 4) },
-                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
-                    {
-                        (3, 2, 6), (2, 1, 5), (1, null, 4), (6, null, null), (5, null, null), (4, null, null)
-                    })
-            };
-
             var failures = new List<string>();
-            foreach (var verificationCase in cases)
+            var verificationCases = new List<GraphVerificationCase>();
+
+            foreach (var layoutCase in BuildIllustrationVerificationCases())
+            {
+                verificationCases.Add(layoutCase.Case);
+                failures.AddRange(VerifyMetadataManualParity(
+                    $"{layoutCase.Case.Name} metadata/manual parity",
+                    layoutCase.MetadataImages,
+                    layoutCase.MetadataOptions,
+                    layoutCase.ManualImages,
+                    layoutCase.ManualOptions));
+            }
+
+            foreach (var verificationCase in verificationCases)
                 failures.AddRange(VerifyGraphCase(verificationCase));
-
-            failures.AddRange(VerifyMetadataManualParity(
-                "BottomLeft Up Zigzag metadata/manual parity",
-                CreateGridImages(500, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
-                    new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
-                    withPositionIds: false),
-                new OrderOptions
-                {
-                    Mode = OrderMode.Zigzag,
-                    StartCorner = StartCorner.BottomLeft,
-                    RobotMovement = RobotMovement.Up,
-                    ClusterOrder = ClusterOrderMode.Coordinates,
-                    FlyNodeInterval = 3
-                },
-                CreateManualImages(501, 6),
-                new OrderOptions
-                {
-                    Mode = OrderMode.Zigzag,
-                    StartCorner = StartCorner.BottomLeft,
-                    RobotMovement = RobotMovement.Up,
-                    ClusterOrder = ClusterOrderMode.ManualColumn,
-                    FlyNodeInterval = 3
-                }));
-
-            failures.AddRange(VerifyMetadataManualParity(
-                "BottomRight Up BranchDown metadata/manual parity",
-                CreateGridImages(502, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
-                    new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
-                    withPositionIds: false),
-                new OrderOptions
-                {
-                    Mode = OrderMode.BranchDown,
-                    StartCorner = StartCorner.BottomRight,
-                    RobotMovement = RobotMovement.Up,
-                    ClusterOrder = ClusterOrderMode.Coordinates,
-                    FlyNodeInterval = 3
-                },
-                CreateManualImages(503, 6),
-                new OrderOptions
-                {
-                    Mode = OrderMode.BranchDown,
-                    StartCorner = StartCorner.BottomRight,
-                    RobotMovement = RobotMovement.Up,
-                    ClusterOrder = ClusterOrderMode.ManualColumn,
-                    FlyNodeInterval = 3
-                }));
 
             return failures;
         }
 
+        // [Codex] [Change time: 260320] [Generate exhaustive illustration-derived verification cases for Manual and Position layouts]
+        private static IEnumerable<IllustrationVerificationLayout> BuildIllustrationVerificationCases()
+        {
+            const int manualRows = 4;
+            const int manualCols = 5;
+
+            var manualCombos = new[]
+            {
+                new { Name = "Manual TopLeft Right", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Right, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
+                new { Name = "Manual TopLeft Down", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Down, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows },
+                new { Name = "Manual TopRight Left", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Left, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
+                new { Name = "Manual TopRight Down", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Down, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows },
+                new { Name = "Manual BottomLeft Right", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Right, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
+                new { Name = "Manual BottomLeft Up", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Up, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows },
+                new { Name = "Manual BottomRight Left", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Left, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
+                new { Name = "Manual BottomRight Up", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Up, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows }
+            };
+
+            var positionCombos = new[]
+            {
+                new { Name = "Position TopLeft Right", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Right },
+                new { Name = "Position TopLeft Down", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Down },
+                new { Name = "Position TopRight Left", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Left },
+                new { Name = "Position TopRight Down", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Down },
+                new { Name = "Position BottomLeft Right", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Right },
+                new { Name = "Position BottomLeft Up", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Up },
+                new { Name = "Position BottomRight Left", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Left },
+                new { Name = "Position BottomRight Up", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Up }
+            };
+
+            var modes = new[] { OrderMode.Zigzag, OrderMode.Branch, OrderMode.BranchDown };
+            int groupId = 600;
+
+            foreach (var combo in manualCombos)
+            {
+                foreach (var mode in modes)
+                {
+                    var metadataOptions = new OrderOptions
+                    {
+                        Mode = mode,
+                        StartCorner = combo.StartCorner,
+                        RobotMovement = combo.RobotMovement,
+                        ClusterOrder = ClusterOrderMode.Coordinates,
+                        FlyNodeInterval = combo.FlyNodeInterval
+                    };
+                    var metadataModel = CreateCoordinateVerificationModel(groupId++, manualRows, manualCols, metadataOptions);
+                    var manualOptions = new OrderOptions
+                    {
+                        Mode = mode,
+                        StartCorner = combo.StartCorner,
+                        RobotMovement = combo.RobotMovement,
+                        ClusterOrder = combo.ClusterOrder,
+                        FlyNodeInterval = combo.FlyNodeInterval
+                    };
+                    var manualModel = CreateManualVerificationModel(groupId++, manualRows, manualCols, manualOptions);
+                    yield return new IllustrationVerificationLayout(
+                        CreateGraphVerificationCase($"{combo.Name} {mode}", metadataModel, metadataOptions),
+                        metadataModel.Images,
+                        metadataOptions,
+                        manualModel.Images,
+                        manualOptions);
+                }
+            }
+
+            foreach (var combo in positionCombos)
+            {
+                foreach (var mode in modes)
+                {
+                    var metadataOptions = new OrderOptions
+                    {
+                        Mode = mode,
+                        StartCorner = combo.StartCorner,
+                        RobotMovement = combo.RobotMovement,
+                        ClusterOrder = ClusterOrderMode.Position,
+                        FlyNodeInterval = manualCols
+                    };
+                    var metadataModel = CreatePositionVerificationModel(groupId++, manualRows, manualCols, metadataOptions);
+                    var manualOptions = new OrderOptions
+                    {
+                        Mode = mode,
+                        StartCorner = combo.StartCorner,
+                        RobotMovement = combo.RobotMovement,
+                        ClusterOrder = (combo.RobotMovement == RobotMovement.Left || combo.RobotMovement == RobotMovement.Right)
+                            ? ClusterOrderMode.ManualRow
+                            : ClusterOrderMode.ManualColumn,
+                        FlyNodeInterval = (combo.RobotMovement == RobotMovement.Left || combo.RobotMovement == RobotMovement.Right) ? manualCols : manualRows
+                    };
+                    var manualModel = CreateManualVerificationModel(groupId++, manualRows, manualCols, manualOptions);
+                    yield return new IllustrationVerificationLayout(
+                        CreateGraphVerificationCase($"{combo.Name} {mode}", metadataModel, metadataOptions),
+                        metadataModel.Images,
+                        metadataOptions,
+                        manualModel.Images,
+                        manualOptions);
+                }
+            }
+        }
+
+        private static GraphVerificationCase CreateGraphVerificationCase(string name, VerificationGraphModel model, OrderOptions options)
+        {
+            var expectedRows = model.TraversalRows.Select(row => row.ToArray()).ToArray();
+            var expectedFlatten = BuildExpectedFlatten(model, options.Mode).ToArray();
+            var expectedLinks = BuildExpectedLinks(model, options.Mode).ToArray();
+            return new GraphVerificationCase(name, model.Images, options, expectedRows, expectedFlatten, expectedLinks);
+        }
+
+        private static VerificationGraphModel CreateCoordinateVerificationModel(int groupId, int rowCount, int colCount, OrderOptions opt)
+        {
+            var physicalCells = CreatePhysicalCellGrid(rowCount, colCount);
+            var physicalGrid = CreatePhysicalLanes(physicalCells, opt);
+            var images = new List<ImageInfo>();
+            for (int r = 0; r < rowCount; r++)
+            {
+                for (int c = 0; c < colCount; c++)
+                {
+                    int imageId = physicalCells[r][c];
+                    images.Add(new ImageInfo(
+                        $"coord-{groupId}-{imageId}.bmp",
+                        groupId,
+                        imageId,
+                        null,
+                        c * 10.0,
+                        (rowCount - 1 - r) * 10.0));
+                }
+            }
+
+            var rowForward = BuildRowForward(physicalGrid.Length, opt);
+            var traversalRows = BuildTraversalRows(physicalGrid, rowForward);
+            return new VerificationGraphModel(images.ToArray(), physicalGrid, rowForward, traversalRows)
+            {
+                Options = opt
+            };
+        }
+
+        private static VerificationGraphModel CreateManualVerificationModel(int groupId, int rowCount, int colCount, OrderOptions opt)
+        {
+            var images = Enumerable.Range(1, rowCount * colCount)
+                .Select(i => new ImageInfo($"manual-{groupId}-{i}.bmp", groupId, i, null, double.NaN, double.NaN))
+                .ToArray();
+
+            var physicalGrid = new int[rowCount][];
+            var traversalRows = new List<int[]>();
+            bool horizontalLayout = opt.ClusterOrder == ClusterOrderMode.ManualRow;
+            bool horizontalMove = opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right;
+            bool startTop = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight;
+            bool startLeft = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft;
+            bool firstLaneForward = horizontalLayout
+                ? (horizontalMove ? opt.RobotMovement == RobotMovement.Right : opt.RobotMovement == RobotMovement.Down)
+                : (horizontalMove ? startTop : opt.RobotMovement == RobotMovement.Down);
+
+            var baseLanes = new List<List<int>>();
+            if (horizontalLayout)
+            {
+                for (int r = 0; r < rowCount; r++)
+                    baseLanes.Add(Enumerable.Range((r * colCount) + 1, colCount).ToList());
+                if (!startTop)
+                    baseLanes.Reverse();
+            }
+            else
+            {
+                for (int c = 0; c < colCount; c++)
+                    baseLanes.Add(Enumerable.Range(0, rowCount).Select(r => (r * colCount) + c + 1).ToList());
+                if (!startLeft)
+                    baseLanes.Reverse();
+            }
+
+            var rowForward = new bool[baseLanes.Count];
+            for (int laneIndex = 0; laneIndex < baseLanes.Count; laneIndex++)
+            {
+                var traversal = baseLanes[laneIndex].ToList();
+                bool laneForward = (laneIndex % 2 == 0) ? firstLaneForward : !firstLaneForward;
+                if (!laneForward)
+                    traversal.Reverse();
+                rowForward[laneIndex] = laneForward;
+                traversalRows.Add(traversal.ToArray());
+                physicalGrid[laneIndex] = laneForward ? traversal.ToArray() : traversal.AsEnumerable().Reverse().ToArray();
+            }
+
+            return new VerificationGraphModel(images, physicalGrid, rowForward, traversalRows)
+            {
+                Options = opt
+            };
+        }
+
+        private static VerificationGraphModel CreatePositionVerificationModel(int groupId, int rowCount, int colCount, OrderOptions opt)
+        {
+            var physicalCells = CreatePhysicalCellGrid(rowCount, colCount);
+            var physicalGrid = CreatePhysicalLanes(physicalCells, opt);
+            var rowForward = BuildRowForward(physicalGrid.Length, opt);
+            var traversalRows = BuildTraversalRows(physicalGrid, rowForward);
+            var coordinatesById = CreateCoordinatesById(physicalCells);
+            var images = new List<ImageInfo>();
+            int imageId = 1;
+
+            for (int lane = 0; lane < physicalGrid.Length; lane++)
+            {
+                var physicalLane = physicalGrid[lane] ?? Array.Empty<int>();
+                for (int i = 0; i < physicalLane.Length; i++)
+                {
+                    int physicalIndex = rowForward[lane] ? i : (physicalLane.Length - 1 - i);
+                    int physicalId = physicalLane[physicalIndex];
+                    var coord = coordinatesById[physicalId];
+                    images.Add(new ImageInfo(
+                        $"position-{groupId}-{imageId}.bmp",
+                        groupId,
+                        imageId,
+                        physicalIndex,
+                        coord.X,
+                        coord.Y));
+                    physicalLane[physicalIndex] = imageId;
+                    imageId++;
+                }
+            }
+
+            traversalRows = BuildTraversalRows(physicalGrid, rowForward);
+            return new VerificationGraphModel(images.ToArray(), physicalGrid, rowForward, traversalRows)
+            {
+                Options = opt
+            };
+        }
+
+
+        private static int[][] CreatePhysicalCellGrid(int rowCount, int colCount)
+        {
+            var cells = new int[rowCount][];
+            int imageId = 1;
+            for (int r = 0; r < rowCount; r++)
+            {
+                cells[r] = new int[colCount];
+                for (int c = 0; c < colCount; c++)
+                    cells[r][c] = imageId++;
+            }
+            return cells;
+        }
+
+        private static int[][] CreatePhysicalLanes(int[][] physicalCells, OrderOptions opt)
+        {
+            bool horizontalMove = opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right;
+            bool startTop = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight;
+            bool startLeft = opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft;
+
+            if (horizontalMove)
+            {
+                var lanes = physicalCells.Select(row => row.ToArray()).ToList();
+                if (!startTop)
+                    lanes.Reverse();
+                return lanes.ToArray();
+            }
+
+            int rowCount = physicalCells.Length;
+            int colCount = rowCount == 0 ? 0 : physicalCells[0].Length;
+            var columns = new List<int[]>();
+            for (int c = 0; c < colCount; c++)
+                columns.Add(Enumerable.Range(0, rowCount).Select(r => physicalCells[rowCount - 1 - r][c]).ToArray());
+            if (!startLeft)
+                columns.Reverse();
+            return columns.ToArray();
+        }
+
+        private static Dictionary<int, (double X, double Y)> CreateCoordinatesById(int[][] physicalCells)
+        {
+            var result = new Dictionary<int, (double X, double Y)>();
+            int rowCount = physicalCells.Length;
+            for (int r = 0; r < rowCount; r++)
+            {
+                for (int c = 0; c < physicalCells[r].Length; c++)
+                    result[physicalCells[r][c]] = (c * 10.0, (rowCount - 1 - r) * 10.0);
+            }
+            return result;
+        }
+
+        private static bool[] BuildRowForward(int rowCount, OrderOptions opt)
+        {
+            bool forwardAscending = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Up;
+            var rowForward = new bool[rowCount];
+            for (int r = 0; r < rowCount; r++)
+                rowForward[r] = (r % 2 == 0) ? forwardAscending : !forwardAscending;
+            return rowForward;
+        }
+
+        private static List<int[]> BuildTraversalRows(int[][] physicalGrid, bool[] rowForward)
+        {
+            var rows = new List<int[]>();
+            for (int r = 0; r < physicalGrid.Length; r++)
+            {
+                var physicalRow = physicalGrid[r] ?? Array.Empty<int>();
+                rows.Add(rowForward[r] ? physicalRow.ToArray() : physicalRow.Reverse().ToArray());
+            }
+            return rows;
+        }
+
+        private static IEnumerable<(int From, int To)> BuildExpectedFlatten(VerificationGraphModel model, OrderMode mode)
+        {
+            var rows = model.TraversalRows;
+            for (int r = 0; r < rows.Count; r++)
+            {
+                var seq = rows[r] ?? Array.Empty<int>();
+                if (mode != OrderMode.BranchDown || r == 0)
+                {
+                    for (int i = 0; i < seq.Length - 1; i++)
+                        yield return (seq[i], seq[i + 1]);
+                }
+
+                if (r >= rows.Count - 1)
+                    continue;
+
+                var next = rows[r + 1] ?? Array.Empty<int>();
+                if (seq.Length == 0 || next.Length == 0)
+                    continue;
+
+                if (mode == OrderMode.Zigzag)
+                    yield return (seq[seq.Length - 1], next[0]);
+                else if (mode == OrderMode.Branch)
+                    yield return (seq[0], next[0]);
+                else
+                {
+                    for (int c = 0; c < Math.Min(seq.Length, next.Length); c++)
+                        yield return (seq[c], next[c]);
+                }
+            }
+        }
+
+        private static IEnumerable<(int Id, int? HNext, int? VNext)> BuildExpectedLinks(VerificationGraphModel model, OrderMode mode)
+        {
+            var rows = model.TraversalRows;
+            var links = new Dictionary<int, NodeLinks>();
+
+            NodeLinks GetOrAdd(int id)
+            {
+                if (!links.TryGetValue(id, out var node))
+                {
+                    node = new NodeLinks { ImageId = id };
+                    links[id] = node;
+                }
+                return node;
+            }
+
+            foreach (var row in rows)
+                foreach (var id in row ?? Array.Empty<int>())
+                    GetOrAdd(id);
+
+            int horizontalRowLimit = mode == OrderMode.BranchDown ? Math.Min(1, rows.Count) : rows.Count;
+            for (int r = 0; r < horizontalRowLimit; r++)
+            {
+                var seq = rows[r] ?? Array.Empty<int>();
+                for (int i = 0; i < seq.Length - 1; i++)
+                    GetOrAdd(seq[i]).HNext = seq[i + 1];
+            }
+
+            int spineCol = model.PhysicalGrid.Length == 0 ? 0 : ((model.Options?.StartCorner == StartCorner.TopLeft || model.Options?.StartCorner == StartCorner.BottomLeft) ? 0 : model.PhysicalGrid[0].Length - 1);
+            for (int r = 0; r < rows.Count - 1; r++)
+            {
+                if (mode == OrderMode.Zigzag)
+                {
+                    var seq = rows[r] ?? Array.Empty<int>();
+                    var next = rows[r + 1] ?? Array.Empty<int>();
+                    if (seq.Length > 0 && next.Length > 0)
+                        GetOrAdd(seq[seq.Length - 1]).VNext = next[0];
+                }
+                else if (mode == OrderMode.Branch)
+                {
+                    var from = model.PhysicalGrid[r][spineCol];
+                    var to = model.PhysicalGrid[r + 1][spineCol];
+                    GetOrAdd(from).VNext = to;
+                }
+                else
+                {
+                    for (int c = 0; c < model.PhysicalGrid[r].Length; c++)
+                        GetOrAdd(model.PhysicalGrid[r][c]).VNext = model.PhysicalGrid[r + 1][c];
+                }
+            }
+
+            return links.OrderBy(kv => kv.Key).Select(kv => (kv.Key, kv.Value.HNext, kv.Value.VNext));
+        }
+
+        private sealed class VerificationGraphModel
+        {
+            public VerificationGraphModel(ImageInfo[] images, int[][] physicalGrid, bool[] rowForward, List<int[]> traversalRows)
+            {
+                Images = images;
+                PhysicalGrid = physicalGrid;
+                RowForward = rowForward;
+                TraversalRows = traversalRows;
+            }
+
+            public ImageInfo[] Images { get; }
+            public int[][] PhysicalGrid { get; }
+            public bool[] RowForward { get; }
+            public List<int[]> TraversalRows { get; }
+            public OrderOptions Options { get; set; }
+        }
+
+        private sealed class IllustrationVerificationLayout
+        {
+            public IllustrationVerificationLayout(GraphVerificationCase graphCase, ImageInfo[] metadataImages, OrderOptions metadataOptions, ImageInfo[] manualImages, OrderOptions manualOptions)
+            {
+                Case = graphCase;
+                MetadataImages = metadataImages;
+                MetadataOptions = metadataOptions;
+                ManualImages = manualImages;
+                ManualOptions = manualOptions;
+            }
+
+            public GraphVerificationCase Case { get; }
+            public ImageInfo[] MetadataImages { get; }
+            public OrderOptions MetadataOptions { get; }
+            public ImageInfo[] ManualImages { get; }
+            public OrderOptions ManualOptions { get; }
+        }
         // [Codex] [Change time: 260320] [Compare expected Flatten, Rows, and LinksById outputs for each verification case]
         private static IEnumerable<string> VerifyGraphCase(GraphVerificationCase verificationCase)
         {
@@ -1217,7 +1498,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 //        /// Snake:
 //        ///   - horizontal edges per row
 //        ///   - vertical edges Tail(row) -> Head(nextRow)
-        /// Zigzag business mode (<see cref="OrderMode.Snake"/>):
+        /// Zigzag business mode (<see cref="OrderMode.Zigzag"/>):
         ///   - horizontal edges per row
         ///   - vertical edges Tail(row) -> Head(nextRow)
         /// Branch:
@@ -1279,7 +1560,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     }
 // [Codex] [Change time: 260319] [Clarify business wording in fallback branch]
 //                    else // Snake
-                    else // Zigzag business mode (OrderMode.Snake)
+                    else // Zigzag business mode (OrderMode.Zigzag)
                     {
                         var tail = rows[r].Tail;
                         if (tail == null) continue;

@@ -1,6 +1,8 @@
 ﻿# AGENTS.md
 
-> Temporary terminology note: UI/business term **Zigzag** currently maps to the public enum/code symbol `OrderMode.Snake`. This document uses **Zigzag** for business meaning unless it references the literal symbol.
+<!-- [Codex] [Change time: 260320] [Removed temporary Snake terminology note after enum/doc cleanup]
+> Temporary terminology note: UI/business term **Zigzag** currently maps to the public enum/code symbol `OrderMode.Zigzag`. This document uses **Zigzag** for business meaning unless it references the literal symbol.
+-->
 
 > UI clarification note: in `MainForm`, **Layout** means how rows/columns are arranged before graph links are written, while **Traversal** means which stitch graph flow (`Zigzag`, `Branch`, `Branch Down`) is used after that layout already exists.
 
@@ -132,13 +134,13 @@ Typical entry points:
 This is the graph-building stage controlled by `OrderMode`. It decides how already-built rows/columns are connected for stitching traversal.
 
 It includes:
-- `OrderMode.Snake` = UI/business term `Zigzag`
+- `OrderMode.Zigzag` = UI/business term `Zigzag`
 - `OrderMode.Branch`
 - `OrderMode.BranchDown`
 
 Important:
 - layout ordering and stitch traversal mode are related but different concepts
-- this task keeps the public enum/code symbol `OrderMode.Snake` unchanged to avoid wide refactors
+- this task keeps the public enum/code symbol `OrderMode.Zigzag` unchanged to avoid wide refactors
 
 ## When To Use Each Ordering Mode
 
@@ -237,7 +239,7 @@ It affects:
 
 ### `OrderMode`
 Controls how already-built rows/columns are connected in the stitch graph.
-- `OrderMode.Snake` (UI/business term `Zigzag`) — tail of current row/column connects to head of the next row/column, while the layout stage already alternates row direction for zigzag travel
+- `OrderMode.Zigzag` (UI/business term `Zigzag`) — tail of current row/column connects to head of the next row/column, while the layout stage already alternates row direction for zigzag travel
 - `Branch` — head of current row connects to head of next row
 - `BranchDown` — corresponding nodes connect row-to-row by index
 

@@ -78,7 +78,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         /// <summary>
         /// Business traversal directions: row0 RTL, row1 LTR, row2 RTL... when enabled.
         /// Used for both Zigzag and Branch row directions.
-        /// Note: <see cref="OrderMode.Snake"/> is the current enum value for the Zigzag business term.
+        /// Note: <see cref="OrderMode.Zigzag"/> is the business-facing enum value for Zigzag traversal.
         /// </summary>
         public OrderMode Mode { get; set; } = OrderMode.Branch;
         public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
@@ -115,7 +115,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     ///   - Branch: head(row i) -> head(row i+1)
     ///   - BranchDown: corresponding node(row i) -> node(row i+1)
     ///   - Zigzag business mode: tail(row i) -> head(row i+1)
-    ///   Note: the public enum value remains <see cref="OrderMode.Snake"/> for now.
+    ///   Note: the public enum value is <see cref="OrderMode.Zigzag"/>.
     /// </summary>
     /// 
     public sealed class OrderGraph
