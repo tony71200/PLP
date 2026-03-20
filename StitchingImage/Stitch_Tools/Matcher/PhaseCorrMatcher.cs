@@ -224,7 +224,7 @@ namespace StitchingImage.Stitch_Tools.Matcher
 
                 var overlap = OverlapRatio(aOrig, bOrig, tx, ty);
                 var accuracy = Clamp01((0.8 * response) + (0.2 * (overlap)));
-                Logger.Info($"[Pharr] tx: {tx} | ty: {ty}");
+                Logger.Info($"[Pharr] tx: {tx} | ty: {ty} | response: {response}");
                 var ev = new PairEval
                 {
                     IsMatch = isMatch,
@@ -260,8 +260,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
         // [GPT-5.2-Codex] [Change time: 260319] [Purpose of change]
         private static Mat CropBorderRoi2(Mat img, EdgeSide side, double fractionWPercent, double fractionHPercent, int minPx, out int ox, out int oy)
         {
-            fractionWPercent = Math.Max(0.01, fractionWPercent);
-            fractionHPercent = Math.Max(0.01, fractionHPercent);
+            fractionWPercent = Math.Max(0.005, fractionWPercent);
+            fractionHPercent = Math.Max(0.005, fractionHPercent);
             minPx = Math.Max(1, minPx);
 
             var h = img.Rows;

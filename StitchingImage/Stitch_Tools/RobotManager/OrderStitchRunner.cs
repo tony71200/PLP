@@ -74,6 +74,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     }
     public static class OrderStitchRunner
     {
+        // [GPT-5.2-Codex] [Change time: 260319] [Centralize graph edge direction hints so matcher orientation comes from HNext/VNext before robot-delta fallback]
+        private static Direction ToMatcherDirection(EdgeDir edgeDirection)
+            => edgeDirection == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
+
         // ---------------------------
         // 1) TEST 1 ORDER: matching time + stitching time
         // ---------------------------
@@ -123,7 +127,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                                 dyRobot: dy,
                                 estimateDistX: comp.EstimateDistanceX,
                                 estimateDistY: comp.EstimateDistanceY,
-                                directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical),
+                                // directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical),
+                                directionHint: ToMatcherDirection(e.Direction),
                                 isSpecialGap: isSpecialGap);
                         }
                         else
@@ -135,7 +140,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                                 dyRobot: dy,
                                 estimateDistX: comp.EstimateDistanceX,
                                 estimateDistY: comp.EstimateDistanceY,
-                                directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical));
+                                // directionHint: (e.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical));
+                                directionHint: ToMatcherDirection(e.Direction));
                         }
 
                         swEdge.Stop();

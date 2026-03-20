@@ -10,7 +10,9 @@ namespace StitchingImage.Stitch_Tools.Matcher
 
         public override PairResult MatchPair(string imgAPath, string imgBPath, double dxRobot, double dyRobot, double estimateDistX, double estimateDistY, Direction? directionHint = null)
         {
-            var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            // [GPT-5.2-Codex] [Change time: 260319] [Keep manual matcher aligned with graph direction hints before falling back to robot deltas]
+            // var direction = directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot);
+            var direction = ResolveMatchDirection(directionHint, dxRobot, dyRobot);
             var (tx, ty) = direction == Direction.Horizontal
                 ? (_cfg.ManualOffsetHorizontalTx, _cfg.ManualOffsetHorizontalTy)
                 : (_cfg.ManualOffsetVerticalTx, _cfg.ManualOffsetVerticalTy);
@@ -42,8 +44,9 @@ namespace StitchingImage.Stitch_Tools.Matcher
             };
         }
 
-        private static Direction DirectionFromRobotDelta(double dy, double dx)
-            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
+        // [GPT-5.2-Codex] [Change time: 260319] [Retain original robot-delta helper as commented history while base class now owns the fallback]
+//        private static Direction DirectionFromRobotDelta(double dy, double dx)
+//            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
 
         private static Mat BuildRigid(double thetaRad, double tx, double ty)
         {

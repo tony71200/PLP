@@ -72,8 +72,11 @@ namespace StitchingImage.Stitch_Tools.Matcher
                             if (baseResult.Eval != null)
                             {
                                 baseResult.Eval.OverlapRatio = Math.Max(baseResult.Eval.OverlapRatio, Math.Min(1.0, response));
+                                // [GPT-5.2-Codex] [Change time: 260319] [Preserve graph/run-graph direction hints during robot-direction validation]
+                                // directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot)
+                                var direction = ResolveMatchDirection(directionHint, dxRobot, dyRobot);
                                 if (_cfg.EnforceRobotDirection && !IsRobotDirectionConsistent(
-                                        directionHint ?? DirectionFromRobotDelta(dyRobot, dxRobot), dxRobot, dyRobot, tx, ty))
+                                        direction, dxRobot, dyRobot, tx, ty))
                                 {
                                     baseResult.Eval.IsMatch = false;
                                     baseResult.Eval.Reason = "robot_direction_mismatch";
@@ -209,7 +212,9 @@ namespace StitchingImage.Stitch_Tools.Matcher
             return gray;
         }
 
-        private static Direction DirectionFromRobotDelta(double dy, double dx)
-            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
+        // [GPT-5.2-Codex] [Change time: 260319] [Retain original robot-delta helper as commented history while PairMatching now provides the fallback]
+//        private static Direction DirectionFromRobotDelta(double dy, double dx)
+//            => (Math.Abs(dx) >= Math.Abs(dy)) ? Direction.Horizontal : Direction.Vertical;
+
     }
 }
