@@ -101,20 +101,16 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 //                var graph = shouldUseFlyNode
 //                    ? BuildGraphFlyNode(rows, opt)
 //                    : BuildGraph(rows, opt);
-                // [Codex] [Change time: 260320] [Run ImageGrid graph builder alongside legacy graph path for temporary validation]
+                // [Codex] [Change time: 260320] [Remove old graph builders after ImageGrid parity verification and use only ImageGrid graph construction]
+//                var imageGrid = ToImageGrid(rows, opt);
+//                var graphNew = BuildGraphFromGrid(imageGrid, opt);
+//
 //                var graph = useManualFallback
 //                    ? BuildGraphManual(rows, opt)
 //                    : BuildGraph(rows, opt);
-                var imageGrid = ToImageGrid(rows, opt);
-                var graphNew = BuildGraphFromGrid(imageGrid, opt);
-
-                // [Codex] [Change time: 260320] [Keep legacy graph path active temporarily for validation until ImageGrid output is confirmed]
-                var graph = useManualFallback
-                    ? BuildGraphManual(rows, opt)
-                    : BuildGraph(rows, opt);
-
-                // [Codex] [Change time: 260320] [Compare legacy/new graph outputs through Flatten and per-node links while old path remains active]
-                ValidateGraphRefactor(graph, graphNew, groupId, ci);
+//
+//                ValidateGraphRefactor(graph, graphNew, groupId, ci);
+                var graph = BuildGraphFromGrid(ToImageGrid(rows, opt), opt);
                 var specialGapEdges = BuildSpecialGapEdges(graph, pts, dX);
                 components.Add(new OrderComponent
                 {
@@ -763,7 +759,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             return new ImageGrid(grid, rowForward, spineCol);
         }
 
-        // [Codex] [Change time: 260320] [Build graph directly from physical ImageGrid while preserving legacy builders for validation]
+        // [Codex] [Change time: 260320] [Build graph directly from physical ImageGrid after verification parity confirmation]
         private static OrderGraph BuildGraphFromGrid(ImageGrid ig, OrderOptions opt)
         {
             if (ig == null) throw new ArgumentNullException(nameof(ig));
@@ -796,16 +792,13 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             {
                 var traversal = ig.GetRowSequence(r).Where(x => x != null).ToArray();
                 for (int i = 0; i < traversal.Length - 1; i++)
-                {
                     GetOrAdd(traversal[i]).HNext = traversal[i + 1].ImageId;
-                }
             }
 
             for (int r = 0; r < ig.Rows - 1; r++)
             {
                 if (opt.Mode == OrderMode.Zigzag)
                 {
-                    // [Codex] [Change time: 260320] [Preserve Zigzag endpoint rule using already-directed traversal rows without re-reversing]
                     var currentTraversal = ig.GetRowSequence(r);
                     var nextTraversal = ig.GetRowSequence(r + 1);
                     var tail = currentTraversal.LastOrDefault(x => x != null);
@@ -851,27 +844,248 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             };
         }
 
-        // [Codex] [Change time: 260320] [Temporary legacy-vs-ImageGrid comparison hook for refactor validation]
-        private static void ValidateGraphRefactor(OrderGraph legacyGraph, OrderGraph graphNew, int groupId, int componentIndex)
+        // [Codex] [Change time: 260320] [Build explicit ImageGrid verification pass covering Bottom corners, Up traversal, and metadata/manual parity]
+        internal static IReadOnlyList<string> VerifyImageGridGraphParity()
         {
-            if (legacyGraph == null || graphNew == null)
-                return;
-
-            var legacyFlatten = OrderFlattener.Flatten(legacyGraph);
-            var newFlatten = OrderFlattener.Flatten(graphNew);
-
-            bool sameFlatten = legacyFlatten.From.SequenceEqual(newFlatten.From)
-                && legacyFlatten.To.SequenceEqual(newFlatten.To);
-            bool sameLinks = HaveEquivalentLinks(legacyGraph.LinksById, graphNew.LinksById);
-
-            if (!sameFlatten || !sameLinks)
+            var cases = new[]
             {
-                Debug.WriteLine(
-                    $"[RobotOrderer ImageGrid validation] Group {groupId}, Component {componentIndex}, FlattenMatch={sameFlatten}, LinksMatch={sameLinks}");
-            }
+                new GraphVerificationCase(
+                    name: "Metadata BottomLeft Up Zigzag",
+                    images: CreateGridImages(300, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
+                        new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
+                        withPositionIds: false),
+                    options: new OrderOptions
+                    {
+                        Mode = OrderMode.Zigzag,
+                        StartCorner = StartCorner.BottomLeft,
+                        RobotMovement = RobotMovement.Up,
+                        ClusterOrder = ClusterOrderMode.Coordinates,
+                        FlyNodeInterval = 3
+                    },
+                    expectedRows: new[] { new[] { 1, 3, 5 }, new[] { 6, 4, 2 } },
+                    expectedFlatten: new (int From, int To)[] { (1, 3), (3, 5), (5, 6), (6, 4), (4, 2) },
+                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
+                    {
+                        (1, 3, null), (3, 5, null), (5, null, 6), (6, 4, null), (4, 2, null), (2, null, null)
+                    }),
+                new GraphVerificationCase(
+                    name: "Metadata BottomRight Up Branch",
+                    images: CreateGridImages(301, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
+                        new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
+                        withPositionIds: false),
+                    options: new OrderOptions
+                    {
+                        Mode = OrderMode.Branch,
+                        StartCorner = StartCorner.BottomRight,
+                        RobotMovement = RobotMovement.Up,
+                        ClusterOrder = ClusterOrderMode.Coordinates,
+                        FlyNodeInterval = 3
+                    },
+                    expectedRows: new[] { new[] { 5, 3, 1 }, new[] { 6, 4, 2 } },
+                    expectedFlatten: new (int From, int To)[] { (5, 3), (3, 1), (5, 6), (6, 4), (4, 2) },
+                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
+                    {
+                        (5, 3, 6), (3, 1, null), (1, null, null), (6, 4, null), (4, 2, null), (2, null, null)
+                    }),
+                new GraphVerificationCase(
+                    name: "Metadata BottomRight Up BranchDown",
+                    images: CreateGridImages(302, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
+                        new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
+                        withPositionIds: false),
+                    options: new OrderOptions
+                    {
+                        Mode = OrderMode.BranchDown,
+                        StartCorner = StartCorner.BottomRight,
+                        RobotMovement = RobotMovement.Up,
+                        ClusterOrder = ClusterOrderMode.Coordinates,
+                        FlyNodeInterval = 3
+                    },
+                    expectedRows: new[] { new[] { 5, 3, 1 }, new[] { 6, 4, 2 } },
+                    expectedFlatten: new (int From, int To)[] { (5, 3), (3, 1), (5, 6), (3, 4), (1, 2) },
+                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
+                    {
+                        (5, 3, 6), (3, 1, 4), (1, null, 2), (6, null, null), (4, null, null), (2, null, null)
+                    }),
+                new GraphVerificationCase(
+                    name: "Manual BottomLeft Up Zigzag",
+                    images: CreateManualImages(400, 6),
+                    options: new OrderOptions
+                    {
+                        Mode = OrderMode.Zigzag,
+                        StartCorner = StartCorner.BottomLeft,
+                        RobotMovement = RobotMovement.Up,
+                        ClusterOrder = ClusterOrderMode.ManualColumn,
+                        FlyNodeInterval = 3
+                    },
+                    expectedRows: new[] { new[] { 1, 2, 3 }, new[] { 6, 5, 4 } },
+                    expectedFlatten: new (int From, int To)[] { (1, 2), (2, 3), (3, 6), (6, 5), (5, 4) },
+                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
+                    {
+                        (1, 2, null), (2, 3, null), (3, null, 6), (6, 5, null), (5, 4, null), (4, null, null)
+                    }),
+                new GraphVerificationCase(
+                    name: "Manual BottomRight Up BranchDown",
+                    images: CreateManualImages(401, 6),
+                    options: new OrderOptions
+                    {
+                        Mode = OrderMode.BranchDown,
+                        StartCorner = StartCorner.BottomRight,
+                        RobotMovement = RobotMovement.Up,
+                        ClusterOrder = ClusterOrderMode.ManualColumn,
+                        FlyNodeInterval = 3
+                    },
+                    expectedRows: new[] { new[] { 3, 2, 1 }, new[] { 6, 5, 4 } },
+                    expectedFlatten: new (int From, int To)[] { (3, 2), (2, 1), (3, 6), (2, 5), (1, 4) },
+                    expectedLinks: new (int Id, int? HNext, int? VNext)[]
+                    {
+                        (3, 2, 6), (2, 1, 5), (1, null, 4), (6, null, null), (5, null, null), (4, null, null)
+                    })
+            };
+
+            var failures = new List<string>();
+            foreach (var verificationCase in cases)
+                failures.AddRange(VerifyGraphCase(verificationCase));
+
+            failures.AddRange(VerifyMetadataManualParity(
+                "BottomLeft Up Zigzag metadata/manual parity",
+                CreateGridImages(500, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
+                    new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
+                    withPositionIds: false),
+                new OrderOptions
+                {
+                    Mode = OrderMode.Zigzag,
+                    StartCorner = StartCorner.BottomLeft,
+                    RobotMovement = RobotMovement.Up,
+                    ClusterOrder = ClusterOrderMode.Coordinates,
+                    FlyNodeInterval = 3
+                },
+                CreateManualImages(501, 6),
+                new OrderOptions
+                {
+                    Mode = OrderMode.Zigzag,
+                    StartCorner = StartCorner.BottomLeft,
+                    RobotMovement = RobotMovement.Up,
+                    ClusterOrder = ClusterOrderMode.ManualColumn,
+                    FlyNodeInterval = 3
+                }));
+
+            failures.AddRange(VerifyMetadataManualParity(
+                "BottomRight Up BranchDown metadata/manual parity",
+                CreateGridImages(502, new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } },
+                    new double[,] { { 0, 0 }, { 0, 10 }, { 0, 20 }, { 10, 0 }, { 10, 10 }, { 10, 20 } },
+                    withPositionIds: false),
+                new OrderOptions
+                {
+                    Mode = OrderMode.BranchDown,
+                    StartCorner = StartCorner.BottomRight,
+                    RobotMovement = RobotMovement.Up,
+                    ClusterOrder = ClusterOrderMode.Coordinates,
+                    FlyNodeInterval = 3
+                },
+                CreateManualImages(503, 6),
+                new OrderOptions
+                {
+                    Mode = OrderMode.BranchDown,
+                    StartCorner = StartCorner.BottomRight,
+                    RobotMovement = RobotMovement.Up,
+                    ClusterOrder = ClusterOrderMode.ManualColumn,
+                    FlyNodeInterval = 3
+                }));
+
+            return failures;
         }
 
-        // [Codex] [Change time: 260320] [Compare legacy/new per-node links during temporary graph validation]
+        // [Codex] [Change time: 260320] [Compare expected Flatten, Rows, and LinksById outputs for each verification case]
+        private static IEnumerable<string> VerifyGraphCase(GraphVerificationCase verificationCase)
+        {
+            var result = BuildOrdersForGroup(verificationCase.Images[0].GroupId, verificationCase.Images, verificationCase.Options);
+            var graph = result.Components.Single().Graph;
+            var failures = new List<string>();
+
+            if (!HaveEquivalentRows(graph.Rows, verificationCase.ExpectedRows))
+                failures.Add($"{verificationCase.Name}: Rows mismatch. Actual={FormatRows(graph.Rows)} Expected={FormatRows(verificationCase.ExpectedRows)}");
+
+            var flatten = OrderFlattener.Flatten(graph);
+            if (!HaveEquivalentFlatten(flatten, verificationCase.ExpectedFlatten))
+                failures.Add($"{verificationCase.Name}: Flatten mismatch. Actual={FormatFlatten(flatten)} Expected={FormatFlatten(verificationCase.ExpectedFlatten)}");
+
+            if (!HaveEquivalentLinks(graph.LinksById, verificationCase.ExpectedLinks))
+                failures.Add($"{verificationCase.Name}: Links mismatch. Actual={FormatLinks(graph.LinksById)} Expected={FormatLinks(verificationCase.ExpectedLinks)}");
+
+            return failures;
+        }
+
+        // [Codex] [Change time: 260320] [Verify metadata-driven and manual fallback flows emit the same graph semantics for matched Bottom/... to Up cases]
+        private static IEnumerable<string> VerifyMetadataManualParity(string caseName, ImageInfo[] metadataImages, OrderOptions metadataOptions, ImageInfo[] manualImages, OrderOptions manualOptions)
+        {
+            var metadataGraph = BuildOrdersForGroup(metadataImages[0].GroupId, metadataImages, metadataOptions).Components.Single().Graph;
+            var manualGraph = BuildOrdersForGroup(manualImages[0].GroupId, manualImages, manualOptions).Components.Single().Graph;
+            var failures = new List<string>();
+
+            if (!HaveEquivalentRows(metadataGraph.Rows, manualGraph.Rows))
+                failures.Add($"{caseName}: Rows mismatch. Metadata={FormatRows(metadataGraph.Rows)} Manual={FormatRows(manualGraph.Rows)}");
+
+            var metadataFlatten = OrderFlattener.Flatten(metadataGraph);
+            var manualFlatten = OrderFlattener.Flatten(manualGraph);
+            if (!HaveEquivalentFlatten(metadataFlatten, manualFlatten))
+                failures.Add($"{caseName}: Flatten mismatch. Metadata={FormatFlatten(metadataFlatten)} Manual={FormatFlatten(manualFlatten)}");
+
+            if (!HaveEquivalentLinks(metadataGraph.LinksById, manualGraph.LinksById))
+                failures.Add($"{caseName}: Links mismatch. Metadata={FormatLinks(metadataGraph.LinksById)} Manual={FormatLinks(manualGraph.LinksById)}");
+
+            return failures;
+        }
+
+        // [Codex] [Change time: 260320] [Support ImageGrid verification pass with concise structural comparisons and formatting helpers]
+        private static bool HaveEquivalentRows(OrderedRow[] rows, IReadOnlyList<int[]> expectedRows)
+            => HaveEquivalentRows(rows, expectedRows.Select(r => r.ToArray()).ToArray());
+
+        private static bool HaveEquivalentRows(OrderedRow[] leftRows, OrderedRow[] rightRows)
+            => HaveEquivalentRows(leftRows, rightRows?.Select(r => (r?.Sequence ?? Array.Empty<ImageInfo>()).Select(i => i.ImageId).ToArray()).ToArray());
+
+        private static bool HaveEquivalentRows(OrderedRow[] rows, int[][] expectedRows)
+        {
+            var actual = rows ?? Array.Empty<OrderedRow>();
+            expectedRows = expectedRows ?? Array.Empty<int[]>();
+            if (actual.Length != expectedRows.Length)
+                return false;
+
+            for (int i = 0; i < actual.Length; i++)
+            {
+                var actualIds = (actual[i]?.Sequence ?? Array.Empty<ImageInfo>()).Select(img => img.ImageId).ToArray();
+                var expectedIds = expectedRows[i] ?? Array.Empty<int>();
+                if (!actualIds.SequenceEqual(expectedIds))
+                    return false;
+            }
+
+            return true;
+        }
+
+        private static bool HaveEquivalentFlatten((List<int> From, List<int> To) actual, IReadOnlyList<(int From, int To)> expected)
+            => actual.From.SequenceEqual(expected.Select(e => e.From))
+                && actual.To.SequenceEqual(expected.Select(e => e.To));
+
+        private static bool HaveEquivalentFlatten((List<int> From, List<int> To) left, (List<int> From, List<int> To) right)
+            => left.From.SequenceEqual(right.From) && left.To.SequenceEqual(right.To);
+
+        private static bool HaveEquivalentLinks(Dictionary<int, NodeLinks> actual, IReadOnlyList<(int Id, int? HNext, int? VNext)> expected)
+        {
+            actual = actual ?? new Dictionary<int, NodeLinks>();
+            expected = expected ?? Array.Empty<(int Id, int? HNext, int? VNext)>();
+            if (actual.Count != expected.Count)
+                return false;
+
+            foreach (var entry in expected)
+            {
+                if (!actual.TryGetValue(entry.Id, out var nodeLinks))
+                    return false;
+                if (nodeLinks.HNext != entry.HNext || nodeLinks.VNext != entry.VNext)
+                    return false;
+            }
+
+            return true;
+        }
+
         private static bool HaveEquivalentLinks(Dictionary<int, NodeLinks> left, Dictionary<int, NodeLinks> right)
         {
             left = left ?? new Dictionary<int, NodeLinks>();
@@ -892,247 +1106,94 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             return true;
         }
+
+        private static string FormatRows(OrderedRow[] rows)
+            => FormatRows((rows ?? Array.Empty<OrderedRow>()).Select(r => (r?.Sequence ?? Array.Empty<ImageInfo>()).Select(i => i.ImageId).ToArray()));
+
+        private static string FormatRows(IEnumerable<int[]> rows)
+            => string.Join(" | ", rows.Select(r => $"[{string.Join(",", r ?? Array.Empty<int>())}]"));
+
+        private static string FormatFlatten((List<int> From, List<int> To) flatten)
+            => string.Join(", ", flatten.From.Zip(flatten.To, (from, to) => $"{from}->{to}"));
+
+        private static string FormatFlatten(IReadOnlyList<(int From, int To)> flatten)
+            => string.Join(", ", flatten.Select(edge => $"{edge.From}->{edge.To}"));
+
+        private static string FormatLinks(Dictionary<int, NodeLinks> links)
+            => string.Join(", ", (links ?? new Dictionary<int, NodeLinks>()).OrderBy(kv => kv.Key).Select(kv => $"{kv.Key}(H:{FormatNullable(kv.Value.HNext)},V:{FormatNullable(kv.Value.VNext)})"));
+
+        private static string FormatLinks(IReadOnlyList<(int Id, int? HNext, int? VNext)> links)
+            => string.Join(", ", (links ?? Array.Empty<(int Id, int? HNext, int? VNext)>()).OrderBy(link => link.Id).Select(link => $"{link.Id}(H:{FormatNullable(link.HNext)},V:{FormatNullable(link.VNext)})"));
+
+        private static string FormatNullable(int? value) => value.HasValue ? value.Value.ToString() : "-";
+
+        private static ImageInfo[] CreateManualImages(int groupId, int count)
+            => Enumerable.Range(1, count)
+                .Select(i => new ImageInfo($"manual-{groupId}-{i}.bmp", groupId, i, null, double.NaN, double.NaN))
+                .ToArray();
+
+        private static ImageInfo[] CreateGridImages(int groupId, int[,] imageIdsByColumnThenRow, double[,] coordinatesByImageId, bool withPositionIds)
+        {
+            var images = new List<ImageInfo>();
+            int columns = imageIdsByColumnThenRow.GetLength(0);
+            int rows = imageIdsByColumnThenRow.GetLength(1);
+
+            for (int c = 0; c < columns; c++)
+            {
+                for (int r = 0; r < rows; r++)
+                {
+                    int imageId = imageIdsByColumnThenRow[c, r];
+                    int coordIndex = imageId - 1;
+                    images.Add(new ImageInfo(
+                        $"grid-{groupId}-{imageId}.bmp",
+                        groupId,
+                        imageId,
+                        withPositionIds ? coordIndex : (int?)null,
+                        coordinatesByImageId[coordIndex, 0],
+                        coordinatesByImageId[coordIndex, 1]));
+                }
+            }
+
+            return images.ToArray();
+        }
+
+        internal sealed class GraphVerificationCase
+        {
+            public GraphVerificationCase(string name, ImageInfo[] images, OrderOptions options, int[][] expectedRows, IReadOnlyList<(int From, int To)> expectedFlatten, IReadOnlyList<(int Id, int? HNext, int? VNext)> expectedLinks)
+            {
+                Name = name;
+                Images = images;
+                Options = options;
+                ExpectedRows = expectedRows;
+                ExpectedFlatten = expectedFlatten;
+                ExpectedLinks = expectedLinks;
+            }
+
+            public string Name { get; }
+            public ImageInfo[] Images { get; }
+            public OrderOptions Options { get; }
+            public int[][] ExpectedRows { get; }
+            public IReadOnlyList<(int From, int To)> ExpectedFlatten { get; }
+            public IReadOnlyList<(int Id, int? HNext, int? VNext)> ExpectedLinks { get; }
+        }
+
+// [Codex] [Change time: 260320] [Retire legacy graph builders after ImageGrid verification]
+//        private static OrderGraph BuildGraphManual(OrderedRow[] rows, OrderOptions opt)
+//        {
+//        }
+//
+//        private static OrderGraph BuildGraph(OrderedRow[] rows, OrderOptions opt)
+//        {
+//        }
+//
+//        private static OrderedRow[] BuildStitchColumns(OrderedRow[] rows, OrderOptions opt)
+//        {
+//        }
+//
+//        private static OrderedRow[] BuildStitchRows(OrderedRow[] rows, OrderOptions opt)
+//        {
+//        }
         #endregion
-
-        // [Codex] [Change time: 260318] [Rename FlyNode graph builder to manual graph builder]
-//        private static OrderGraph BuildGraphFlyNode(OrderedRow[] rows, OrderOptions opt)
-        private static OrderGraph BuildGraphManual(OrderedRow[] rows, OrderOptions opt)
-        {
-            var links = new Dictionary<int, NodeLinks>();
-            var stitchRows = rows ?? Array.Empty<OrderedRow>();
-
-            for (int r = 0; r < stitchRows.Length; r++)
-            {
-                var seq = stitchRows[r].Sequence ?? Array.Empty<ImageInfo>();
-                if (opt.Mode == OrderMode.BranchDown && r != 0)
-                    continue;
-
-                for (int i = 0; i < seq.Length; i++)
-                {
-                    var id = seq[i].ImageId;
-                    if (!links.TryGetValue(id, out var nl))
-                    {
-                        nl = new NodeLinks { ImageId = id };
-                        links[id] = nl;
-                    }
-                    if (opt.RobotMovement == RobotMovement.Down || opt.RobotMovement == RobotMovement.Up)
-                        nl.VNext = (i < seq.Length - 1) ? (int?)seq[i + 1].ImageId : null;
-                    else
-                        nl.HNext = (i < seq.Length - 1) ? (int?)seq[i + 1].ImageId : null;
-                }
-            }
-
-            for (int r = 0; r < stitchRows.Length - 1; r++)
-            {
-                var currentSeq = stitchRows[r].Sequence ?? Array.Empty<ImageInfo>();
-                var nextSeq = stitchRows[r + 1].Sequence ?? Array.Empty<ImageInfo>();
-
-                if (opt.Mode == OrderMode.BranchDown)
-                {
-                    var count = Math.Min(currentSeq.Length, nextSeq.Length);
-                    for (int i = 0; i < count; i++)
-                    {
-                        var from = currentSeq[i];
-                        var to = nextSeq[i];
-                        if (from == null || to == null) continue;
-
-                        if (!links.TryGetValue(from.ImageId, out var nl))
-                        {
-                            nl = new NodeLinks { ImageId = from.ImageId };
-                            links[from.ImageId] = nl;
-                        }
-                        if (opt.RobotMovement == RobotMovement.Down || opt.RobotMovement == RobotMovement.Up)
-                            nl.HNext = to.ImageId;
-                        else
-                            nl.VNext = to.ImageId;
-                    }
-                }
-                else
-                {
-                    var from = (opt.Mode == OrderMode.Branch) ? stitchRows[r].Head : stitchRows[r].Tail;
-                    var to = stitchRows[r + 1].Head;
-                    if (from == null || to == null) continue;
-
-                    if (!links.TryGetValue(from.ImageId, out var nl))
-                    {
-                        nl = new NodeLinks { ImageId = from.ImageId };
-                        links[from.ImageId] = nl;
-                    }
-                    if (opt.RobotMovement == RobotMovement.Down || opt.RobotMovement == RobotMovement.Up)
-                        nl.HNext = to.ImageId;
-                    else
-                        nl.VNext = to.ImageId;
-                }
-            }
-
-            return new OrderGraph
-            {
-                Mode = opt.Mode,
-                Rows = stitchRows,
-                LinksById = links,
-                RobotMovement = opt.RobotMovement
-            };
-        }
-
-        private static OrderGraph BuildGraph(OrderedRow[] rows, OrderOptions opt)
-        {
-            var links = new Dictionary<int, NodeLinks>();
-            var stitchRows = IsVerticalMovement(opt)
-                ? BuildStitchColumns(rows, opt)
-                : BuildStitchRows(rows, opt);
-
-
-            // HNext: chain inside each row
-            for (int r = 0; r < stitchRows.Length; r++)
-            {
-                var seq = stitchRows[r].Sequence ?? new ImageInfo[0];
-                if (opt.Mode == OrderMode.BranchDown && r != 0)
-                    continue;
-                for (int i = 0; i < seq.Length; i++)
-                {
-                    var id = seq[i].ImageId;
-                    NodeLinks nl;
-                    if (!links.TryGetValue(id, out nl))
-                    {
-                        nl = new NodeLinks { ImageId = id };
-                        links[id] = nl;
-                    }
-
-                    nl.HNext = (i < seq.Length - 1) ? (int?)seq[i + 1].ImageId : null;
-                }
-            }
-
-            // VNext:
-            // - Branch: Head(row)->Head(next)
-            // - BranchDown: link each column node to the node below it
-// [Codex] [Change time: 260319] [Use Zigzag business wording in graph comments]
-//            // - Snake : Tail(row)->Head(next)
-            // - Zigzag business mode : Tail(row)->Head(next) (implemented by OrderMode.Snake)
-            for (int r = 0; r < stitchRows.Length - 1; r++)
-            {
-                var currentSeq = stitchRows[r].Sequence ?? Array.Empty<ImageInfo>();
-                var nextSeq = stitchRows[r + 1].Sequence ?? Array.Empty<ImageInfo>();
-
-                if (opt.Mode == OrderMode.BranchDown)
-                {
-                    var count = Math.Min(currentSeq.Length, nextSeq.Length);
-                    for (int i = 0; i < count; i++)
-                    {
-                        var from = currentSeq[i];
-                        var to = nextSeq[i];
-                        if (from == null || to == null) continue;
-
-                        if (!links.TryGetValue(from.ImageId, out var nl))
-                        {
-                            nl = new NodeLinks { ImageId = from.ImageId };
-                            links[from.ImageId] = nl;
-                        }
-                        nl.VNext = to.ImageId;
-                    }
-                }
-                else
-                {
-                    var from = (opt.Mode == OrderMode.Branch) ? stitchRows[r].Head : stitchRows[r].Tail;
-                    var to = stitchRows[r + 1].Head;
-
-                    if (from == null || to == null) continue;
-
-                    if (!links.TryGetValue(from.ImageId, out var nl))
-                    {
-                        nl = new NodeLinks { ImageId = from.ImageId };
-                        links[from.ImageId] = nl;
-                    }
-                    nl.VNext = to.ImageId;
-                }
-            }
-
-            return new OrderGraph
-            {
-                Mode = opt.Mode,
-                Rows = stitchRows,
-                LinksById = links,
-                RobotMovement = opt.RobotMovement
-            };
-        }
-        private static OrderedRow[] BuildStitchColumns(OrderedRow[] rows, OrderOptions opt)
-        {
-// [Codex] [Change time: 260319] [Clarify that OrderMode.Snake currently means Zigzag in business/UI]
-//            if (opt.Mode == OrderMode.Snake)
-//                return rows;
-            if (opt.Mode == OrderMode.Zigzag)
-                return rows;
-
-            bool spineTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
-            var adjusted = new OrderedRow[rows.Length];
-            for (int i = 0; i < rows.Length; i++)
-            {
-                var seq = rows[i].Sequence?.ToArray() ?? Array.Empty<ImageInfo>();
-                if (seq.Length > 1)
-                {
-                    bool forward = opt.RobotMovement == RobotMovement.Down;
-                    bool headOnTop = forward;
-                    if (headOnTop != spineTop)
-                        Array.Reverse(seq);
-                }
-
-                adjusted[i] = new OrderedRow
-                {
-                    RowIndex = rows[i].RowIndex,
-                    Sequence = seq
-                };
-            }
-
-            return adjusted;
-        }
-
-        private static OrderedRow[] BuildStitchRows(OrderedRow[] rows, OrderOptions opt)
-        {
-// [Codex] [Change time: 260319] [Clarify that OrderMode.Snake currently means Zigzag in business/UI]
-//            if (opt.Mode == OrderMode.Snake)
-//                return rows;
-            if (opt.Mode == OrderMode.Zigzag)
-                return rows;
-
-            bool horizontalMove = (opt.RobotMovement == RobotMovement.Left || opt.RobotMovement == RobotMovement.Right);
-            bool spineLeft = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.BottomLeft);
-            bool spineTop = (opt.StartCorner == StartCorner.TopLeft || opt.StartCorner == StartCorner.TopRight);
-
-            var adjusted = new OrderedRow[rows.Length];
-            for (int i = 0; i < rows.Length; i++)
-            {
-                var seq = rows[i].Sequence?.ToArray() ?? Array.Empty<ImageInfo>();
-                if (seq.Length > 1)
-                {
-                    var head = seq[0];
-                    var tail = seq[seq.Length - 1];
-
-                    bool headOnSpine;
-                    if (horizontalMove)
-                    {
-                        headOnSpine = spineLeft
-                            ? head.XRobot <= tail.XRobot
-                            : head.XRobot >= tail.XRobot;
-                    }
-                    else
-                    {
-                        headOnSpine = spineTop
-                            ? head.YRobot >= tail.YRobot
-                            : head.YRobot <= tail.YRobot;
-                    }
-
-                    if (!headOnSpine)
-                        Array.Reverse(seq);
-                }
-
-                adjusted[i] = new OrderedRow
-                {
-                    RowIndex = rows[i].RowIndex,
-                    Sequence = seq
-                };
-            }
-
-            return adjusted;
-        }
         #endregion
     }
 

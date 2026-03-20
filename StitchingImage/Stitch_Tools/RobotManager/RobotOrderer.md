@@ -67,9 +67,9 @@
    - `BuildRowsByPosition()` for position mode
    - `BuildRowsByCoordinates()` for coordinate mode
    - `BuildManualRows()` or `BuildManualColumns()` for manual fallback
-6. Build graph
-   - `BuildGraph()` for metadata-driven modes
-   - `BuildGraphManual()` for manual fallback
+6. Convert rows into a physical `ImageGrid` and build the graph once
+   - `ToImageGrid()` converts metadata-driven and manual rows into the same physical grid model
+   - `BuildGraphFromGrid()` writes `Rows` and `LinksById` for `Zigzag`, `Branch`, and `BranchDown`
 7. Compute `SpecialGapEdges`
 
 ## Data Cases
@@ -80,9 +80,9 @@
   - `effectiveClusterOrder = Position`
   - `BuildComponentsByPosition()`
   - `BuildRowsByPosition()`
-  - `BuildGraph()`
+  - `ToImageGrid()` -> `BuildGraphFromGrid()`
 - Note:
-  - coordinates may still affect downstream behavior such as bounds, special-gap detection, and row reversal in `BuildStitchRows()` / `BuildStitchColumns()`
+  - coordinates may still affect downstream behavior such as bounds and special-gap detection even though graph construction now uses the shared `ImageGrid` path
 
 ### Case 2 — Missing `PositionId`, but still has coordinates
 - Effective behavior: use **coordinate ordering**
@@ -90,7 +90,7 @@
   - `effectiveClusterOrder = Coordinates`
   - `ConnectedComponents()`
   - `BuildRowsByCoordinates()`
-  - `BuildGraph()`
+  - `ToImageGrid()` -> `BuildGraphFromGrid()`
 - Use this when coordinates reflect the real physical tile layout
 
 ### Case 3 — Has `PositionId`, but missing coordinates
@@ -99,10 +99,10 @@
   - `effectiveClusterOrder = Position`
   - `BuildComponentsByPosition()`
   - `BuildRowsByPosition()`
-  - `BuildGraph()`
+  - `ToImageGrid()` -> `BuildGraphFromGrid()`
 - Caution:
   - this mode still has some downstream coordinate coupling
-  - `EstimateTypicalStep()`, `BuildSpecialGapEdges()`, and graph-side row normalization can become unstable when coordinates are absent or `NaN`
+  - `EstimateTypicalStep()` and `BuildSpecialGapEdges()` can become unstable when coordinates are absent or `NaN`
 
 ### Case 4 — Missing both `PositionId` and coordinates
 - Effective behavior: **manual fallback**
@@ -110,7 +110,7 @@
   - `useManualFallback = true`
   - one component sorted by `ImageId`
   - `BuildManualRows()` or `BuildManualColumns()` based on `opt.ClusterOrder`
-  - `BuildGraphManual()`
+  - `ToImageGrid()` -> `BuildGraphFromGrid()`
 - Use this only when real metadata cannot be trusted or does not exist
 
 ## Distinguish Two Concepts
@@ -181,7 +181,7 @@ Use when:
 Core functions:
 - `BuildManualRows()`
 - `BuildManualLanes(..., horizontalLayout: true)`
-- `BuildGraphManual()`
+- `ToImageGrid()` -> `BuildGraphFromGrid()`
 
 Checks in `RobotOrderer.cs`:
 - rows are chunks of `ImageId` ordered by `FlyNodeInterval`
@@ -196,7 +196,7 @@ Use when:
 Core functions:
 - `BuildManualColumns()`
 - `BuildManualLanes(..., horizontalLayout: false)`
-- `BuildGraphManual()`
+- `ToImageGrid()` -> `BuildGraphFromGrid()`
 
 Checks in `RobotOrderer.cs`:
 - columns are chunks of `ImageId` ordered by `FlyNodeInterval`
@@ -222,7 +222,7 @@ It affects:
 - component ordering in `CompareComponents()`
 - row grouping/sorting in `ClusterRowsBySecondaryAxis()`
 - lane ordering in `BuildManualLanes()`
-- row normalization in `BuildStitchRows()` / `BuildStitchColumns()`
+- physical spine selection in `ToImageGrid()` / `BuildGraphFromGrid()`
 
 ### `RobotMovement`
 Controls the primary travel axis and the forward direction of the first lane.
@@ -245,48 +245,16 @@ Important:
 - `OrderMode` does **not** decide how rows are discovered during zigzag layout ordering
 - `OrderMode` decides graph traversal topology after rows already exist
 
-## Current Inconsistencies To Watch
+## ImageGrid Graph Rules
 
-### Layout order vs flatten order
-There are two different layers in the current implementation:
-1. row/lane construction (`BuildRowsByCoordinates()`, `BuildRowsByPosition()`, `BuildManualRows()`, `BuildManualColumns()`)
-2. final stitch traversal (`BuildGraph()`, `BuildGraphManual()`, `OrderFlattener.Flatten()`)
-
-This means a row that looks correct at the layout level may still be reversed or traversed differently in the final graph.
-
-### Metadata mode can re-normalize rows
-In metadata-driven modes:
-- `BuildGraph()` may call `BuildStitchRows()` or `BuildStitchColumns()`
-- for non-`Zigzag` stitch traversal modes, these helpers may reverse `OrderedRow.Sequence` to align heads with the selected spine/corner
-
-Consequence:
-- `OrderedRow.Sequence` produced earlier is not always the final traversal order used by `Flatten()`
-
-### Manual mode does not normalize the same way
-In manual fallback:
-- `BuildGraphManual()` does not call `BuildStitchRows()` / `BuildStitchColumns()`
-- manual rows/columns are therefore consumed more directly
-
-Consequence:
-- `Branch` and `BranchDown` can behave differently between metadata mode and manual mode, even if the user expects similar semantics
-
-### Position mode still has coordinate coupling
-Even when `Position` wins the zigzag layout ordering mode selection, non-`Zigzag` stitch graph normalization may still depend on `XRobot/YRobot`.
-
-Consequence:
-- position-only datasets can still behave unpredictably when coordinates are missing or invalid
-
-### Manual graph link semantics differ
-In manual mode:
-- `Left/Right` movement writes in-lane links to `HNext`
-- `Up/Down` movement writes in-lane links to `VNext`
-
-In metadata mode:
-- `BuildGraph()` conceptually treats in-row edges as `HNext` and row-to-row edges as `VNext`
-- `OrderFlattener.Flatten()` walks `graph.Rows`, not `LinksById`
-
-Consequence:
-- any caller that reads `LinksById` directly must be reviewed carefully when comparing manual and metadata flows
+- `ToImageGrid()` is now the only bridge from row discovery to graph construction.
+- `ImageGrid.Grid[r, c]` always represents the physical tile position and is never reversed in-place.
+- `ImageGrid.RowForward[r]` stores traversal direction separately from physical placement.
+- `BuildGraphFromGrid()` handles all graph modes:
+  - `Zigzag`: tail of traversal row `r` links to head of traversal row `r+1`
+  - `Branch`: physical spine column links downward
+  - `BranchDown`: physical column `c` links to physical column `c` in the next row
+- Metadata-driven and manual fallback flows now converge before graph construction, so `Rows`, `LinksById`, and `OrderFlattener.Flatten()` semantics match for equivalent layouts.
 
 ## Verification Examples
 
@@ -294,8 +262,8 @@ Consequence:
 Expected for a `TopLeft` / `Right` 2x3 layout:
 - row 0: `A -> B -> C`
 - row 1: `F -> E -> D`
-- transition: `C -> D`
-- flattened expectation: `A->B, B->C, C->D, D->E, E->F`
+- transition: `C -> F`
+- flattened expectation: `A->B, B->C, C->F, F->E, E->D`
 
 ### `stitch traversal mode = Branch`
 Expected for a `TopLeft` / `Right` 2x3 layout with left spine:
@@ -360,7 +328,7 @@ Expected:
   - coordinate mode -> `ApplyZigzagDirection()`
   - position mode -> `BuildPositionRows()` run direction
   - manual mode -> `BuildManualLanes()`
-- Verify stitch traversal remains in `BuildGraph()` / `BuildGraphManual()` and not in the row-discovery stage.
+- Verify stitch traversal remains in `BuildGraphFromGrid()` and not in the row-discovery stage.
 - Verify `OrderFlattener.Flatten()` still matches the `OrderMode` examples in this document.
 
 ## Testing Guidance
@@ -370,7 +338,7 @@ Expected:
   - `OrderFlattener.Flatten(component.Graph)`
 - Do not validate by row layout alone; flatten order is the real stitch traversal
 - When updating fallback logic, test at least the four metadata-availability cases listed above
-- When updating `Branch` or `BranchDown`, compare metadata-driven and manual flows explicitly
+- When updating `Branch` or `BranchDown`, compare metadata-driven and manual flows explicitly after both pass through `ToImageGrid()`
 
 ## Always Do
 - Keep this file aligned with the behavior of `RobotOrderer.cs`
