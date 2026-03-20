@@ -60,9 +60,19 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             }
 
             var allPts = _data.Components.SelectMany(c => c.Points).ToArray();
-            var hasMissingLayoutData = allPts.Any(p => !p.PositionId.HasValue || double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot));
+// [Codex] [Change time: 260320] [Drive visualization from inferred physical/traversal rows instead of implicit normalized row order]
+//            var hasMissingLayoutData = allPts.Any(p => !p.PositionId.HasValue || double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot));
+//            var useVirtualLayout = hasMissingLayoutData;
+//            var virtualCoords = useVirtualLayout ? BuildVirtualCoordinates(_data.Components) : new Dictionary<int, PointF>();
+            var hasMissingLayoutData = allPts.Any(p => double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot));
             var useVirtualLayout = hasMissingLayoutData;
-            var virtualCoords = useVirtualLayout ? BuildVirtualCoordinates(_data.Components) : new Dictionary<int, PointF>();
+            var componentVisuals = _data.Components
+                .OrderBy(c => c.ComponentIndex)
+                .Select(c => BuildComponentVisualization(c, useVirtualLayout))
+                .ToArray();
+            var virtualCoords = useVirtualLayout
+                ? BuildVirtualCoordinates(componentVisuals)
+                : new Dictionary<int, PointF>();
             var bounds = useVirtualLayout
                 ? ComputeVirtualBounds(allPts, virtualCoords)
                 : Bounds2D.FromPoints(allPts);
@@ -150,15 +160,17 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             using (var zigzagLayoutPen = CreateArrowPen(Color.FromArgb(220, Color.DodgerBlue), 2.2f))
             using (var stitchTraversePen = CreateArrowPen(Color.FromArgb(220, Color.Red), 2.6f))
             {
-                foreach (var comp in _data.Components.OrderBy(c => c.ComponentIndex))
+                foreach (var visual in componentVisuals)
                 {
+                    var comp = visual.Component;
                     var graph = comp.Graph;
                     if (graph == null || graph.LinksById == null) continue;
 
                     var byId = (comp.Points ?? Array.Empty<ImageInfo>()).ToDictionary(p => p.ImageId);
                     var indexById = BuildTraversalIndexById(graph);
 
-                    DrawLayoutDirectionArrows(g, graph, map, zigzagLayoutPen);
+                    DrawPhysicalLayoutCues(g, visual, map);
+                    DrawLayoutDirectionArrows(g, visual, map, zigzagLayoutPen);
                     DrawStitchTraversalArrows(g, graph, byId, map, stitchTraversePen);
                     DrawComponentNodes(g, comp, map, brPoint, brText, indexById, useVirtualLayout);
                     //DrawTraversalLegend(g, comp, brText);
@@ -241,11 +253,20 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             }
         }
 
-        private static void DrawLayoutDirectionArrows(Graphics g, OrderGraph graph, Func<ImageInfo, PointF> map, Pen zigzagLayoutPen)
+// [Codex] [Change time: 260320] [Render traversal arrows from row traversal while physical layout is drawn separately]
+//        private static void DrawLayoutDirectionArrows(Graphics g, OrderGraph graph, Func<ImageInfo, PointF> map, Pen zigzagLayoutPen)
+        private static void DrawLayoutDirectionArrows(Graphics g, ComponentVisualization visual, Func<ImageInfo, PointF> map, Pen zigzagLayoutPen)
         {
-            foreach (var row in graph?.Rows ?? Array.Empty<OrderedRow>())
+            foreach (var row in visual?.Rows ?? Array.Empty<VisualRow>())
             {
-                var sequence = row.Sequence ?? Array.Empty<ImageInfo>();
+                var sequence = row.TraversalSequence ?? Array.Empty<ImageInfo>();
+                if (sequence.Length == 0)
+                    continue;
+
+                var head = map(sequence[0]);
+                using (var markerBrush = new SolidBrush(Color.FromArgb(220, row.IsForward ? Color.DodgerBlue : Color.MediumPurple)))
+                    g.FillEllipse(markerBrush, head.X - 5f, head.Y - 5f, 10f, 10f);
+
                 if (sequence.Length < 2)
                     continue;
 
@@ -254,16 +275,15 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     var from = map(sequence[i]);
                     var to = map(sequence[i + 1]);
                     var offset = ComputePerpendicularOffset(from, to, 8f);
-                    g.DrawLine(zigzagLayoutPen, OffsetPoint(from, offset), OffsetPoint(to, offset));
+                    DrawArrowSegment(g, zigzagLayoutPen, OffsetPoint(from, offset), OffsetPoint(to, offset), 0f);
                 }
             }
 
-            // [Codex] [Change time: 260319] [Add square zigzag connectors between lanes so vertical down/up layout is visible]
-            var rows = graph?.Rows ?? Array.Empty<OrderedRow>();
+            var rows = visual?.Rows ?? Array.Empty<VisualRow>();
             for (int i = 0; i < rows.Length - 1; i++)
             {
-                var current = rows[i]?.Sequence ?? Array.Empty<ImageInfo>();
-                var next = rows[i + 1]?.Sequence ?? Array.Empty<ImageInfo>();
+                var current = rows[i]?.TraversalSequence ?? Array.Empty<ImageInfo>();
+                var next = rows[i + 1]?.TraversalSequence ?? Array.Empty<ImageInfo>();
                 if (current.Length == 0 || next.Length == 0)
                     continue;
 
@@ -345,39 +365,250 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private static PointF OffsetPoint(PointF point, PointF offset)
             => new PointF(point.X + offset.X, point.Y + offset.Y);
 
-        private static Dictionary<int, PointF> BuildVirtualCoordinates(IEnumerable<OrderComponent> components)
+        private static Dictionary<int, PointF> BuildVirtualCoordinates(IEnumerable<ComponentVisualization> visuals)
         {
             var result = new Dictionary<int, PointF>();
-            if (components == null)
+            if (visuals == null)
                 return result;
 
-            int fallbackIndex = 0;
-            foreach (var comp in components)
+            float componentOffset = 0f;
+            foreach (var visual in visuals)
             {
-                var rows = comp?.Graph?.Rows ?? Array.Empty<OrderedRow>();
+                var rows = visual?.Rows ?? Array.Empty<VisualRow>();
+                var maxCols = Math.Max(1, rows.Length == 0 ? 1 : rows.Max(r => r.PhysicalSequence?.Length ?? 0));
                 for (int r = 0; r < rows.Length; r++)
                 {
-                    var seq = rows[r].Sequence ?? Array.Empty<ImageInfo>();
-                    for (int c = 0; c < seq.Length; c++)
+                    var physical = rows[r].PhysicalSequence ?? Array.Empty<ImageInfo>();
+                    for (int c = 0; c < physical.Length; c++)
                     {
-                        var node = seq[c];
-                        if (node == null) continue;
-                        var vertical = comp?.Graph != null && (comp.Graph.RobotMovement == RobotMovement.Up || comp.Graph.RobotMovement == RobotMovement.Down);
-                        result[node.ImageId] = vertical ? new PointF(r, -c) : new PointF(c, -r);
+                        var node = physical[c];
+                        if (node == null)
+                            continue;
+
+                        result[node.ImageId] = visual.IsVertical
+                            ? new PointF(componentOffset + r, -c)
+                            : new PointF(componentOffset + c, -r);
                     }
                 }
 
-                foreach (var p in comp?.Points ?? Array.Empty<ImageInfo>())
+                foreach (var p in visual?.Component?.Points ?? Array.Empty<ImageInfo>())
                 {
                     if (!result.ContainsKey(p.ImageId))
+                        result[p.ImageId] = new PointF(componentOffset, 0f);
+                }
+
+                componentOffset += maxCols + 2f;
+            }
+
+            return result;
+        }
+
+
+// [Codex] [Change time: 260320] [Add visualization helpers that separate physical row layout from traversal arrows]
+        private sealed class ComponentVisualization
+        {
+            public OrderComponent Component { get; set; }
+            public bool IsVertical { get; set; }
+            public VisualRow[] Rows { get; set; }
+            public Dictionary<int, int> ColumnById { get; set; }
+            public HashSet<int> SpineIds { get; set; }
+        }
+
+        private sealed class VisualRow
+        {
+            public ImageInfo[] TraversalSequence { get; set; }
+            public ImageInfo[] PhysicalSequence { get; set; }
+            public bool IsForward { get; set; }
+        }
+
+        private static ComponentVisualization BuildComponentVisualization(OrderComponent comp, bool forceVirtualLayout)
+        {
+            var graph = comp?.Graph;
+            var traversalRows = graph?.Rows ?? Array.Empty<OrderedRow>();
+            var isVertical = graph != null && (graph.RobotMovement == RobotMovement.Up || graph.RobotMovement == RobotMovement.Down);
+            var rows = traversalRows.Select(row => new VisualRow
+            {
+                TraversalSequence = row?.Sequence ?? Array.Empty<ImageInfo>(),
+                PhysicalSequence = Array.Empty<ImageInfo>(),
+                IsForward = true
+            }).ToArray();
+            var columnById = new Dictionary<int, int>();
+            var spineIds = new HashSet<int>();
+
+            if (!forceVirtualLayout)
+            {
+                for (int r = 0; r < rows.Length; r++)
+                {
+                    rows[r].PhysicalSequence = SortByPhysicalAxis(rows[r].TraversalSequence, isVertical);
+                    rows[r].IsForward = IsForward(rows[r].TraversalSequence, isVertical);
+                    for (int c = 0; c < rows[r].PhysicalSequence.Length; c++)
                     {
-                        result[p.ImageId] = new PointF(fallbackIndex, 0);
-                        fallbackIndex++;
+                        var node = rows[r].PhysicalSequence[c];
+                        if (node != null)
+                            columnById[node.ImageId] = c;
+                    }
+                }
+            }
+            else if (graph?.Mode == OrderMode.BranchDown)
+            {
+                BuildBranchDownVirtualLayout(rows, graph, columnById, spineIds);
+            }
+            else
+            {
+                for (int r = 0; r < rows.Length; r++)
+                {
+                    rows[r].PhysicalSequence = rows[r].TraversalSequence.ToArray();
+                    rows[r].IsForward = true;
+                    for (int c = 0; c < rows[r].PhysicalSequence.Length; c++)
+                    {
+                        var node = rows[r].PhysicalSequence[c];
+                        if (node != null)
+                            columnById[node.ImageId] = c;
                     }
                 }
             }
 
-            return result;
+            if (graph?.Mode == OrderMode.Branch)
+            {
+                foreach (var row in rows)
+                {
+                    var spineNode = row.TraversalSequence.FirstOrDefault();
+                    if (spineNode != null)
+                        spineIds.Add(spineNode.ImageId);
+                }
+            }
+            else if (graph?.Mode == OrderMode.BranchDown)
+            {
+                foreach (var kv in graph.LinksById.Where(kv => kv.Value?.VNext.HasValue == true))
+                    spineIds.Add(kv.Key);
+            }
+
+            return new ComponentVisualization
+            {
+                Component = comp,
+                IsVertical = isVertical,
+                Rows = rows,
+                ColumnById = columnById,
+                SpineIds = spineIds
+            };
+        }
+
+        private static ImageInfo[] SortByPhysicalAxis(IEnumerable<ImageInfo> sequence, bool isVertical)
+        {
+            var nodes = (sequence ?? Array.Empty<ImageInfo>()).Where(n => n != null).ToArray();
+            return isVertical
+                ? nodes.OrderBy(n => n.YRobot).ToArray()
+                : nodes.OrderBy(n => n.XRobot).ToArray();
+        }
+
+        private static bool IsForward(IReadOnlyList<ImageInfo> sequence, bool isVertical)
+        {
+            if (sequence == null || sequence.Count < 2)
+                return true;
+
+            var first = sequence[0];
+            var last = sequence[sequence.Count - 1];
+            return isVertical ? first.YRobot <= last.YRobot : first.XRobot <= last.XRobot;
+        }
+
+        private static void BuildBranchDownVirtualLayout(VisualRow[] rows, OrderGraph graph, Dictionary<int, int> columnById, HashSet<int> spineIds)
+        {
+            if (rows.Length == 0)
+                return;
+
+            rows[0].PhysicalSequence = rows[0].TraversalSequence.ToArray();
+            rows[0].IsForward = true;
+            for (int c = 0; c < rows[0].PhysicalSequence.Length; c++)
+            {
+                var node = rows[0].PhysicalSequence[c];
+                if (node != null)
+                    columnById[node.ImageId] = c;
+            }
+
+            for (int r = 1; r < rows.Length; r++)
+            {
+                var physical = new ImageInfo[Math.Max(rows[r].TraversalSequence.Length, columnById.Count == 0 ? 0 : columnById.Values.Max() + 1)];
+                foreach (var kv in graph?.LinksById ?? new Dictionary<int, NodeLinks>())
+                {
+                    if (kv.Value == null || !kv.Value.VNext.HasValue)
+                        continue;
+
+                    if (!columnById.TryGetValue(kv.Key, out var col))
+                        continue;
+
+                    var node = rows[r].TraversalSequence.FirstOrDefault(x => x != null && x.ImageId == kv.Value.VNext.Value);
+                    if (node != null)
+                    {
+                        if (col >= physical.Length)
+                            Array.Resize(ref physical, col + 1);
+                        physical[col] = node;
+                        columnById[node.ImageId] = col;
+                        spineIds.Add(node.ImageId);
+                    }
+                }
+
+                int nextCol = 0;
+                foreach (var node in rows[r].TraversalSequence)
+                {
+                    if (node == null || columnById.ContainsKey(node.ImageId))
+                        continue;
+
+                    while (nextCol < physical.Length && physical[nextCol] != null)
+                        nextCol++;
+                    if (nextCol >= physical.Length)
+                        Array.Resize(ref physical, nextCol + 1);
+                    physical[nextCol] = node;
+                    columnById[node.ImageId] = nextCol;
+                    nextCol++;
+                }
+
+                rows[r].PhysicalSequence = physical.Where(x => x != null).ToArray();
+                rows[r].IsForward = !ReferenceEquals(rows[r].PhysicalSequence, rows[r].TraversalSequence) && rows[r].TraversalSequence.Length > 1
+                    ? rows[r].TraversalSequence.First().ImageId == rows[r].PhysicalSequence.First().ImageId
+                    : true;
+            }
+        }
+
+        private static void DrawPhysicalLayoutCues(Graphics g, ComponentVisualization visual, Func<ImageInfo, PointF> map)
+        {
+            using (var rowPen = new Pen(Color.FromArgb(80, Color.DarkGray), 1.2f) { DashStyle = DashStyle.Dash })
+            using (var spinePen = new Pen(Color.FromArgb(160, Color.ForestGreen), 1.6f) { DashStyle = DashStyle.Dot })
+            using (var alignPen = new Pen(Color.FromArgb(100, Color.DarkOrange), 1.1f) { DashStyle = DashStyle.Dot })
+            {
+                foreach (var row in visual?.Rows ?? Array.Empty<VisualRow>())
+                {
+                    var physical = row.PhysicalSequence ?? Array.Empty<ImageInfo>();
+                    for (int i = 0; i < physical.Length - 1; i++)
+                    {
+                        if (physical[i] == null || physical[i + 1] == null)
+                            continue;
+                        g.DrawLine(rowPen, map(physical[i]), map(physical[i + 1]));
+                    }
+                }
+
+                if (visual?.Component?.Graph?.Mode == OrderMode.BranchDown)
+                {
+                    foreach (var group in visual.ColumnById.GroupBy(kv => kv.Value))
+                    {
+                        var pts = group.Select(kv => visual.Component.Points.FirstOrDefault(p => p.ImageId == kv.Key))
+                            .Where(p => p != null)
+                            .OrderBy(p => visual.IsVertical ? p.XRobot : p.YRobot)
+                            .ToArray();
+                        for (int i = 0; i < pts.Length - 1; i++)
+                            g.DrawLine(alignPen, map(pts[i]), map(pts[i + 1]));
+                    }
+                }
+
+                if (visual?.SpineIds != null && visual.SpineIds.Count > 1)
+                {
+                    var spinePts = visual.Component.Points
+                        .Where(p => visual.SpineIds.Contains(p.ImageId))
+                        .OrderBy(p => visual.IsVertical ? p.XRobot : p.YRobot)
+                        .ToArray();
+                    for (int i = 0; i < spinePts.Length - 1; i++)
+                        g.DrawLine(spinePen, map(spinePts[i]), map(spinePts[i + 1]));
+                }
+            }
         }
 
         private static PointF GetVirtualPoint(ImageInfo info, Dictionary<int, PointF> coords)
@@ -463,14 +694,14 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
             if (_data?.Components == null || _data.Components.Length == 0)
             {
-                statusLabelTraversal.Text = "Traversal legend: Blue = layout order, Red = stitch traversal.";
+                statusLabelTraversal.Text = "Traversal legend: Gray = physical layout, Blue = row traversal, Red = stitch traversal.";
                 return;
             }
 
             var graph = _data.Components[0]?.Graph;
             var modeLabel = GetBusinessModeLabel(graph?.Mode ?? OrderMode.Branch);
             var movementLabel = graph == null ? "-" : $"-> {graph.RobotMovement}";
-            statusLabelTraversal.Text = $"Traversal legend: Blue = layout order, Red = stitch traversal ({modeLabel}). Start/movement: {movementLabel}.";
+            statusLabelTraversal.Text = $"Traversal legend: Gray = physical layout, Blue = row traversal, Red = stitch traversal ({modeLabel}). Start/movement: {movementLabel}.";
         }
 
     }
