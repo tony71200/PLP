@@ -87,6 +87,41 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             _matchConfig.ManualOffsetVerticalTy = (double)nudVTy.Value;
         }
 
+// [Codex] [Change time: 260320] [Replace raw LinksById edge lists with traversal-aware horizontal edges and physical-column-aware vertical labels]
+//        private void BuildEdgeLists()
+//        {
+//            _horizontalEdges = new List<EdgeInfo>();
+//            _verticalEdges = new List<EdgeInfo>();
+//
+//            if (_data?.Components == null)
+//                return;
+//
+//            foreach (var comp in _data.Components)
+//            {
+//                if (comp.Graph?.LinksById == null || comp.Points == null)
+//                    continue;
+//                var distanceX = comp.EstimateDistanceX;
+//                var distanceY = comp.EstimateDistanceY;
+//                var byId = comp.Points.ToDictionary(p => p.ImageId);
+//                foreach (var kv in comp.Graph.LinksById)
+//                {
+//                    var fromId = kv.Key;
+//                    var link = kv.Value;
+//                    if (!byId.TryGetValue(fromId, out var from))
+//                        continue;
+//
+//                    if (link.HNext.HasValue && byId.TryGetValue(link.HNext.Value, out var toH))
+//                    {
+//                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, toH, distanceX, distanceY));
+//                    }
+//
+//                    if (link.VNext.HasValue && byId.TryGetValue(link.VNext.Value, out var toV))
+//                    {
+//                        _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV, distanceX, distanceY));
+//                    }
+//                }
+//            }
+//        }
         private void BuildEdgeLists()
         {
             _horizontalEdges = new List<EdgeInfo>();
@@ -97,33 +132,65 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
             foreach (var comp in _data.Components)
             {
-                if (comp.Graph?.LinksById == null || comp.Points == null)
+                if (comp.Graph == null || comp.Points == null)
                     continue;
+
+                var graph = comp.Graph;
                 var distanceX = comp.EstimateDistanceX;
                 var distanceY = comp.EstimateDistanceY;
                 var byId = comp.Points.ToDictionary(p => p.ImageId);
-                foreach (var kv in comp.Graph.LinksById)
+                var placementById = BuildPlacementById(comp);
+
+                foreach (var row in graph.Rows ?? Array.Empty<OrderedRow>())
+                {
+                    var traversal = (row?.Sequence ?? Array.Empty<ImageInfo>()).Where(x => x != null).ToArray();
+                    for (int i = 0; i < traversal.Length - 1; i++)
+                    {
+                        var from = traversal[i];
+                        var to = traversal[i + 1];
+                        var detail = DescribeHorizontalEdge(placementById, from.ImageId, to.ImageId);
+                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, to, distanceX, distanceY, detail));
+                    }
+                }
+
+                foreach (var kv in graph.LinksById ?? new Dictionary<int, NodeLinks>())
                 {
                     var fromId = kv.Key;
                     var link = kv.Value;
-                    if (!byId.TryGetValue(fromId, out var from))
+                    if (link == null || !link.VNext.HasValue)
                         continue;
 
-                    if (link.HNext.HasValue && byId.TryGetValue(link.HNext.Value, out var toH))
-                    {
-                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, from, toH, distanceX, distanceY));
-                    }
+                    if (!byId.TryGetValue(fromId, out var from) || !byId.TryGetValue(link.VNext.Value, out var toV))
+                        continue;
 
-                    if (link.VNext.HasValue && byId.TryGetValue(link.VNext.Value, out var toV))
-                    {
-                        _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV, distanceX, distanceY));
-                    }
+                    var detail = DescribeVerticalEdge(graph, placementById, fromId, toV.ImageId);
+                    _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, from, toV, distanceX, distanceY, detail));
                 }
             }
         }
 
+// [Codex] [Change time: 260320] [Preserve combo selection when edge lists are rebuilt after graph/layout updates]
+//        private void BindEdgeCombos()
+//        {
+//            cmbHorizontal.DataSource = null;
+//            cmbVertical.DataSource = null;
+//
+//            cmbHorizontal.DisplayMember = nameof(EdgeInfo.Label);
+//            cmbVertical.DisplayMember = nameof(EdgeInfo.Label);
+//
+//            cmbHorizontal.DataSource = _horizontalEdges;
+//            cmbVertical.DataSource = _verticalEdges;
+//
+//            _selectedHorizontal = cmbHorizontal.SelectedItem as EdgeInfo;
+//            _selectedVertical = cmbVertical.SelectedItem as EdgeInfo;
+//            UpdateRobotInfo(_selectedHorizontal, txtHRobotDelta, txtHRobotDist);
+//            UpdateRobotInfo(_selectedVertical, txtVRobotDelta, txtVRobotDist);
+//        }
         private void BindEdgeCombos()
         {
+            var previousHorizontal = _selectedHorizontal;
+            var previousVertical = _selectedVertical;
+
             cmbHorizontal.DataSource = null;
             cmbVertical.DataSource = null;
 
@@ -133,10 +200,190 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             cmbHorizontal.DataSource = _horizontalEdges;
             cmbVertical.DataSource = _verticalEdges;
 
-            _selectedHorizontal = cmbHorizontal.SelectedItem as EdgeInfo;
-            _selectedVertical = cmbVertical.SelectedItem as EdgeInfo;
+            _selectedHorizontal = SelectMatchingEdge(cmbHorizontal, _horizontalEdges, previousHorizontal);
+            _selectedVertical = SelectMatchingEdge(cmbVertical, _verticalEdges, previousVertical);
             UpdateRobotInfo(_selectedHorizontal, txtHRobotDelta, txtHRobotDist);
             UpdateRobotInfo(_selectedVertical, txtVRobotDelta, txtVRobotDist);
+        }
+
+        private EdgeInfo SelectMatchingEdge(ComboBox comboBox, List<EdgeInfo> edges, EdgeInfo previous)
+        {
+            if (comboBox == null || edges == null || edges.Count == 0)
+                return null;
+
+            var match = previous == null
+                ? edges[0]
+                : edges.FirstOrDefault(edge => edge.IsSamePair(previous)) ?? edges[0];
+            comboBox.SelectedItem = match;
+            return match;
+        }
+
+        private Dictionary<int, EdgePlacement> BuildPlacementById(OrderComponent comp)
+        {
+            var result = new Dictionary<int, EdgePlacement>();
+            var graph = comp?.Graph;
+            var rows = graph?.Rows ?? Array.Empty<OrderedRow>();
+            if (rows.Length == 0)
+                return result;
+
+            var isVerticalLayout = graph.RobotMovement == RobotMovement.Up || graph.RobotMovement == RobotMovement.Down;
+            var hasCoordinates = (comp.Points ?? Array.Empty<ImageInfo>()).All(p => p != null && !double.IsNaN(p.XRobot) && !double.IsNaN(p.YRobot));
+
+            for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++)
+            {
+                var traversal = (rows[rowIndex]?.Sequence ?? Array.Empty<ImageInfo>()).Where(x => x != null).ToArray();
+                var physical = hasCoordinates
+                    ? SortByPhysicalAxis(traversal, isVerticalLayout)
+                    : traversal.ToArray();
+
+                for (int colIndex = 0; colIndex < physical.Length; colIndex++)
+                {
+                    var node = physical[colIndex];
+                    result[node.ImageId] = new EdgePlacement(rowIndex, colIndex, physical.Length);
+                }
+            }
+
+            if (graph.Mode == OrderMode.BranchDown)
+                AlignBranchDownPlacements(rows, graph, result);
+
+            return result;
+        }
+
+// [Codex] [Change time: 260320] [Rebuild BranchDown row placements per row so column labels follow VNext physical-column links]
+//        private void AlignBranchDownPlacements(OrderedRow[] rows, OrderGraph graph, Dictionary<int, EdgePlacement> placementById)
+//        {
+//            if (rows == null || rows.Length < 2 || graph?.LinksById == null)
+//                return;
+//
+//            for (int rowIndex = 1; rowIndex < rows.Length; rowIndex++)
+//            {
+//                var traversal = (rows[rowIndex]?.Sequence ?? Array.Empty<ImageInfo>()).Where(x => x != null).ToArray();
+//                var physical = new ImageInfo[Math.Max(traversal.Length, placementById.Count == 0 ? 0 : placementById.Values.Max(p => p.ColumnIndex) + 1)];
+//
+//                foreach (var kv in graph.LinksById)
+//                {
+//                    if (kv.Value == null || !kv.Value.VNext.HasValue)
+//                        continue;
+//
+//                    if (!placementById.TryGetValue(kv.Key, out var parentPlacement) || parentPlacement.RowIndex != rowIndex - 1)
+//                        continue;
+//
+//                    var node = traversal.FirstOrDefault(x => x.ImageId == kv.Value.VNext.Value);
+//                    if (node == null)
+//                        continue;
+//
+//                    if (parentPlacement.ColumnIndex >= physical.Length)
+//                        Array.Resize(ref physical, parentPlacement.ColumnIndex + 1);
+//                    physical[parentPlacement.ColumnIndex] = node;
+//                }
+//
+//                int nextCol = 0;
+//                foreach (var node in traversal)
+//                {
+//                    if (placementById.ContainsKey(node.ImageId))
+//                        continue;
+//
+//                    while (nextCol < physical.Length && physical[nextCol] != null)
+//                        nextCol++;
+//                    if (nextCol >= physical.Length)
+//                        Array.Resize(ref physical, nextCol + 1);
+//                    physical[nextCol] = node;
+//                    nextCol++;
+//                }
+//
+//                var compact = physical.Where(x => x != null).ToArray();
+//                for (int colIndex = 0; colIndex < compact.Length; colIndex++)
+//                    placementById[compact[colIndex].ImageId] = new EdgePlacement(rowIndex, colIndex, compact.Length);
+//            }
+//        }
+        private void AlignBranchDownPlacements(OrderedRow[] rows, OrderGraph graph, Dictionary<int, EdgePlacement> placementById)
+        {
+            if (rows == null || rows.Length < 2 || graph?.LinksById == null)
+                return;
+
+            for (int rowIndex = 1; rowIndex < rows.Length; rowIndex++)
+            {
+                var traversal = (rows[rowIndex]?.Sequence ?? Array.Empty<ImageInfo>()).Where(x => x != null).ToArray();
+                var physical = new ImageInfo[Math.Max(traversal.Length, placementById.Count == 0 ? 0 : placementById.Values.Max(p => p.ColumnIndex) + 1)];
+                var currentRowIds = new HashSet<int>(traversal.Select(node => node.ImageId));
+
+                foreach (var currentRowId in currentRowIds)
+                    placementById.Remove(currentRowId);
+
+                foreach (var kv in graph.LinksById)
+                {
+                    if (kv.Value == null || !kv.Value.VNext.HasValue)
+                        continue;
+
+                    if (!placementById.TryGetValue(kv.Key, out var parentPlacement) || parentPlacement.RowIndex != rowIndex - 1)
+                        continue;
+
+                    var node = traversal.FirstOrDefault(x => x.ImageId == kv.Value.VNext.Value);
+                    if (node == null)
+                        continue;
+
+                    if (parentPlacement.ColumnIndex >= physical.Length)
+                        Array.Resize(ref physical, parentPlacement.ColumnIndex + 1);
+                    physical[parentPlacement.ColumnIndex] = node;
+                    placementById[node.ImageId] = new EdgePlacement(rowIndex, parentPlacement.ColumnIndex, traversal.Length);
+                }
+
+                int nextCol = 0;
+                foreach (var node in traversal)
+                {
+                    if (placementById.ContainsKey(node.ImageId))
+                        continue;
+
+                    while (nextCol < physical.Length && physical[nextCol] != null)
+                        nextCol++;
+                    if (nextCol >= physical.Length)
+                        Array.Resize(ref physical, nextCol + 1);
+                    physical[nextCol] = node;
+                    placementById[node.ImageId] = new EdgePlacement(rowIndex, nextCol, traversal.Length);
+                    nextCol++;
+                }
+
+                var compact = physical.Where(x => x != null).ToArray();
+                for (int colIndex = 0; colIndex < compact.Length; colIndex++)
+                    placementById[compact[colIndex].ImageId] = new EdgePlacement(rowIndex, colIndex, compact.Length);
+            }
+        }
+
+        private static ImageInfo[] SortByPhysicalAxis(IEnumerable<ImageInfo> sequence, bool isVerticalLayout)
+        {
+            var nodes = (sequence ?? Array.Empty<ImageInfo>()).Where(n => n != null).ToArray();
+            return isVerticalLayout
+                ? nodes.OrderBy(n => n.YRobot).ToArray()
+                : nodes.OrderBy(n => n.XRobot).ToArray();
+        }
+
+        private static string DescribeHorizontalEdge(Dictionary<int, EdgePlacement> placementById, int fromId, int toId)
+        {
+            if (placementById != null
+                && placementById.TryGetValue(fromId, out var from)
+                && placementById.TryGetValue(toId, out var to)
+                && from.RowIndex == to.RowIndex)
+            {
+                return $"Traversal row {from.RowIndex + 1}, step {from.ColumnIndex + 1}->{to.ColumnIndex + 1}";
+            }
+
+            return "Traversal link";
+        }
+
+        private static string DescribeVerticalEdge(OrderGraph graph, Dictionary<int, EdgePlacement> placementById, int fromId, int toId)
+        {
+            if (placementById == null
+                || !placementById.TryGetValue(fromId, out var from)
+                || !placementById.TryGetValue(toId, out var to))
+            {
+                return graph?.Mode == OrderMode.BranchDown ? "Physical column link" : "Inter-row link";
+            }
+
+            if (graph?.Mode == OrderMode.BranchDown)
+                return $"Physical column {from.ColumnIndex + 1}, row {from.RowIndex + 1}->{to.RowIndex + 1}";
+            if (graph?.Mode == OrderMode.Branch)
+                return $"Spine row {from.RowIndex + 1}->{to.RowIndex + 1}";
+            return $"Traversal hop row {from.RowIndex + 1}->{to.RowIndex + 1}";
         }
 
         private void UpdateModeUi()
@@ -748,9 +995,31 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             return value;
         }
 
+// [Codex] [Change time: 260320] [Expand edge metadata so combo labels explain traversal-vs-physical comparisons after graph refactor]
+//        private sealed class EdgeInfo
+//        {
+//            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistX, double estimateDistY)
+//            {
+//                ComponentIndex = componentIndex;
+//                Direction = direction;
+//                From = from;
+//                To = to;
+//                EstimateDistanceX = estimateDistX;
+//                EstimateDistanceY = estimateDistY;
+//
+//            }
+//
+//            public int ComponentIndex { get; }
+//            public EdgeDir Direction { get; }
+//            public ImageInfo From { get; }
+//            public ImageInfo To { get; }
+//            public string Label => $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId}";
+//            public double EstimateDistanceX { get; }
+//            public double EstimateDistanceY { get; }
+//        }
         private sealed class EdgeInfo
         {
-            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistX, double estimateDistY)
+            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistX, double estimateDistY, string detail)
             {
                 ComponentIndex = componentIndex;
                 Direction = direction;
@@ -758,16 +1027,44 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 To = to;
                 EstimateDistanceX = estimateDistX;
                 EstimateDistanceY = estimateDistY;
-
+                Detail = detail;
             }
 
             public int ComponentIndex { get; }
             public EdgeDir Direction { get; }
             public ImageInfo From { get; }
             public ImageInfo To { get; }
-            public string Label => $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId}";
+            public string Detail { get; }
+            public string Label => string.IsNullOrWhiteSpace(Detail)
+                ? $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId}"
+                : $"C{ComponentIndex}: {From.ImageId} -> {To.ImageId} ({Detail})";
             public double EstimateDistanceX { get; }
             public double EstimateDistanceY { get; }
+
+            public bool IsSamePair(EdgeInfo other)
+            {
+                if (other == null)
+                    return false;
+
+                return ComponentIndex == other.ComponentIndex
+                    && Direction == other.Direction
+                    && From?.ImageId == other.From?.ImageId
+                    && To?.ImageId == other.To?.ImageId;
+            }
+        }
+
+        private sealed class EdgePlacement
+        {
+            public EdgePlacement(int rowIndex, int columnIndex, int rowLength)
+            {
+                RowIndex = rowIndex;
+                ColumnIndex = columnIndex;
+                RowLength = rowLength;
+            }
+
+            public int RowIndex { get; }
+            public int ColumnIndex { get; }
+            public int RowLength { get; }
         }
 
         private void UpdateRobotInfo(EdgeInfo edge, TextBox deltaBox, TextBox distBox)
