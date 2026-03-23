@@ -150,8 +150,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
                     if (link.HNext.HasValue && byId.TryGetValue(fromId, out var fromH) && byId.TryGetValue(link.HNext.Value, out var toH))
                     {
-                        var detail = DescribeHorizontalEdge(placementById, fromId, toH.ImageId);
-                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, fromH, toH, distanceX, distanceY, detail));
+                        var horizontalDetail = DescribeHorizontalEdge(placementById, fromId, toH.ImageId);
+                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, fromH, toH, distanceX, distanceY, horizontalDetail));
                     }
 
                     if (!link.VNext.HasValue)
@@ -160,8 +160,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     if (!byId.TryGetValue(fromId, out var fromV) || !byId.TryGetValue(link.VNext.Value, out var toV))
                         continue;
 
-                    var detail = DescribeVerticalEdge(graph, placementById, fromId, toV.ImageId);
-                    _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, fromV, toV, distanceX, distanceY, detail));
+                    var verticalDetail = DescribeVerticalEdge(graph, placementById, fromId, toV.ImageId);
+                    _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, fromV, toV, distanceX, distanceY, verticalDetail));
                 }
             }
         }

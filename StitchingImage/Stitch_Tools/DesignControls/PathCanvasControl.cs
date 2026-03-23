@@ -270,9 +270,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
             foreach (var comp in traversalComponents ?? Array.Empty<TraversalComponent>())
             {
-                foreach (var row in comp?.Graph?.Rows ?? Array.Empty<OrderedRow>())
+                foreach (var row in comp?.Graph?.Matrix ?? Array.Empty<IReadOnlyList<ImageInfo>>())
                 {
-                    foreach (var node in row?.Sequence ?? Array.Empty<ImageInfo>())
+                    foreach (var node in row ?? Array.Empty<ImageInfo>())
                     {
                         if (node != null && !result.ContainsKey(node.ImageId))
                             result[node.ImageId] = new PointF(componentOffset++, 0);
