@@ -272,8 +272,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 if (imgA.Empty() || imgB.Empty())
                     return;
 
-                double tx;
-                double ty;
+                double tx = manualTx;
+                double ty = manualTy;
                 double thetaRad = 0;
                 double overlapPercent = 0;
 
