@@ -653,7 +653,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
         private static Mat LoadPreviewMat(string path, double maxMegapix, out double scale)
         {
-            var img = Cv2.ImRead(path, ImreadModes.Color);
+            var img = ImageRead.ReadImage(path, ImreadModes.Color);
             if (img.Empty())
             {
                 scale = 1;

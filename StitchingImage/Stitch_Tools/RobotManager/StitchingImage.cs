@@ -681,7 +681,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var (mode, factor) = SelectReducedMode(desiredScale);
 
-            using (var tmp = Cv2.ImRead(path, mode))
+            using (var tmp = ImageRead.ReadImage(path, mode))
             {
                 if (tmp.Empty()) throw new FileNotFoundException("Cannot read image", path);
 
@@ -706,13 +706,13 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
         private static Size EstimateOriginalSize(string path)
         {
-            using (var m8 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale8))
+            using (var m8 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale8))
                 if (!m8.Empty()) return new Size(m8.Cols * 8, m8.Rows * 8);
-            using (var m4 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale4))
+            using (var m4 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale4))
                 if (!m4.Empty()) return new Size(m4.Cols * 4, m4.Rows * 4);
-            using (var m2 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale2))
+            using (var m2 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale2))
                 if (!m2.Empty()) return new Size(m2.Cols * 2, m2.Rows * 2);
-            using (var g = Cv2.ImRead(path, ImreadModes.Grayscale))
+            using (var g = ImageRead.ReadImage(path, ImreadModes.Grayscale))
                 if (!g.Empty()) return new Size(g.Cols, g.Rows);
             return new Size(0, 0);
         }
