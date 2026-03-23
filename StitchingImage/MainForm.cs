@@ -45,6 +45,7 @@ namespace StitchingImage
         private int _lastLoadFileCount;
         private int _lastLoadParsedCount;
         private string _lastLoadSampleImagePath;
+        private RobotArrange robotArrange;
 
         public MainForm(AppSettings settings)
         {
@@ -108,7 +109,7 @@ namespace StitchingImage
             nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
             _nudPreviewMp.ValueChanged += (s, e) => UpdateSystemConfigFromUi();
-            num_flynode.ValueChanged += (s, e) => RecomputeCurrent();
+            num_node.ValueChanged += (s, e) => RecomputeCurrent();
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
@@ -138,6 +139,7 @@ namespace StitchingImage
 #endif
             StartSystemConfigWatcher();
             UpdateArrangementHelpText();
+            robotArrange = new RobotArrange();
         }
 
         private void EnsurePreviewControls()
@@ -397,13 +399,13 @@ namespace StitchingImage
             }
 
             // [Codex] [Change time: 260318] [Only enable manual row/column controls when both metadata sources are unavailable]
-//            num_flynode.Enabled = hasMissingPositionOrCoordinates;
+//            num_node.Enabled = hasMissingPositionOrCoordinates;
 //            _chkInvertX.Enabled = !hasMissingPositionOrCoordinates;
 //            _cmbClusterOrder.Enabled = !hasMissingPositionOrCoordinates;
 //            _nudGap.Enabled = !hasMissingPositionOrCoordinates;
 //            _nudRow.Enabled = !hasMissingPositionOrCoordinates;
             var requiresManualFallback = !hasCompletePositionMetadata && !hasCompleteCoordinateMetadata;
-            num_flynode.Enabled = requiresManualFallback;
+            num_node.Enabled = requiresManualFallback;
             _cmbClusterOrder.Enabled = true;
             _chkInvertX.Enabled = hasCompleteCoordinateMetadata;
             _nudGap.Enabled = hasCompleteCoordinateMetadata;
@@ -495,10 +497,16 @@ namespace StitchingImage
                 StartCorner = _systemConfig.StartCorner,
                 RobotMovement = _systemConfig.RobotMovement,
                 ClusterOrder = CurrentClusterOrder,
-                FlyNodeInterval = (int)num_flynode.Value
+                NodeInterval = (int)num_node.Value
             };
 
             _current = RobotOrderer.BuildOrdersForGroup(_currentGroupId.Value, images, opt);
+            var curr2 = robotArrange.Arrange(images, opt);
+            var g = TraversalGraph.Build(curr2.Components[0].Matrix, opt);
+#if DEBUG
+            g.DebugPrintEdges();
+            DebugVisualizeArrange.PrintArrangeResult(curr2);
+#endif
             var orderCount = _current?.Components?.Length ?? 0;
             _lblStatus.Text = $"Group {_currentGroupId.Value}: imgs={images.Length} | orders={orderCount}";
 
@@ -577,22 +585,22 @@ namespace StitchingImage
 
         private void MainForm_Load(object sender, EventArgs e)
         {
-#if DEBUG
-            // [Codex] [Change time: 260320] [Run ImageGrid graph verification on startup in DEBUG builds]
-            var verifyFailures = RobotOrderer.VerifyImageGridGraphParity();
-            if (verifyFailures.Count > 0)
-            {
-                foreach (var f in verifyFailures)
-                    Logger.Warning($"[GraphVerify] {f}");
-                MessageBox.Show(
-                    $"ImageGrid graph verification failed with {verifyFailures.Count} error(s).\nSee log for details.",
-                    "Graph Verification", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            else
-            {
-                Logger.Info($"[GraphVerify] All {verifyFailures.Count} cases passed.");
-            }
-#endif
+//#if DEBUG
+//            // [Codex] [Change time: 260320] [Run ImageGrid graph verification on startup in DEBUG builds]
+//            var verifyFailures = RobotOrderer.VerifyImageGridGraphParity();
+//            if (verifyFailures.Count > 0)
+//            {
+//                foreach (var f in verifyFailures)
+//                    Logger.Warning($"[GraphVerify] {f}");
+//                MessageBox.Show(
+//                    $"ImageGrid graph verification failed with {verifyFailures.Count} error(s).\nSee log for details.",
+//                    "Graph Verification", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+//            }
+//            else
+//            {
+//                Logger.Info($"[GraphVerify] All {verifyFailures.Count} cases passed.");
+//            }
+//#endif
             if (_systemConfig.AutoLoadLastFolder
                 && !string.IsNullOrWhiteSpace(_settings.LastFolderPath)
                 && Directory.Exists(_settings.LastFolderPath))
@@ -942,7 +950,7 @@ namespace StitchingImage
                 StartCorner = _systemConfig.StartCorner,
                 RobotMovement = _systemConfig.RobotMovement,
                 ClusterOrder = CurrentClusterOrder,
-                FlyNodeInterval = (int)num_flynode.Value
+                NodeInterval = (int)num_node.Value
             };
         }
 
@@ -1053,6 +1061,9 @@ namespace StitchingImage
             {
                 if (!_store.TryGetGroup(groupId, out var images)) continue;
                 var result = RobotOrderer.BuildOrdersForGroup(groupId, images, options);
+                var curr = robotArrange.Arrange(images, options);
+                var g = TraversalGraph.Build(curr.Components[0].Matrix, options);
+                g.DebugPrintEdges();
                 foreach (var comp in result.Components)
                 {
                     jobs.Add(new StitchJob

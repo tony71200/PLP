@@ -10,7 +10,7 @@ namespace StitchingImage.Stitch_Tools.Utils
 {
     public static class FilenameParser
     {
-        private const string DefaultRegex = @"CameraImage(?<id>\d+)_(?<position>\d+|none|nan)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?|none|nan)_(?<x>-?\d+(?:\.\d+)?|none|nan)(?:\.\w+)$";
+        private const string DefaultRegex = @"CameraImage(?<id>\d+)_(?<position>\d+|nan)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?|nan)_(?<x>-?\d+(?:\.\d+)?|nan)(?:\.\w+)$";
         // [Codex] [Change time: 260318] [Centralize consistent missing-value defaults for optional position/x/y fields]
         private static readonly int? MissingPositionId = null;
         private const double MissingCoordinate = double.NaN;
@@ -56,12 +56,12 @@ namespace StitchingImage.Stitch_Tools.Utils
             {
                 ["group_id"] = @"(?<group>\d+)",
                 ["group"] = @"(?<group>\d+)",
-                ["index"] = @"(?<id>\d+)",
                 ["position"] = @"(?<position>\d+|none|nan)",
                 ["id"] = @"(?<id>\d+)",
                 ["image_id"] = @"(?<id>\d+)",
                 ["x"] = @"(?<x>-?\d+(?:\.\d+)?|none|nan)",
                 ["y"] = @"(?<y>-?\d+(?:\.\d+)?|none|nan)",
+                ["extension"] = @"(?:\.\w+)$",
             };
 
             var sb = new StringBuilder("^");

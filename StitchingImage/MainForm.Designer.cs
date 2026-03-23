@@ -55,7 +55,7 @@
             this.label6 = new System.Windows.Forms.Label();
             this.label7 = new System.Windows.Forms.Label();
             this.label8 = new System.Windows.Forms.Label();
-            this.num_flynode = new System.Windows.Forms.NumericUpDown();
+            this.num_node = new System.Windows.Forms.NumericUpDown();
             this.IP_panel = new System.Windows.Forms.Panel();
             this._btnOpenConfigLocation = new System.Windows.Forms.Button();
             this.run_btn = new System.Windows.Forms.Button();
@@ -122,7 +122,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudRow)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudGap)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.num_flynode)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.num_node)).BeginInit();
             this.IP_panel.SuspendLayout();
             this.tabControlMain.SuspendLayout();
             this.tabPage1.SuspendLayout();
@@ -331,7 +331,7 @@
             this.tableLayoutPanel1.Controls.Add(this.label6, 0, 4);
             this.tableLayoutPanel1.Controls.Add(this.label7, 2, 4);
             this.tableLayoutPanel1.Controls.Add(this.label8, 4, 4);
-            this.tableLayoutPanel1.Controls.Add(this.num_flynode, 5, 4);
+            this.tableLayoutPanel1.Controls.Add(this.num_node, 5, 4);
             this.tableLayoutPanel1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableLayoutPanel1.Location = new System.Drawing.Point(268, 3);
             this.tableLayoutPanel1.Name = "tableLayoutPanel1";
@@ -594,25 +594,25 @@
             this.label8.TabIndex = 18;
             this.label8.Text = "Items / row-col";
             // 
-            // num_flynode
+            // num_node
             // 
-            this.num_flynode.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.num_flynode.Enabled = false;
-            this.num_flynode.Location = new System.Drawing.Point(218, 123);
-            this.num_flynode.Maximum = new decimal(new int[] {
+            this.num_node.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.num_node.Enabled = false;
+            this.num_node.Location = new System.Drawing.Point(218, 123);
+            this.num_node.Maximum = new decimal(new int[] {
             100000,
             0,
             0,
             0});
-            this.num_flynode.Minimum = new decimal(new int[] {
+            this.num_node.Minimum = new decimal(new int[] {
             1,
             0,
             0,
             0});
-            this.num_flynode.Name = "num_flynode";
-            this.num_flynode.Size = new System.Drawing.Size(38, 22);
-            this.num_flynode.TabIndex = 19;
-            this.num_flynode.Value = new decimal(new int[] {
+            this.num_node.Name = "num_node";
+            this.num_node.Size = new System.Drawing.Size(38, 22);
+            this.num_node.TabIndex = 19;
+            this.num_node.Value = new decimal(new int[] {
             11,
             0,
             0,
@@ -1227,7 +1227,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.nudAlpha)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudRow)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this._nudGap)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.num_flynode)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.num_node)).EndInit();
             this.IP_panel.ResumeLayout(false);
             this.IP_panel.PerformLayout();
             this.tabControlMain.ResumeLayout(false);
@@ -1337,6 +1337,6 @@
         private System.Windows.Forms.ComboBox _cmbProtocolSamples;
         private System.Windows.Forms.Button _btnSendToAh01;
         private System.Windows.Forms.Label label8;
-        private System.Windows.Forms.NumericUpDown num_flynode;
+        private System.Windows.Forms.NumericUpDown num_node;
     }
 }

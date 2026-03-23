@@ -12,6 +12,13 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     // =======================================================
     public static class RobotOrderer
     {
+        //private static ImageInfo[,] transform(ImageInfo[,] imageMatrix)
+        //{
+        //    // TODO: Transform matrix from Array [r][c] to Array[c][r]
+        //    if (imageMatrix == null) return null;
+
+
+        //}
         public static OrderedGroupResult BuildOrdersForGroup(int groupId, ImageInfo[] images, OrderOptions opt)
         {
             if (images == null) throw new ArgumentNullException(nameof(images));
@@ -26,9 +33,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
 
             // [Codex] [Change time: 260318] [Prefer available metadata and only enter manual row/column fallback when both metadata sources are missing]
-//            var hasMissingCoordinates = images.Any(i => double.IsNaN(i.XRobot) || double.IsNaN(i.YRobot));
-//            var hasMissingPosition = images.Any(i => !i.PositionId.HasValue);
-//            var shouldUseFlyNode = hasMissingCoordinates || hasMissingPosition;
+
             var hasCoordinateMetadata = images.All(i => !double.IsNaN(i.XRobot) && !double.IsNaN(i.YRobot));
             var hasPositionMetadata = images.All(i => i.PositionId.HasValue);
             var useManualFallback = !hasCoordinateMetadata && !hasPositionMetadata;
@@ -511,7 +516,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         private static OrderedRow[] BuildManualRows(ImageInfo[] pts, OrderOptions opt)
         {
             var sorted = pts.OrderBy(p => p.ImageId).ToArray();
-            var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+            var interval = Math.Max(1, opt?.NodeInterval ?? 11);
             var rowGroups = ChunkByInterval(sorted, interval);
             return BuildManualLanes(rowGroups, opt, horizontalLayout: true);
         }
@@ -519,7 +524,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         private static OrderedRow[] BuildManualColumns(ImageInfo[] pts, OrderOptions opt)
         {
             var sorted = pts.OrderBy(p => p.ImageId).ToArray();
-            var interval = Math.Max(1, opt?.FlyNodeInterval ?? 11);
+            var interval = Math.Max(1, opt?.NodeInterval ?? 11);
             var columnGroups = ChunkByInterval(sorted, interval);
             return BuildManualLanes(columnGroups, opt, horizontalLayout: false);
         }
@@ -886,14 +891,14 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var manualCombos = new[]
             {
-                new { Name = "Manual TopLeft Right", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Right, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
-                new { Name = "Manual TopLeft Down", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Down, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows },
-                new { Name = "Manual TopRight Left", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Left, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
-                new { Name = "Manual TopRight Down", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Down, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows },
-                new { Name = "Manual BottomLeft Right", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Right, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
-                new { Name = "Manual BottomLeft Up", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Up, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows },
-                new { Name = "Manual BottomRight Left", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Left, ClusterOrder = ClusterOrderMode.ManualRow, FlyNodeInterval = manualCols },
-                new { Name = "Manual BottomRight Up", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Up, ClusterOrder = ClusterOrderMode.ManualColumn, FlyNodeInterval = manualRows }
+                new { Name = "Manual TopLeft Right", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Right, ClusterOrder = ClusterOrderMode.ManualRow, NodeInterval = manualCols },
+                new { Name = "Manual TopLeft Down", StartCorner = StartCorner.TopLeft, RobotMovement = RobotMovement.Down, ClusterOrder = ClusterOrderMode.ManualColumn, NodeInterval = manualRows },
+                new { Name = "Manual TopRight Left", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Left, ClusterOrder = ClusterOrderMode.ManualRow, NodeInterval = manualCols },
+                new { Name = "Manual TopRight Down", StartCorner = StartCorner.TopRight, RobotMovement = RobotMovement.Down, ClusterOrder = ClusterOrderMode.ManualColumn, NodeInterval = manualRows },
+                new { Name = "Manual BottomLeft Right", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Right, ClusterOrder = ClusterOrderMode.ManualRow, NodeInterval = manualCols },
+                new { Name = "Manual BottomLeft Up", StartCorner = StartCorner.BottomLeft, RobotMovement = RobotMovement.Up, ClusterOrder = ClusterOrderMode.ManualColumn, NodeInterval = manualRows },
+                new { Name = "Manual BottomRight Left", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Left, ClusterOrder = ClusterOrderMode.ManualRow, NodeInterval = manualCols },
+                new { Name = "Manual BottomRight Up", StartCorner = StartCorner.BottomRight, RobotMovement = RobotMovement.Up, ClusterOrder = ClusterOrderMode.ManualColumn, NodeInterval = manualRows }
             };
 
             var positionCombos = new[]
@@ -921,7 +926,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         StartCorner = combo.StartCorner,
                         RobotMovement = combo.RobotMovement,
                         ClusterOrder = ClusterOrderMode.Coordinates,
-                        FlyNodeInterval = combo.FlyNodeInterval
+                        NodeInterval = combo.NodeInterval
                     };
                     var metadataModel = CreateCoordinateVerificationModel(groupId++, manualRows, manualCols, metadataOptions);
                     var manualOptions = new OrderOptions
@@ -930,7 +935,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         StartCorner = combo.StartCorner,
                         RobotMovement = combo.RobotMovement,
                         ClusterOrder = combo.ClusterOrder,
-                        FlyNodeInterval = combo.FlyNodeInterval
+                        NodeInterval = combo.NodeInterval
                     };
                     var manualModel = CreateManualVerificationModel(groupId++, manualRows, manualCols, manualOptions);
                     yield return new IllustrationVerificationLayout(
@@ -952,7 +957,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         StartCorner = combo.StartCorner,
                         RobotMovement = combo.RobotMovement,
                         ClusterOrder = ClusterOrderMode.Position,
-                        FlyNodeInterval = manualCols
+                        NodeInterval = manualCols
                     };
                     var metadataModel = CreatePositionVerificationModel(groupId++, manualRows, manualCols, metadataOptions);
                     var manualOptions = new OrderOptions
@@ -963,7 +968,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         ClusterOrder = (combo.RobotMovement == RobotMovement.Left || combo.RobotMovement == RobotMovement.Right)
                             ? ClusterOrderMode.ManualRow
                             : ClusterOrderMode.ManualColumn,
-                        FlyNodeInterval = (combo.RobotMovement == RobotMovement.Left || combo.RobotMovement == RobotMovement.Right) ? manualCols : manualRows
+                        NodeInterval = (combo.RobotMovement == RobotMovement.Left || combo.RobotMovement == RobotMovement.Right) ? manualCols : manualRows
                     };
                     var manualModel = CreateManualVerificationModel(groupId++, manualRows, manualCols, manualOptions);
                     yield return new IllustrationVerificationLayout(
@@ -1045,7 +1050,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
 
             var rowForward = new bool[baseLanes.Count];
-            for (int laneIndex = 0; laneIndex < baseLanes.Count; laneIndex++)
+            for (int laneIndex = 0; laneIndex < baseLanes.Count -1; laneIndex++)
             {
                 var traversal = baseLanes[laneIndex].ToList();
                 bool laneForward = (laneIndex % 2 == 0) ? firstLaneForward : !firstLaneForward;
