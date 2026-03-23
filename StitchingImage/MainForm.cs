@@ -58,6 +58,8 @@ namespace StitchingImage
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
             _txtFilenamePattern.Text = _filenamePattern;
             _txtFilenamePattern.ReadOnly = true;
+            // [Codex] [Change time: 260323] [Restore persisted manual NodeInterval into the UI control]
+            num_node.Value = Math.Max(num_node.Minimum, Math.Min(num_node.Maximum, (decimal)_settings.NodeInterval));
             // [Codex] [Change time: 260319] [Stop treating layout zigzag toggle as stitch traversal mode]
 //            _chkZigzagByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
             _chkLayoutZigzag.CheckedChanged += (s, e) => UpdateArrangementHelpText();
@@ -109,7 +111,13 @@ namespace StitchingImage
             nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
             _nudPreviewMp.ValueChanged += (s, e) => UpdateSystemConfigFromUi();
-            num_node.ValueChanged += (s, e) => RecomputeCurrent();
+            num_node.ValueChanged += (s, e) =>
+            {
+                // [Codex] [Change time: 260323] [Persist NodeInterval whenever the manual interval control changes]
+                _settings.NodeInterval = (int)num_node.Value;
+                _settings.Save();
+                RecomputeCurrent();
+            };
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
@@ -520,7 +528,7 @@ namespace StitchingImage
             _canvas.SetHideAxesWhenNoCoordinates(_current.Components
                 .SelectMany(c => c.Points ?? Array.Empty<ImageInfo>())
                 .Any(p => double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot)));
-            _canvas.SetData(_current);
+            _canvas.SetData(curr2, _current);
             _offsetPreview.SetData(_current);
         }
 
