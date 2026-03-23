@@ -274,6 +274,27 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public (double StepX, double StepY) TypicalStep {  get; set; }
     }
 
+    // [Codex] [Change time: 260323] [Introduce traversal-first runtime result types built from RobotArrange + TraversalGraph]
+    public sealed class TraversalComponent
+    {
+        public int ComponentIndex { get; set; }
+        public ImageInfo[] Points { get; set; }
+        public Bounds2D Bounds { get; set; }
+        public TraversalGraph Graph { get; set; }
+        public double EstimateDistanceX { get; set; }
+        public double EstimateDistanceY { get; set; }
+        public HashSet<(int AId, int BId)> SpecialGapEdges { get; set; }
+        public ArrangeComponent ArrangeComponent { get; set; }
+    }
+
+    // [Codex] [Change time: 260323] [Introduce traversal-first runtime result types built from RobotArrange + TraversalGraph]
+    public sealed class TraversalBatchResult
+    {
+        public int GroupId { get; set; }
+        public TraversalComponent[] Components { get; set; }
+        public double EstimateDistance { get; set; } = 0.0;
+    }
+
     public enum LinkDirection
     {
         None = 0,

@@ -24,7 +24,8 @@ namespace StitchingImage
     {
         private readonly AppSettings _settings;
         private readonly ImageStore _store = new ImageStore();
-        private OrderedGroupResult _current;
+        private ArrangeBatchResult _currentArrange;
+        private TraversalBatchResult _currentTraversal;
         private int? _currentGroupId;
         private int? _requestedGroupId;
         private string _lastFolder;
@@ -371,7 +372,8 @@ namespace StitchingImage
         {
             _lastFolder = folder;
             _store.Clear();
-            _current = null;
+            _currentArrange = null;
+            _currentTraversal = null;
             _currentGroupId = null;
 
             var invertX = _chkInvertX.Checked;
@@ -508,28 +510,28 @@ namespace StitchingImage
                 NodeInterval = (int)num_node.Value
             };
 
-            _current = RobotOrderer.BuildOrdersForGroup(_currentGroupId.Value, images, opt);
-            var curr2 = robotArrange.Arrange(images, opt);
-            var g = TraversalGraph.Build(curr2.Components[0].Matrix, opt);
+            _currentArrange = robotArrange.Arrange(images, opt);
+            _currentTraversal = TraversalGraph.BuildBatch(_currentGroupId.Value, _currentArrange, opt);
 #if DEBUG
-            g.DebugPrintEdges();
-            DebugVisualizeArrange.PrintArrangeResult(curr2);
+            foreach (var comp in _currentTraversal?.Components ?? Array.Empty<TraversalComponent>())
+                comp.Graph?.DebugPrintEdges();
+            DebugVisualizeArrange.PrintArrangeResult(_currentArrange);
 #endif
-            var orderCount = _current?.Components?.Length ?? 0;
+            var orderCount = _currentTraversal?.Components?.Length ?? 0;
             _lblStatus.Text = $"Group {_currentGroupId.Value}: imgs={images.Length} | orders={orderCount}";
 
-            if (_current == null || _current.Components == null || _current.Components.Length == 0)
+            if (_currentTraversal == null || _currentTraversal.Components == null || _currentTraversal.Components.Length == 0)
             {
                 _canvas.SetData(null);
                 _offsetPreview.SetData(null);
                 return;
             }
 
-            _canvas.SetHideAxesWhenNoCoordinates(_current.Components
+            _canvas.SetHideAxesWhenNoCoordinates(_currentTraversal.Components
                 .SelectMany(c => c.Points ?? Array.Empty<ImageInfo>())
                 .Any(p => double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot)));
-            _canvas.SetData(curr2, _current);
-            _offsetPreview.SetData(_current);
+            _canvas.SetData(_currentArrange, _currentTraversal);
+            _offsetPreview.SetData(_currentTraversal);
         }
 
         private void SelectFolderAndLoad(object sender, EventArgs e)
@@ -1053,7 +1055,7 @@ namespace StitchingImage
         private sealed class StitchJob
         {
             public int GroupId { get; set; }
-            public OrderComponent Component { get; set; }
+            public TraversalComponent Component { get; set; }
         }
 
         private List<StitchJob> BuildJobs(OrderOptions options, int? targetGroupId)
@@ -1068,11 +1070,11 @@ namespace StitchingImage
             foreach (var groupId in groupIds)
             {
                 if (!_store.TryGetGroup(groupId, out var images)) continue;
-                var result = RobotOrderer.BuildOrdersForGroup(groupId, images, options);
-                var curr = robotArrange.Arrange(images, options);
-                var g = TraversalGraph.Build(curr.Components[0].Matrix, options);
-                g.DebugPrintEdges();
-                foreach (var comp in result.Components)
+                var arrange = robotArrange.Arrange(images, options);
+                var traversal = TraversalGraph.BuildBatch(groupId, arrange, options);
+                foreach (var graphComp in traversal.Components ?? Array.Empty<TraversalComponent>())
+                    graphComp.Graph?.DebugPrintEdges();
+                foreach (var comp in traversal.Components ?? Array.Empty<TraversalComponent>())
                 {
                     jobs.Add(new StitchJob
                     {

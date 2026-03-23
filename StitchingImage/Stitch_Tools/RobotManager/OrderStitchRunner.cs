@@ -81,7 +81,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         // ---------------------------
         // 1) TEST 1 ORDER: matching time + stitching time
         // ---------------------------
-        public static OrderRunResult TestOneComponentAndStitch(OrderComponent comp, StitchRunConfig cfg, StitchingImage stitcher, string outputPath)
+        public static OrderRunResult TestOneComponentAndStitch(TraversalComponent comp, StitchRunConfig cfg, StitchingImage stitcher, string outputPath)
         {
             if (comp == null) throw new ArgumentNullException(nameof(comp));
             if (cfg == null) throw new ArgumentNullException(nameof(cfg));
@@ -95,7 +95,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
 
             //var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
-            var edges = EnumerateEdges(comp.Graph).ToList();
+            var edges = TraversalGraph.EnumerateEdges(comp.Graph).ToList();
             if (edges.Count == 0) throw new InvalidOperationException("Graph has no edges (HNext/VNext).");
 
             var edgeResults = new List<EdgeTransform>(edges.Count);
@@ -241,24 +241,5 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             };
         }
 
-        // -------------------------------------------------------
-        // Internal: enumerate edges from LinksById (NO new graph types)
-        // -------------------------------------------------------
-        private static IEnumerable<(int AId, int BId, EdgeDir Direction)> EnumerateEdges(OrderGraph graph)
-        {
-            if (graph?.LinksById == null) yield break;
-
-            foreach (var kv in graph.LinksById)
-            {
-                var a = kv.Key;
-                var link = kv.Value;
-
-                if (link?.HNext.HasValue == true)
-                    yield return (a, link.HNext.Value, EdgeDir.Horizontal);
-
-                if (link?.VNext.HasValue == true)
-                    yield return (a, link.VNext.Value, EdgeDir.Vertical);
-            }
-        }
     }
 }

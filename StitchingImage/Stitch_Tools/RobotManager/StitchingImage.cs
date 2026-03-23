@@ -24,7 +24,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public SaveMode SaveMode { get; set; } = SaveMode.Preview;
         public double ComposeMegapix { get; set; } = 10.0;
         #region Stitching Image
-        public StitchingImageResult Stitch(OrderComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
+        public StitchingImageResult Stitch(TraversalComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
             if (comp == null) throw new ArgumentNullException(nameof(comp));
             if (transforms == null) throw new ArgumentNullException(nameof(transforms));
@@ -39,11 +39,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
             var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
-            var rootId = GuessRootId(comp.Graph, nodes);
+            var rootId = TraversalGraph.GuessRootId(comp.Graph) ?? nodes.Keys.Min();
             if (!nodes.ContainsKey(rootId)) rootId = nodes.Keys.Min();
 
             // adjacency from AId -> list of (BId,dir)
-            var adj = EnumerateEdges(comp.Graph)
+            var adj = TraversalGraph.EnumerateEdges(comp.Graph)
                 .GroupBy(e => e.AId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
@@ -245,7 +245,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         /// Stitch using HALCON gen_projective_mosaic, with the same input/output contract as <see cref="Stitch"/>.
         /// Requires a reference to HalconDotNet.
         /// </summary>
-        public StitchingImageResult StitchHalcon(OrderComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
+        public StitchingImageResult StitchHalcon(TraversalComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
             if (comp == null) throw new ArgumentNullException(nameof(comp));
             if (transforms == null) throw new ArgumentNullException(nameof(transforms));
@@ -263,7 +263,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
             var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
-            var rootId = GuessRootId(comp.Graph, nodes);
+            var rootId = TraversalGraph.GuessRootId(comp.Graph) ?? nodes.Keys.Min();
             if (!nodes.ContainsKey(rootId)) rootId = nodes.Keys.Min();
 
             var imageIdsInOrder = comp.Points.Select(p => p.ImageId).ToList();
@@ -273,7 +273,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var startImage = idxById[rootId];
 
-            var adj = EnumerateEdges(comp.Graph)
+            var adj = TraversalGraph.EnumerateEdges(comp.Graph)
                 .GroupBy(e => e.AId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
@@ -636,30 +636,6 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             source = "cache_horizontal_empty";
             return false;
-        }
-
-        private static IEnumerable<(int AId, int BId, EdgeDir Direction)> EnumerateEdges(OrderGraph graph)
-        {
-            if (graph?.LinksById == null) yield break;
-
-            foreach (var kv in graph.LinksById)
-            {
-                var a = kv.Key;
-                var link = kv.Value;
-
-                if (link?.HNext.HasValue == true)
-                    yield return (a, link.HNext.Value, EdgeDir.Horizontal);
-
-                if (link?.VNext.HasValue == true)
-                    yield return (a, link.VNext.Value, EdgeDir.Vertical);
-            }
-        }
-
-        private static int GuessRootId(OrderGraph graph, Dictionary<int, ImageInfo> nodes)
-        {
-            var head = graph?.Rows?.FirstOrDefault()?.Head;
-            if (head != null) return head.ImageId;
-            return nodes.Keys.Min();
         }
 
         private static Mat FallbackBToA(EdgeDir dir, Size aSize, double prevTheta, double dx, double dy, StitchRunConfig cfg)

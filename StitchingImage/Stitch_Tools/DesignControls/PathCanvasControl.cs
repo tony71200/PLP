@@ -10,7 +10,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 {
     public partial class PathCanvasControl : UserControl
     {
-        private OrderedGroupResult _traversalData;
+        private TraversalBatchResult _traversalData;
         private ArrangeBatchResult _arrangeData;
         private readonly Font _labelFont = new Font("Segoe UI", 9f, FontStyle.Regular);
         private readonly Font _axisFont = new Font("Segoe UI", 8f, FontStyle.Regular);
@@ -51,7 +51,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             InvalidateCanvas();
         }
 
-        public void SetData(OrderedGroupResult data)
+        public void SetData(TraversalBatchResult data)
         {
             // [Codex] [Change time: 260323] [Keep traversal-only overload for backward compatibility]
             _arrangeData = null;
@@ -60,7 +60,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             InvalidateCanvas();
         }
 
-        public void SetData(ArrangeBatchResult arrange, OrderedGroupResult traversal)
+        public void SetData(ArrangeBatchResult arrange, TraversalBatchResult traversal)
         {
             // [Codex] [Change time: 260323] [Accept both ArrangeGraph and TraversalGraph sources for the refactored canvas]
             _arrangeData = arrange;
@@ -84,7 +84,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.Clear(panelCanvas.BackColor);
 
-            var traversalComponents = _traversalData?.Components ?? Array.Empty<OrderComponent>();
+            var traversalComponents = _traversalData?.Components ?? Array.Empty<TraversalComponent>();
             var arrangeComponents = _arrangeData?.Components ?? new List<ArrangeComponent>();
             var allPoints = traversalComponents.SelectMany(c => c?.Points ?? Array.Empty<ImageInfo>())
                 .Concat(arrangeComponents.SelectMany(c => c?.Items ?? Array.Empty<ImageInfo>()))
@@ -138,12 +138,12 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 DrawTraversalSegments(g, traversalComponents, map, -6f);
         }
 
-        private void DrawComponentBoxes(Graphics g, IEnumerable<OrderComponent> components, Func<ImageInfo, PointF> map, bool useVirtualLayout, Dictionary<int, PointF> virtualCoords)
+        private void DrawComponentBoxes(Graphics g, IEnumerable<TraversalComponent> components, Func<ImageInfo, PointF> map, bool useVirtualLayout, Dictionary<int, PointF> virtualCoords)
         {
             using (var penBox = new Pen(Color.FromArgb(180, Color.Gray), 1.6f))
             using (var brLabel = new SolidBrush(Color.FromArgb(220, Color.DimGray)))
             {
-                foreach (var c in components ?? Array.Empty<OrderComponent>())
+                foreach (var c in components ?? Array.Empty<TraversalComponent>())
                 {
                     var points = c?.Points ?? Array.Empty<ImageInfo>();
                     if (points.Length == 0)
@@ -193,14 +193,14 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             }
         }
 
-        private void DrawTraversalSegments(Graphics g, IEnumerable<OrderComponent> components, Func<ImageInfo, PointF> map, float perpendicularOffset)
+        private void DrawTraversalSegments(Graphics g, IEnumerable<TraversalComponent> components, Func<ImageInfo, PointF> map, float perpendicularOffset)
         {
             using (var traversalPen = CreateArrowPen(Color.Red, 2.2f))
             {
-                foreach (var comp in components ?? Array.Empty<OrderComponent>())
+                foreach (var comp in components ?? Array.Empty<TraversalComponent>())
                 {
                     var byId = (comp?.Points ?? Array.Empty<ImageInfo>()).ToDictionary(p => p.ImageId);
-                    foreach (var kv in comp?.Graph?.LinksById ?? new Dictionary<int, NodeLinks>())
+                    foreach (var kv in comp?.Graph?.LinksById ?? new Dictionary<int, Link>())
                     {
                         if (!byId.TryGetValue(kv.Key, out var from))
                             continue;
@@ -246,7 +246,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private static PointF OffsetPoint(PointF point, PointF offset)
             => new PointF(point.X + offset.X, point.Y + offset.Y);
 
-        private static Dictionary<int, PointF> BuildVirtualCoordinates(IEnumerable<ArrangeComponent> arrangeComponents, IEnumerable<OrderComponent> traversalComponents)
+        private static Dictionary<int, PointF> BuildVirtualCoordinates(IEnumerable<ArrangeComponent> arrangeComponents, IEnumerable<TraversalComponent> traversalComponents)
         {
             var result = new Dictionary<int, PointF>();
             float componentOffset = 0f;
@@ -268,7 +268,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 componentOffset += maxCols + 2f;
             }
 
-            foreach (var comp in traversalComponents ?? Array.Empty<OrderComponent>())
+            foreach (var comp in traversalComponents ?? Array.Empty<TraversalComponent>())
             {
                 foreach (var row in comp?.Graph?.Rows ?? Array.Empty<OrderedRow>())
                 {
