@@ -26,12 +26,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         #region Stitching Image
         public StitchingImageResult Stitch(TraversalComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
-            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            ValidateTraversalComponent(comp);
             if (transforms == null) throw new ArgumentNullException(nameof(transforms));
             if (cfg == null) throw new ArgumentNullException(nameof(cfg));
             if (string.IsNullOrWhiteSpace(outPath)) throw new ArgumentNullException(nameof(outPath));
-            if (comp.Graph == null) throw new ArgumentException("Component.Graph is null.");
-            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("Component.Points empty.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? ".");
 
@@ -247,12 +245,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         /// </summary>
         public StitchingImageResult StitchHalcon(TraversalComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
-            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            ValidateTraversalComponent(comp);
             if (transforms == null) throw new ArgumentNullException(nameof(transforms));
             if (cfg == null) throw new ArgumentNullException(nameof(cfg));
             if (string.IsNullOrWhiteSpace(outPath)) throw new ArgumentNullException(nameof(outPath));
-            if (comp.Graph == null) throw new ArgumentException("Component.Graph is null.");
-            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("Component.Points empty.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? ".");
             StitchingImageResult result = null;
@@ -636,6 +632,14 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             source = "cache_horizontal_empty";
             return false;
+        }
+
+        // [Codex] [Change time: 260323] [Make StitchingImage explicitly validate traversal-first runtime inputs before composing images]
+        private static void ValidateTraversalComponent(TraversalComponent comp)
+        {
+            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            if (comp.Graph == null) throw new ArgumentException("TraversalComponent.Graph is null.");
+            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("TraversalComponent.Points empty.");
         }
 
         private static Mat FallbackBToA(EdgeDir dir, Size aSize, double prevTheta, double dx, double dy, StitchRunConfig cfg)
