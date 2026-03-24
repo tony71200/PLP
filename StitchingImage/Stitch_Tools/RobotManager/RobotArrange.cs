@@ -1037,11 +1037,12 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         {
             startId = null;
             var segs = new List<PathSegment>();
-            if (graph == null || graph.ById.Count == 0) return segs;
+            // [Codex] [Change time: 260323] [Replace obsolete ArrangeGraph.ById alias with LinksById]
+            if (graph == null || graph.LinksById.Count == 0) return segs;
 
             // start = node that is never pointed-to (or smallest id fallback)
-            int start = graph.ById.Values.Where(x => !x.Prev.HasValue).Select(x => x.ImageId)
-                .DefaultIfEmpty(graph.ById.Keys.Min())
+            int start = graph.LinksById.Values.Where(x => !x.Prev.HasValue).Select(x => x.ImageId)
+                .DefaultIfEmpty(graph.LinksById.Keys.Min())
                 .Min();
 
             startId = start;
@@ -1052,7 +1053,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             while (true)
             {
                 if (!visited.Add(cur)) break;
-                if (!graph.ById.TryGetValue(cur, out var links)) break;
+                if (!graph.LinksById.TryGetValue(cur, out var links)) break;
                 if (!links.Next.HasValue) break;
 
                 int nxt = links.Next.Value;
@@ -1288,15 +1289,15 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             Console.WriteLine();
             Console.WriteLine("Prev/Next table:");
-            if (comp.Graph == null || comp.Graph.ById.Count == 0)
+            if (comp.Graph == null || comp.Graph.LinksById.Count == 0)
             {
                 Console.WriteLine("<graph empty>");
                 return;
             }
 
-            foreach (var id in comp.Graph.ById.Keys.OrderBy(x => x))
+            foreach (var id in comp.Graph.LinksById.Keys.OrderBy(x => x))
             {
-                var links = comp.Graph.ById[id];
+                var links = comp.Graph.LinksById[id];
                 Console.WriteLine($"{id,3}: Prev={(links.Prev.HasValue ? links.Prev.Value.ToString() : "null"),4}  Next={(links.Next.HasValue ? links.Next.Value.ToString() : "null"),4}");
             }
         }

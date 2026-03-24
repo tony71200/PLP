@@ -46,7 +46,11 @@ namespace StitchingImage.Stitch_Tools.Utils
             if (string.IsNullOrWhiteSpace(pattern))
                 return new Regex(DefaultRegex, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-            var regexPattern = pattern.Contains("<") ? BuildRegexFromTemplate(pattern) : pattern;
+            bool isTemplate = pattern.IndexOf('<') >= 0
+                && pattern.IndexOf('>') >= 0
+                && pattern.IndexOf("(?<", StringComparison.Ordinal) < 0;
+
+            var regexPattern = isTemplate ? BuildRegexFromTemplate(pattern) : pattern;
             return new Regex(regexPattern, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         }
 
@@ -54,6 +58,7 @@ namespace StitchingImage.Stitch_Tools.Utils
         {
             var tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
+                ["prefix"] = @"(?:[^\d]+)", // NEW: match any non-digit prefix right before <id>
                 ["group_id"] = @"(?<group>\d+)",
                 ["group"] = @"(?<group>\d+)",
                 ["position"] = @"(?<position>\d+|none|nan)",
@@ -61,7 +66,8 @@ namespace StitchingImage.Stitch_Tools.Utils
                 ["image_id"] = @"(?<id>\d+)",
                 ["x"] = @"(?<x>-?\d+(?:\.\d+)?|none|nan)",
                 ["y"] = @"(?<y>-?\d+(?:\.\d+)?|none|nan)",
-                ["extension"] = @"(?:\.\w+)$",
+                ["extension"] = @"(?:\.\w+)",
+                ["ignore"] = @"(?:\d+)",
             };
 
             var sb = new StringBuilder("^");

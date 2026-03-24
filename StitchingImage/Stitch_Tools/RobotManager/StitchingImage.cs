@@ -24,14 +24,12 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public SaveMode SaveMode { get; set; } = SaveMode.Preview;
         public double ComposeMegapix { get; set; } = 10.0;
         #region Stitching Image
-        public StitchingImageResult Stitch(OrderComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
+        public StitchingImageResult Stitch(TraversalComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
-            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            ValidateTraversalComponent(comp);
             if (transforms == null) throw new ArgumentNullException(nameof(transforms));
             if (cfg == null) throw new ArgumentNullException(nameof(cfg));
             if (string.IsNullOrWhiteSpace(outPath)) throw new ArgumentNullException(nameof(outPath));
-            if (comp.Graph == null) throw new ArgumentException("Component.Graph is null.");
-            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("Component.Points empty.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? ".");
 
@@ -39,11 +37,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
             var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
-            var rootId = GuessRootId(comp.Graph, nodes);
+            var rootId = TraversalGraph.GuessRootId(comp.Graph) ?? nodes.Keys.Min();
             if (!nodes.ContainsKey(rootId)) rootId = nodes.Keys.Min();
 
             // adjacency from AId -> list of (BId,dir)
-            var adj = EnumerateEdges(comp.Graph)
+            var adj = TraversalGraph.EnumerateEdges(comp.Graph)
                 .GroupBy(e => e.AId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
@@ -245,14 +243,12 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         /// Stitch using HALCON gen_projective_mosaic, with the same input/output contract as <see cref="Stitch"/>.
         /// Requires a reference to HalconDotNet.
         /// </summary>
-        public StitchingImageResult StitchHalcon(OrderComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
+        public StitchingImageResult StitchHalcon(TraversalComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
         {
-            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            ValidateTraversalComponent(comp);
             if (transforms == null) throw new ArgumentNullException(nameof(transforms));
             if (cfg == null) throw new ArgumentNullException(nameof(cfg));
             if (string.IsNullOrWhiteSpace(outPath)) throw new ArgumentNullException(nameof(outPath));
-            if (comp.Graph == null) throw new ArgumentException("Component.Graph is null.");
-            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("Component.Points empty.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? ".");
             StitchingImageResult result = null;
@@ -263,7 +259,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
             var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
-            var rootId = GuessRootId(comp.Graph, nodes);
+            var rootId = TraversalGraph.GuessRootId(comp.Graph) ?? nodes.Keys.Min();
             if (!nodes.ContainsKey(rootId)) rootId = nodes.Keys.Min();
 
             var imageIdsInOrder = comp.Points.Select(p => p.ImageId).ToList();
@@ -273,7 +269,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var startImage = idxById[rootId];
 
-            var adj = EnumerateEdges(comp.Graph)
+            var adj = TraversalGraph.EnumerateEdges(comp.Graph)
                 .GroupBy(e => e.AId)
                 .ToDictionary(g => g.Key, g => g.ToList());
 
@@ -638,28 +634,12 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             return false;
         }
 
-        private static IEnumerable<(int AId, int BId, EdgeDir Direction)> EnumerateEdges(OrderGraph graph)
+        // [Codex] [Change time: 260323] [Make StitchingImage explicitly validate traversal-first runtime inputs before composing images]
+        private static void ValidateTraversalComponent(TraversalComponent comp)
         {
-            if (graph?.LinksById == null) yield break;
-
-            foreach (var kv in graph.LinksById)
-            {
-                var a = kv.Key;
-                var link = kv.Value;
-
-                if (link?.HNext.HasValue == true)
-                    yield return (a, link.HNext.Value, EdgeDir.Horizontal);
-
-                if (link?.VNext.HasValue == true)
-                    yield return (a, link.VNext.Value, EdgeDir.Vertical);
-            }
-        }
-
-        private static int GuessRootId(OrderGraph graph, Dictionary<int, ImageInfo> nodes)
-        {
-            var head = graph?.Rows?.FirstOrDefault()?.Head;
-            if (head != null) return head.ImageId;
-            return nodes.Keys.Min();
+            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            if (comp.Graph == null) throw new ArgumentException("TraversalComponent.Graph is null.");
+            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("TraversalComponent.Points empty.");
         }
 
         private static Mat FallbackBToA(EdgeDir dir, Size aSize, double prevTheta, double dx, double dy, StitchRunConfig cfg)
@@ -701,7 +681,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
             var (mode, factor) = SelectReducedMode(desiredScale);
 
-            using (var tmp = Cv2.ImRead(path, mode))
+            using (var tmp = ImageRead.ReadImage(path, mode))
             {
                 if (tmp.Empty()) throw new FileNotFoundException("Cannot read image", path);
 
@@ -726,13 +706,13 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
         private static Size EstimateOriginalSize(string path)
         {
-            using (var m8 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale8))
+            using (var m8 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale8))
                 if (!m8.Empty()) return new Size(m8.Cols * 8, m8.Rows * 8);
-            using (var m4 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale4))
+            using (var m4 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale4))
                 if (!m4.Empty()) return new Size(m4.Cols * 4, m4.Rows * 4);
-            using (var m2 = Cv2.ImRead(path, ImreadModes.ReducedGrayscale2))
+            using (var m2 = ImageRead.ReadImage(path, ImreadModes.ReducedGrayscale2))
                 if (!m2.Empty()) return new Size(m2.Cols * 2, m2.Rows * 2);
-            using (var g = Cv2.ImRead(path, ImreadModes.Grayscale))
+            using (var g = ImageRead.ReadImage(path, ImreadModes.Grayscale))
                 if (!g.Empty()) return new Size(g.Cols, g.Rows);
             return new Size(0, 0);
         }

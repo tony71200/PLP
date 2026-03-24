@@ -81,6 +81,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public int NodeInterval { get; set; } = 21;
     }
 
+    /// <summary>
+    /// Legacy RobotOrderer component used by the old ordering pipeline.
+    /// Keep this type for compatibility while the traversal-first runtime path uses <see cref="TraversalComponent"/>.
+    /// </summary>
     public sealed class OrderComponent
     {
         public int ComponentIndex { get; set; }
@@ -203,6 +207,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     }
 
 
+    /// <summary>
+    /// Legacy RobotOrderer batch result used by the old ordering pipeline.
+    /// The active runtime traversal flow uses <see cref="TraversalBatchResult"/>.
+    /// </summary>
     public sealed class OrderedGroupResult
     {
         public int GroupId { get; set; }
@@ -272,6 +280,34 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     {
         public List<ArrangeComponent> Components { get; set; }
         public (double StepX, double StepY) TypicalStep {  get; set; }
+    }
+
+    // [Codex] [Change time: 260323] [Introduce traversal-first runtime result types built from RobotArrange + TraversalGraph]
+    /// <summary>
+    /// Active runtime traversal component built from <see cref="ArrangeComponent"/> + <see cref="TraversalGraph"/>.
+    /// Preview/stitch consumers should use this type instead of <see cref="OrderComponent"/>.
+    /// </summary>
+    public sealed class TraversalComponent
+    {
+        public int ComponentIndex { get; set; }
+        public ImageInfo[] Points { get; set; }
+        public Bounds2D Bounds { get; set; }
+        public TraversalGraph Graph { get; set; }
+        public double EstimateDistanceX { get; set; }
+        public double EstimateDistanceY { get; set; }
+        public HashSet<(int AId, int BId)> SpecialGapEdges { get; set; }
+        public ArrangeComponent ArrangeComponent { get; set; }
+    }
+
+    // [Codex] [Change time: 260323] [Introduce traversal-first runtime result types built from RobotArrange + TraversalGraph]
+    /// <summary>
+    /// Active runtime traversal batch result consumed by preview/stitch flows.
+    /// </summary>
+    public sealed class TraversalBatchResult
+    {
+        public int GroupId { get; set; }
+        public TraversalComponent[] Components { get; set; }
+        public double EstimateDistance { get; set; } = 0.0;
     }
 
     public enum LinkDirection

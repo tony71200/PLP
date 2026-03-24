@@ -13,6 +13,7 @@ namespace StitchingImage.Stitch_Tools.Utils
         public string FilenamePattern { get; set; } = string.Empty;
         public StitchingConfig MatchConfig { get; set; } = new StitchingConfig();
         public SystemConfig SystemConfig { get; set; } = new SystemConfig();
+        public int NodeInterval { get; set; } = 21;
 
         public static string SettingsDir =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StitchingOrderViewer48");
@@ -22,6 +23,7 @@ namespace StitchingImage.Stitch_Tools.Utils
         private static string FilenamePatternPath => Path.Combine(SettingsDir, "filename_pattern.txt");
         private static string LegacyMatchConfigPath => Path.Combine(SettingsDir, "match_config.txt");
         public static string SystemConfigPath => Path.Combine(SettingsDir, "system_config.yaml");
+        private static string NodeIntervalPath => Path.Combine(SettingsDir, "node_interval.txt");
 
         public static AppSettings Load()
         {
@@ -44,6 +46,7 @@ namespace StitchingImage.Stitch_Tools.Utils
             s.MatchConfig = LoadMatchConfig();
             s.SystemConfig = LoadSystemConfig();
             s.FilenamePattern = LoadFilenamePattern();
+            s.NodeInterval = LoadNodeInterval();
 
             return s;
         }
@@ -63,6 +66,7 @@ namespace StitchingImage.Stitch_Tools.Utils
             SaveMatchConfig(MatchConfig);
             SaveSystemConfig(SystemConfig);
             SaveFilenamePattern(FilenamePattern);
+            SaveNodeInterval(NodeInterval);
         }
 
         private static string LoadFilenamePattern()
@@ -85,6 +89,38 @@ namespace StitchingImage.Stitch_Tools.Utils
             {
                 Directory.CreateDirectory(SettingsDir);
                 File.WriteAllText(FilenamePatternPath, pattern ?? string.Empty);
+            }
+            catch
+            {
+            }
+        }
+
+        // [Codex] [Change time: 260323] [Persist manual NodeInterval alongside the existing app settings files]
+        private static int LoadNodeInterval()
+        {
+            try
+            {
+                if (File.Exists(NodeIntervalPath))
+                {
+                    var raw = File.ReadAllText(NodeIntervalPath).Trim();
+                    if (int.TryParse(raw, out var value) && value > 0)
+                        return value;
+                }
+            }
+            catch
+            {
+            }
+
+            return 21;
+        }
+
+        // [Codex] [Change time: 260323] [Persist manual NodeInterval alongside the existing app settings files]
+        private static void SaveNodeInterval(int nodeInterval)
+        {
+            try
+            {
+                Directory.CreateDirectory(SettingsDir);
+                File.WriteAllText(NodeIntervalPath, Math.Max(1, nodeInterval).ToString());
             }
             catch
             {

@@ -81,13 +81,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         // ---------------------------
         // 1) TEST 1 ORDER: matching time + stitching time
         // ---------------------------
-        public static OrderRunResult TestOneComponentAndStitch(OrderComponent comp, StitchRunConfig cfg, StitchingImage stitcher, string outputPath)
+        public static OrderRunResult TestOneComponentAndStitch(TraversalComponent comp, StitchRunConfig cfg, StitchingImage stitcher, string outputPath)
         {
-            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            ValidateTraversalComponent(comp);
             if (cfg == null) throw new ArgumentNullException(nameof(cfg));
             if (stitcher == null) throw new ArgumentNullException(nameof(stitcher));
-            if (comp.Graph == null) throw new ArgumentException("Component.Graph is null.");
-            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("Component.Points empty.");
             if (string.IsNullOrWhiteSpace(outputPath)) throw new ArgumentNullException(nameof(outputPath));
 
             Logger.Info($"Start matching component {comp.ComponentIndex} images={comp.Points.Length} method={cfg.MatchCfg.Method}");
@@ -95,7 +93,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var nodes = comp.Points.ToDictionary(p => p.ImageId);
 
             //var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
-            var edges = EnumerateEdges(comp.Graph).ToList();
+            var edges = TraversalGraph.EnumerateEdges(comp.Graph).ToList();
             if (edges.Count == 0) throw new InvalidOperationException("Graph has no edges (HNext/VNext).");
 
             var edgeResults = new List<EdgeTransform>(edges.Count);
@@ -241,24 +239,13 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             };
         }
 
-        // -------------------------------------------------------
-        // Internal: enumerate edges from LinksById (NO new graph types)
-        // -------------------------------------------------------
-        private static IEnumerable<(int AId, int BId, EdgeDir Direction)> EnumerateEdges(OrderGraph graph)
+        // [Codex] [Change time: 260323] [Make the active stitch runner path explicitly traversal-first and fail fast on invalid traversal inputs]
+        private static void ValidateTraversalComponent(TraversalComponent comp)
         {
-            if (graph?.LinksById == null) yield break;
-
-            foreach (var kv in graph.LinksById)
-            {
-                var a = kv.Key;
-                var link = kv.Value;
-
-                if (link?.HNext.HasValue == true)
-                    yield return (a, link.HNext.Value, EdgeDir.Horizontal);
-
-                if (link?.VNext.HasValue == true)
-                    yield return (a, link.VNext.Value, EdgeDir.Vertical);
-            }
+            if (comp == null) throw new ArgumentNullException(nameof(comp));
+            if (comp.Graph == null) throw new ArgumentException("TraversalComponent.Graph is null.");
+            if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("TraversalComponent.Points empty.");
         }
+
     }
 }
