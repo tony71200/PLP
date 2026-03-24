@@ -10,7 +10,7 @@ namespace StitchingImage.Stitch_Tools.Utils
 {
     public static class FilenameParser
     {
-        private const string DefaultRegex = @"CameraImage(?<id>\d+)_(?<position>\d+|none|nan)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?|none|nan)_(?<x>-?\d+(?:\.\d+)?|none|nan)(?:\.\w+)$";
+        private const string DefaultRegex = @"CameraImage(?<id>\d+)_(?<position>\d+|nan)#(?<group>\d+)_(?<y>-?\d+(?:\.\d+)?|nan)_(?<x>-?\d+(?:\.\d+)?|nan)(?:\.\w+)$";
         // [Codex] [Change time: 260318] [Centralize consistent missing-value defaults for optional position/x/y fields]
         private static readonly int? MissingPositionId = null;
         private const double MissingCoordinate = double.NaN;
@@ -46,7 +46,11 @@ namespace StitchingImage.Stitch_Tools.Utils
             if (string.IsNullOrWhiteSpace(pattern))
                 return new Regex(DefaultRegex, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
-            var regexPattern = pattern.Contains("<") ? BuildRegexFromTemplate(pattern) : pattern;
+            bool isTemplate = pattern.IndexOf('<') >= 0
+                && pattern.IndexOf('>') >= 0
+                && pattern.IndexOf("(?<", StringComparison.Ordinal) < 0;
+
+            var regexPattern = isTemplate ? BuildRegexFromTemplate(pattern) : pattern;
             return new Regex(regexPattern, RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         }
 
@@ -54,14 +58,16 @@ namespace StitchingImage.Stitch_Tools.Utils
         {
             var tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
+                ["prefix"] = @"(?:[^\d]+)", // NEW: match any non-digit prefix right before <id>
                 ["group_id"] = @"(?<group>\d+)",
                 ["group"] = @"(?<group>\d+)",
-                ["index"] = @"(?<id>\d+)",
                 ["position"] = @"(?<position>\d+|none|nan)",
                 ["id"] = @"(?<id>\d+)",
                 ["image_id"] = @"(?<id>\d+)",
                 ["x"] = @"(?<x>-?\d+(?:\.\d+)?|none|nan)",
                 ["y"] = @"(?<y>-?\d+(?:\.\d+)?|none|nan)",
+                ["extension"] = @"(?:\.\w+)",
+                ["ignore"] = @"(?:\d+)",
             };
 
             var sb = new StringBuilder("^");

@@ -5,18 +5,14 @@ using StitchingImage.Stitch_Tools.Utils;
 using StitchingImageRunner = StitchingImage.Stitch_Tools.RobotManager.StitchingImage;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Controls;
 using System.Windows.Forms;
-using System.Xml.Serialization;
 
 namespace StitchingImage
 {
@@ -24,7 +20,8 @@ namespace StitchingImage
     {
         private readonly AppSettings _settings;
         private readonly ImageStore _store = new ImageStore();
-        private OrderedGroupResult _current;
+        private ArrangeBatchResult _currentArrange;
+        private TraversalBatchResult _currentTraversal;
         private int? _currentGroupId;
         private int? _requestedGroupId;
         private string _lastFolder;
@@ -45,6 +42,7 @@ namespace StitchingImage
         private int _lastLoadFileCount;
         private int _lastLoadParsedCount;
         private string _lastLoadSampleImagePath;
+        private RobotArrange robotArrange;
 
         public MainForm(AppSettings settings)
         {
@@ -57,6 +55,8 @@ namespace StitchingImage
             _filenamePattern = _settings.FilenamePattern ?? string.Empty;
             _txtFilenamePattern.Text = _filenamePattern;
             _txtFilenamePattern.ReadOnly = true;
+            // [Codex] [Change time: 260323] [Restore persisted manual NodeInterval into the UI control]
+            num_node.Value = Math.Max(num_node.Minimum, Math.Min(num_node.Maximum, (decimal)_settings.NodeInterval));
             // [Codex] [Change time: 260319] [Stop treating layout zigzag toggle as stitch traversal mode]
 //            _chkZigzagByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
             _chkLayoutZigzag.CheckedChanged += (s, e) => UpdateArrangementHelpText();
@@ -108,7 +108,13 @@ namespace StitchingImage
             nudAlpha.ValueChanged += (s, e) => ApplyConfigChanges();
             nudBeta.ValueChanged += (s, e) => ApplyConfigChanges();
             _nudPreviewMp.ValueChanged += (s, e) => UpdateSystemConfigFromUi();
-            num_flynode.ValueChanged += (s, e) => RecomputeCurrent();
+            num_node.ValueChanged += (s, e) =>
+            {
+                // [Codex] [Change time: 260323] [Persist NodeInterval whenever the manual interval control changes]
+                _settings.NodeInterval = (int)num_node.Value;
+                _settings.Save();
+                RecomputeCurrent();
+            };
             nudAlpha.Value = (decimal)_matchConfig.ConvertAlpha;
             nudBeta.Value = (decimal)_matchConfig.ConvertBeta;
 
@@ -138,6 +144,7 @@ namespace StitchingImage
 #endif
             StartSystemConfigWatcher();
             UpdateArrangementHelpText();
+            robotArrange = new RobotArrange();
         }
 
         private void EnsurePreviewControls()
@@ -361,7 +368,8 @@ namespace StitchingImage
         {
             _lastFolder = folder;
             _store.Clear();
-            _current = null;
+            _currentArrange = null;
+            _currentTraversal = null;
             _currentGroupId = null;
 
             var invertX = _chkInvertX.Checked;
@@ -397,13 +405,13 @@ namespace StitchingImage
             }
 
             // [Codex] [Change time: 260318] [Only enable manual row/column controls when both metadata sources are unavailable]
-//            num_flynode.Enabled = hasMissingPositionOrCoordinates;
+//            num_node.Enabled = hasMissingPositionOrCoordinates;
 //            _chkInvertX.Enabled = !hasMissingPositionOrCoordinates;
 //            _cmbClusterOrder.Enabled = !hasMissingPositionOrCoordinates;
 //            _nudGap.Enabled = !hasMissingPositionOrCoordinates;
 //            _nudRow.Enabled = !hasMissingPositionOrCoordinates;
             var requiresManualFallback = !hasCompletePositionMetadata && !hasCompleteCoordinateMetadata;
-            num_flynode.Enabled = requiresManualFallback;
+            num_node.Enabled = requiresManualFallback;
             _cmbClusterOrder.Enabled = true;
             _chkInvertX.Enabled = hasCompleteCoordinateMetadata;
             _nudGap.Enabled = hasCompleteCoordinateMetadata;
@@ -495,25 +503,31 @@ namespace StitchingImage
                 StartCorner = _systemConfig.StartCorner,
                 RobotMovement = _systemConfig.RobotMovement,
                 ClusterOrder = CurrentClusterOrder,
-                FlyNodeInterval = (int)num_flynode.Value
+                NodeInterval = (int)num_node.Value
             };
 
-            _current = RobotOrderer.BuildOrdersForGroup(_currentGroupId.Value, images, opt);
-            var orderCount = _current?.Components?.Length ?? 0;
+            _currentArrange = robotArrange.Arrange(images, opt);
+            _currentTraversal = TraversalGraph.BuildBatch(_currentGroupId.Value, _currentArrange, opt);
+#if DEBUG
+            foreach (var comp in _currentTraversal?.Components ?? Array.Empty<TraversalComponent>())
+                comp.Graph?.DebugPrintEdges();
+            DebugVisualizeArrange.PrintArrangeResult(_currentArrange);
+#endif
+            var orderCount = _currentTraversal?.Components?.Length ?? 0;
             _lblStatus.Text = $"Group {_currentGroupId.Value}: imgs={images.Length} | orders={orderCount}";
 
-            if (_current == null || _current.Components == null || _current.Components.Length == 0)
+            if (_currentTraversal == null || _currentTraversal.Components == null || _currentTraversal.Components.Length == 0)
             {
                 _canvas.SetData(null);
                 _offsetPreview.SetData(null);
                 return;
             }
 
-            _canvas.SetHideAxesWhenNoCoordinates(_current.Components
+            _canvas.SetHideAxesWhenNoCoordinates(_currentTraversal.Components
                 .SelectMany(c => c.Points ?? Array.Empty<ImageInfo>())
                 .Any(p => double.IsNaN(p.XRobot) || double.IsNaN(p.YRobot)));
-            _canvas.SetData(_current);
-            _offsetPreview.SetData(_current);
+            _canvas.SetData(_currentArrange, _currentTraversal);
+            _offsetPreview.SetData(_currentTraversal);
         }
 
         private void SelectFolderAndLoad(object sender, EventArgs e)
@@ -577,22 +591,22 @@ namespace StitchingImage
 
         private void MainForm_Load(object sender, EventArgs e)
         {
-#if DEBUG
-            // [Codex] [Change time: 260320] [Run ImageGrid graph verification on startup in DEBUG builds]
-            var verifyFailures = RobotOrderer.VerifyImageGridGraphParity();
-            if (verifyFailures.Count > 0)
-            {
-                foreach (var f in verifyFailures)
-                    Logger.Warning($"[GraphVerify] {f}");
-                MessageBox.Show(
-                    $"ImageGrid graph verification failed with {verifyFailures.Count} error(s).\nSee log for details.",
-                    "Graph Verification", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            }
-            else
-            {
-                Logger.Info($"[GraphVerify] All {verifyFailures.Count} cases passed.");
-            }
-#endif
+//#if DEBUG
+//            // [Codex] [Change time: 260320] [Run ImageGrid graph verification on startup in DEBUG builds]
+//            var verifyFailures = RobotOrderer.VerifyImageGridGraphParity();
+//            if (verifyFailures.Count > 0)
+//            {
+//                foreach (var f in verifyFailures)
+//                    Logger.Warning($"[GraphVerify] {f}");
+//                MessageBox.Show(
+//                    $"ImageGrid graph verification failed with {verifyFailures.Count} error(s).\nSee log for details.",
+//                    "Graph Verification", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+//            }
+//            else
+//            {
+//                Logger.Info($"[GraphVerify] All {verifyFailures.Count} cases passed.");
+//            }
+//#endif
             if (_systemConfig.AutoLoadLastFolder
                 && !string.IsNullOrWhiteSpace(_settings.LastFolderPath)
                 && Directory.Exists(_settings.LastFolderPath))
@@ -942,7 +956,7 @@ namespace StitchingImage
                 StartCorner = _systemConfig.StartCorner,
                 RobotMovement = _systemConfig.RobotMovement,
                 ClusterOrder = CurrentClusterOrder,
-                FlyNodeInterval = (int)num_flynode.Value
+                NodeInterval = (int)num_node.Value
             };
         }
 
@@ -1037,7 +1051,7 @@ namespace StitchingImage
         private sealed class StitchJob
         {
             public int GroupId { get; set; }
-            public OrderComponent Component { get; set; }
+            public TraversalComponent Component { get; set; }
         }
 
         private List<StitchJob> BuildJobs(OrderOptions options, int? targetGroupId)
@@ -1052,8 +1066,11 @@ namespace StitchingImage
             foreach (var groupId in groupIds)
             {
                 if (!_store.TryGetGroup(groupId, out var images)) continue;
-                var result = RobotOrderer.BuildOrdersForGroup(groupId, images, options);
-                foreach (var comp in result.Components)
+                var arrange = robotArrange.Arrange(images, options);
+                var traversal = TraversalGraph.BuildBatch(groupId, arrange, options);
+                foreach (var graphComp in traversal.Components ?? Array.Empty<TraversalComponent>())
+                    graphComp.Graph?.DebugPrintEdges();
+                foreach (var comp in traversal.Components ?? Array.Empty<TraversalComponent>())
                 {
                     jobs.Add(new StitchJob
                     {
@@ -1066,10 +1083,15 @@ namespace StitchingImage
             return jobs;
         }
 
-        private async void run_btn_Click(object sender, EventArgs e)
+        private async void runAll_btn_Click(object sender, EventArgs e)
         {
             _requestedGroupId = null;
             await ExecuteStitchingAsync(true, true);
+        }
+
+        private void runSelected_btn_Click(object sender, EventArgs e)
+        {
+            var SelectedGroupIds = _lstGroups.SelectedItems;
         }
 
         private async void OnStitchRequested(StitchRequest request)
@@ -1131,7 +1153,7 @@ namespace StitchingImage
 
             var runCfg = BuildRunConfig();
             var stitcher = BuildStitcher();
-            run_btn.Enabled = false;
+            runAll_btn.Enabled = false;
             _isStitching = true;
             Logger.Info($"Run stitching: method={runCfg.MatchCfg.Method} alpha={runCfg.MatchCfg.ConvertAlpha:0.###} beta={runCfg.MatchCfg.ConvertBeta:0.###} h(tx,ty)=({runCfg.MatchCfg.ManualOffsetHorizontalTx:0.###},{runCfg.MatchCfg.ManualOffsetHorizontalTy:0.###}) v(tx,ty)=({runCfg.MatchCfg.ManualOffsetVerticalTx:0.###},{runCfg.MatchCfg.ManualOffsetVerticalTy:0.###})");
 
@@ -1185,7 +1207,7 @@ namespace StitchingImage
             }
             finally
             {
-                run_btn.Enabled = true;
+                runAll_btn.Enabled = true;
                 _isStitching = false;
                 _requestedGroupId = null;
                 _stitchCts?.Dispose();
@@ -1501,5 +1523,6 @@ namespace StitchingImage
             }
         }
 
+        
     }
 }

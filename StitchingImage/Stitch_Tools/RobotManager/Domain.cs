@@ -69,24 +69,22 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public double GapFactor { get; set; } = 2.0;
         public double RowFactor { get; set; } = 0.6;
         public bool InvertXOnParse { get; set; } = true;
-
-// [Codex] [Change time: 260319] [Align business terminology with Zigzag while preserving OrderMode.Snake symbol]
-//        /// <summary>
-//        /// New law directions: row0 RTL, row1 LTR, row2 RTL... when true.
-//        /// Used for both Snake and Branch row directions.
-//        /// </summary>
         /// <summary>
         /// Business traversal directions: row0 RTL, row1 LTR, row2 RTL... when enabled.
         /// Used for both Zigzag and Branch row directions.
-        /// Note: <see cref="OrderMode.Snake"/> is the current enum value for the Zigzag business term.
+        /// Note: <see cref="OrderMode.Zigzag"/> is the business-facing enum value for Zigzag traversal.
         /// </summary>
         public OrderMode Mode { get; set; } = OrderMode.Branch;
-        public StartCorner StartCorner { get; set; } = StartCorner.TopRight;
+        public StartCorner StartCorner { get; set; } = StartCorner.TopLeft;
         public RobotMovement RobotMovement { get; set; } = RobotMovement.Right;
         public ClusterOrderMode ClusterOrder { get; set; } = ClusterOrderMode.Coordinates;
-        public int FlyNodeInterval { get; set; } = 11;
+        public int NodeInterval { get; set; } = 21;
     }
 
+    /// <summary>
+    /// Legacy RobotOrderer component used by the old ordering pipeline.
+    /// Keep this type for compatibility while the traversal-first runtime path uses <see cref="TraversalComponent"/>.
+    /// </summary>
     public sealed class OrderComponent
     {
         public int ComponentIndex { get; set; }
@@ -115,7 +113,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     ///   - Branch: head(row i) -> head(row i+1)
     ///   - BranchDown: corresponding node(row i) -> node(row i+1)
     ///   - Zigzag business mode: tail(row i) -> head(row i+1)
-    ///   Note: the public enum value remains <see cref="OrderMode.Snake"/> for now.
+    ///   Note: the public enum value is <see cref="OrderMode.Zigzag"/>.
     /// </summary>
     /// 
     public sealed class OrderGraph
@@ -208,27 +206,138 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         public int? VNext { get; set; }
     }
 
-    public sealed class OrderedPath
-    {
-        public int PathIndex { get; set; }
-        public int ComponentIndex { get; set; }
-        public ImageInfo[] Sequence { get; set; }
-    }
 
-    public sealed class OrderedBranch
-    {
-        public int BranchIndex { get; set; }          // same as component index
-        public int ComponentIndex { get; set; }
-        public OrderedRow[] Rows { get; set; }
-    }
-
-
+    /// <summary>
+    /// Legacy RobotOrderer batch result used by the old ordering pipeline.
+    /// The active runtime traversal flow uses <see cref="TraversalBatchResult"/>.
+    /// </summary>
     public sealed class OrderedGroupResult
     {
         public int GroupId { get; set; }
         public OrderComponent[] Components { get; set; }
         public double EstimateDistance { get; set; } = 0.0;
     }
+
+    #region Links
+    public class Link
+    {
+        public int ImageId { get; set; }
+
+        // Graph 
+        public int? HNext { get; set; }
+        public int? VNext { get; set; }
+        // Linear traver
+        public int? Prev { get; set; }
+        public int? Next { get; set; }
+        // (layout/debug) links
+        public int? LineNext { get; set; }
+        public int? InterLineNext { get; set; }
+    }
+    #endregion
+
+    #region Arrange
+    public sealed class ArrangeGraph
+    {
+        /// <summary>
+        /// Legacy alias (kept for source compatibility). Prefer using <see cref="Link"/>.
+        /// </summary>
+        /// 
+        [Obsolete("Use Link")]
+        public sealed class Links : Link { }
+        /// <summary>ImageId -> Link record for this layout graph.</summary>
+        public Dictionary<int, Link> LinksById { get; } = new Dictionary<int, Link>();
+        /// <summary>Legacy alias of <see cref="LinksById"/>.</summary>
+        /// 
+        [Obsolete("Use LinksById")]
+        public Dictionary<int, Link> ById => LinksById;
+
+        public Link GetOrCreate(int imageId)
+        {
+            if (!LinksById.TryGetValue(imageId, out var links))
+            {
+                links = new Link { ImageId = imageId };
+                LinksById[imageId] = links;
+            }
+            return links;
+        }
+    }
+
+    public sealed class ArrangeComponent
+    {
+        public int Index { get; set; }
+        public IReadOnlyList<ImageInfo> Items { get; set; }
+        public List<List<ImageInfo>> Matrix { get; set; }
+        public OrderOptions OptionsUsed { get; set; }
+        public ArrangeGraph Graph { get; set; }
+
+        // For drawing
+        public Dictionary<int, GridCell> CellById { get; set; } = new Dictionary<int, GridCell>();
+        public List<PathSegment> Path {  get; set; } = new List<PathSegment>();
+        public int? StartId { get; set; }
+    }
+
+    public sealed class ArrangeBatchResult
+    {
+        public List<ArrangeComponent> Components { get; set; }
+        public (double StepX, double StepY) TypicalStep {  get; set; }
+    }
+
+    // [Codex] [Change time: 260323] [Introduce traversal-first runtime result types built from RobotArrange + TraversalGraph]
+    /// <summary>
+    /// Active runtime traversal component built from <see cref="ArrangeComponent"/> + <see cref="TraversalGraph"/>.
+    /// Preview/stitch consumers should use this type instead of <see cref="OrderComponent"/>.
+    /// </summary>
+    public sealed class TraversalComponent
+    {
+        public int ComponentIndex { get; set; }
+        public ImageInfo[] Points { get; set; }
+        public Bounds2D Bounds { get; set; }
+        public TraversalGraph Graph { get; set; }
+        public double EstimateDistanceX { get; set; }
+        public double EstimateDistanceY { get; set; }
+        public HashSet<(int AId, int BId)> SpecialGapEdges { get; set; }
+        public ArrangeComponent ArrangeComponent { get; set; }
+    }
+
+    // [Codex] [Change time: 260323] [Introduce traversal-first runtime result types built from RobotArrange + TraversalGraph]
+    /// <summary>
+    /// Active runtime traversal batch result consumed by preview/stitch flows.
+    /// </summary>
+    public sealed class TraversalBatchResult
+    {
+        public int GroupId { get; set; }
+        public TraversalComponent[] Components { get; set; }
+        public double EstimateDistance { get; set; } = 0.0;
+    }
+
+    public enum LinkDirection
+    {
+        None = 0,
+        Left, Right, Up, Down,
+        Jump
+    }
+
+    public readonly struct GridCell
+    {
+        public int Row { get; }
+        public int Col { get; }
+        public GridCell(int row, int col)
+        {
+            Row = row; Col = col;
+        }
+        public override string ToString() => $"({Row}, {Col})";
+    }
+
+    public sealed class PathSegment
+    {
+        public int FromId { get; set; }
+        public int ToId { get; set; }
+        public GridCell FromCell { get; set; }
+        public GridCell ToCell { get; set; }
+        public LinkDirection Direction { get; set; }
+    }
+
+    #endregion
 
     public struct Bounds2D
     {
@@ -267,6 +376,21 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             if (Math.Abs(maxY - minY) < 1e-9) { maxY = minY + 1; }
             return new Bounds2D { MinX = minX, MinY = minY, MaxX = maxX, MaxY = maxY };
             
+        }
+
+        public static LinkDirection ComputeDirection(GridCell a, GridCell b)
+        {
+            if (a.Row < 0 || b.Row < 0) return LinkDirection.Jump;
+
+            int dr = b.Row - a.Row;
+            int dc = b.Col - a.Col;
+
+            if (dr == 0 && dc == 1) return LinkDirection.Right;
+            if (dr == 0 && dc == -1) return LinkDirection.Left;
+            if (dr == 1 && dc == 0) return LinkDirection.Down;
+            if (dr == -1 && dc == 0) return LinkDirection.Up;
+
+            return LinkDirection.Jump;
         }
     }
 }
