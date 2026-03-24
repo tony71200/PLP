@@ -25,11 +25,13 @@ namespace StitchingImage
             if (_lstFiles.Items.Count > 0 ) _lstFiles.SelectedIndex = 0;
             _lstKeywords.Items.AddRange(new object[]
             {
+                "<prefix>",
                 "<group_id>",
                 "<id>",
                 "<position>",
                 "<x>", "<y>",
-                "<extension>"
+                "<extension>",
+                "<ignore>"
             });
         }
 
@@ -43,12 +45,13 @@ namespace StitchingImage
         }
 
         private void _txtPattern_DragEnter(object sender, DragEventArgs e)
-        {
+        { 
             e.Effect = e.Data.GetDataPresent(typeof(string)) ? DragDropEffects.Copy : DragDropEffects.None;
         }
 
         private void _txtPattern_DragDrop(object sender, DragEventArgs e)
         {
+            string str = e.Data.GetData(typeof(string)) as string;
             InsertKeyword(e.Data.GetData(typeof(string)) as string);
         }
 
@@ -65,8 +68,8 @@ namespace StitchingImage
 
         private void _lstKeywords_MouseDown(object sender, MouseEventArgs e)
         {
-            if (_lstKeywords.SelectedItems != null)
-                _lstKeywords.DoDragDrop(_lstKeywords.SelectedItems.ToString(), DragDropEffects.Copy);
+            if (_lstKeywords.SelectedItem != null)
+                _lstKeywords.DoDragDrop(_lstKeywords.SelectedItem.ToString(), DragDropEffects.Copy);
         }
 
         private void btnCancel_Click(object sender, EventArgs e)

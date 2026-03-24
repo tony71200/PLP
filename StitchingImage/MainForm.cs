@@ -5,18 +5,14 @@ using StitchingImage.Stitch_Tools.Utils;
 using StitchingImageRunner = StitchingImage.Stitch_Tools.RobotManager.StitchingImage;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Controls;
 using System.Windows.Forms;
-using System.Xml.Serialization;
 
 namespace StitchingImage
 {
@@ -1087,10 +1083,15 @@ namespace StitchingImage
             return jobs;
         }
 
-        private async void run_btn_Click(object sender, EventArgs e)
+        private async void runAll_btn_Click(object sender, EventArgs e)
         {
             _requestedGroupId = null;
             await ExecuteStitchingAsync(true, true);
+        }
+
+        private void runSelected_btn_Click(object sender, EventArgs e)
+        {
+            var SelectedGroupIds = _lstGroups.SelectedItems;
         }
 
         private async void OnStitchRequested(StitchRequest request)
@@ -1152,7 +1153,7 @@ namespace StitchingImage
 
             var runCfg = BuildRunConfig();
             var stitcher = BuildStitcher();
-            run_btn.Enabled = false;
+            runAll_btn.Enabled = false;
             _isStitching = true;
             Logger.Info($"Run stitching: method={runCfg.MatchCfg.Method} alpha={runCfg.MatchCfg.ConvertAlpha:0.###} beta={runCfg.MatchCfg.ConvertBeta:0.###} h(tx,ty)=({runCfg.MatchCfg.ManualOffsetHorizontalTx:0.###},{runCfg.MatchCfg.ManualOffsetHorizontalTy:0.###}) v(tx,ty)=({runCfg.MatchCfg.ManualOffsetVerticalTx:0.###},{runCfg.MatchCfg.ManualOffsetVerticalTy:0.###})");
 
@@ -1206,7 +1207,7 @@ namespace StitchingImage
             }
             finally
             {
-                run_btn.Enabled = true;
+                runAll_btn.Enabled = true;
                 _isStitching = false;
                 _requestedGroupId = null;
                 _stitchCts?.Dispose();
@@ -1522,5 +1523,6 @@ namespace StitchingImage
             }
         }
 
+        
     }
 }

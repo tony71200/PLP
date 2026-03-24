@@ -36,22 +36,22 @@
             this.btnApply = new System.Windows.Forms.Button();
             this.btnCheck = new System.Windows.Forms.Button();
             this.middle = new System.Windows.Forms.SplitContainer();
-            this._lstKeywords = new System.Windows.Forms.ListBox();
-            this._lstFiles = new System.Windows.Forms.ListBox();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
+            this._lstKeywords = new System.Windows.Forms.ListBox();
             this.groupBox2 = new System.Windows.Forms.GroupBox();
+            this._lstFiles = new System.Windows.Forms.ListBox();
             this.results = new System.Windows.Forms.TableLayoutPanel();
-            this.bottom = new System.Windows.Forms.TableLayoutPanel();
+            this._txtY = new System.Windows.Forms.TextBox();
+            this._txtX = new System.Windows.Forms.TextBox();
+            this._txtPosition = new System.Windows.Forms.TextBox();
+            this._txtId = new System.Windows.Forms.TextBox();
             this.label3 = new System.Windows.Forms.Label();
             this.label4 = new System.Windows.Forms.Label();
             this.label5 = new System.Windows.Forms.Label();
             this.label6 = new System.Windows.Forms.Label();
             this.label7 = new System.Windows.Forms.Label();
             this._txtGroup = new System.Windows.Forms.TextBox();
-            this._txtId = new System.Windows.Forms.TextBox();
-            this._txtPosition = new System.Windows.Forms.TextBox();
-            this._txtX = new System.Windows.Forms.TextBox();
-            this._txtY = new System.Windows.Forms.TextBox();
+            this.bottom = new System.Windows.Forms.TableLayoutPanel();
             this._lblStatus = new System.Windows.Forms.Label();
             this.btnCancel = new System.Windows.Forms.Button();
             this.root.SuspendLayout();
@@ -77,22 +77,24 @@
             this.root.Controls.Add(this.bottom, 0, 4);
             this.root.Dock = System.Windows.Forms.DockStyle.Fill;
             this.root.Location = new System.Drawing.Point(0, 0);
+            this.root.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.root.Name = "root";
             this.root.RowCount = 5;
-            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 38F));
-            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 53F));
+            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 18F));
+            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
             this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 37F));
-            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 53F));
-            this.root.Size = new System.Drawing.Size(830, 479);
+            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 18F));
+            this.root.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
+            this.root.Size = new System.Drawing.Size(684, 361);
             this.root.TabIndex = 0;
             // 
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(3, 0);
+            this.label1.Location = new System.Drawing.Point(2, 0);
+            this.label1.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(148, 25);
+            this.label1.Size = new System.Drawing.Size(69, 12);
             this.label1.TabIndex = 0;
             this.label1.Text = "Format Parser";
             this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
@@ -100,7 +102,7 @@
             // top
             // 
             this.top.ColumnCount = 4;
-            this.top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 87F));
+            this.top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 44F));
             this.top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 60F));
             this.top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
             this.top.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 20F));
@@ -109,19 +111,21 @@
             this.top.Controls.Add(this.btnApply, 3, 0);
             this.top.Controls.Add(this.btnCheck, 2, 0);
             this.top.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.top.Location = new System.Drawing.Point(3, 41);
+            this.top.Location = new System.Drawing.Point(2, 19);
+            this.top.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.top.Name = "top";
             this.top.RowCount = 1;
             this.top.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.top.Size = new System.Drawing.Size(824, 47);
+            this.top.Size = new System.Drawing.Size(680, 23);
             this.top.TabIndex = 1;
             // 
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(3, 0);
+            this.label2.Location = new System.Drawing.Point(2, 0);
+            this.label2.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(79, 25);
+            this.label2.Size = new System.Drawing.Size(38, 12);
             this.label2.TabIndex = 0;
             this.label2.Text = "Format";
             this.label2.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -130,9 +134,10 @@
             // 
             this._txtPattern.AllowDrop = true;
             this._txtPattern.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtPattern.Location = new System.Drawing.Point(90, 3);
+            this._txtPattern.Location = new System.Drawing.Point(46, 1);
+            this._txtPattern.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._txtPattern.Name = "_txtPattern";
-            this._txtPattern.Size = new System.Drawing.Size(436, 31);
+            this._txtPattern.Size = new System.Drawing.Size(377, 22);
             this._txtPattern.TabIndex = 1;
             this._txtPattern.DragDrop += new System.Windows.Forms.DragEventHandler(this._txtPattern_DragDrop);
             this._txtPattern.DragEnter += new System.Windows.Forms.DragEventHandler(this._txtPattern_DragEnter);
@@ -140,9 +145,10 @@
             // btnApply
             // 
             this.btnApply.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnApply.Location = new System.Drawing.Point(679, 3);
+            this.btnApply.Location = new System.Drawing.Point(554, 1);
+            this.btnApply.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.btnApply.Name = "btnApply";
-            this.btnApply.Size = new System.Drawing.Size(142, 41);
+            this.btnApply.Size = new System.Drawing.Size(124, 21);
             this.btnApply.TabIndex = 2;
             this.btnApply.Text = "Apply";
             this.btnApply.UseVisualStyleBackColor = true;
@@ -151,9 +157,10 @@
             // btnCheck
             // 
             this.btnCheck.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnCheck.Location = new System.Drawing.Point(532, 3);
+            this.btnCheck.Location = new System.Drawing.Point(427, 1);
+            this.btnCheck.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.btnCheck.Name = "btnCheck";
-            this.btnCheck.Size = new System.Drawing.Size(141, 41);
+            this.btnCheck.Size = new System.Drawing.Size(123, 21);
             this.btnCheck.TabIndex = 3;
             this.btnCheck.Text = "Check";
             this.btnCheck.UseVisualStyleBackColor = true;
@@ -162,7 +169,8 @@
             // middle
             // 
             this.middle.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.middle.Location = new System.Drawing.Point(3, 94);
+            this.middle.Location = new System.Drawing.Point(2, 44);
+            this.middle.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.middle.Name = "middle";
             // 
             // middle.Panel1
@@ -172,52 +180,59 @@
             // middle.Panel2
             // 
             this.middle.Panel2.Controls.Add(this.groupBox2);
-            this.middle.Size = new System.Drawing.Size(824, 292);
-            this.middle.SplitterDistance = 206;
+            this.middle.Size = new System.Drawing.Size(680, 273);
+            this.middle.SplitterDistance = 170;
+            this.middle.SplitterWidth = 2;
             this.middle.TabIndex = 2;
-            // 
-            // _lstKeywords
-            // 
-            this._lstKeywords.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._lstKeywords.FormattingEnabled = true;
-            this._lstKeywords.ItemHeight = 25;
-            this._lstKeywords.Location = new System.Drawing.Point(3, 27);
-            this._lstKeywords.Name = "_lstKeywords";
-            this._lstKeywords.Size = new System.Drawing.Size(200, 262);
-            this._lstKeywords.TabIndex = 0;
-            this._lstKeywords.MouseDown += new System.Windows.Forms.MouseEventHandler(this._lstKeywords_MouseDown);
-            // 
-            // _lstFiles
-            // 
-            this._lstFiles.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._lstFiles.FormattingEnabled = true;
-            this._lstFiles.ItemHeight = 25;
-            this._lstFiles.Location = new System.Drawing.Point(3, 27);
-            this._lstFiles.Name = "_lstFiles";
-            this._lstFiles.Size = new System.Drawing.Size(608, 262);
-            this._lstFiles.TabIndex = 0;
             // 
             // groupBox1
             // 
             this.groupBox1.Controls.Add(this._lstKeywords);
             this.groupBox1.Dock = System.Windows.Forms.DockStyle.Fill;
             this.groupBox1.Location = new System.Drawing.Point(0, 0);
+            this.groupBox1.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(206, 292);
+            this.groupBox1.Padding = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this.groupBox1.Size = new System.Drawing.Size(170, 273);
             this.groupBox1.TabIndex = 1;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Keyword";
+            // 
+            // _lstKeywords
+            // 
+            this._lstKeywords.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lstKeywords.FormattingEnabled = true;
+            this._lstKeywords.ItemHeight = 12;
+            this._lstKeywords.Location = new System.Drawing.Point(2, 16);
+            this._lstKeywords.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._lstKeywords.Name = "_lstKeywords";
+            this._lstKeywords.Size = new System.Drawing.Size(166, 256);
+            this._lstKeywords.TabIndex = 0;
+            this._lstKeywords.MouseDown += new System.Windows.Forms.MouseEventHandler(this._lstKeywords_MouseDown);
             // 
             // groupBox2
             // 
             this.groupBox2.Controls.Add(this._lstFiles);
             this.groupBox2.Dock = System.Windows.Forms.DockStyle.Fill;
             this.groupBox2.Location = new System.Drawing.Point(0, 0);
+            this.groupBox2.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(614, 292);
+            this.groupBox2.Padding = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this.groupBox2.Size = new System.Drawing.Size(508, 273);
             this.groupBox2.TabIndex = 1;
             this.groupBox2.TabStop = false;
             this.groupBox2.Text = "Sample file name image";
+            // 
+            // _lstFiles
+            // 
+            this._lstFiles.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._lstFiles.FormattingEnabled = true;
+            this._lstFiles.ItemHeight = 12;
+            this._lstFiles.Location = new System.Drawing.Point(2, 16);
+            this._lstFiles.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._lstFiles.Name = "_lstFiles";
+            this._lstFiles.Size = new System.Drawing.Size(504, 256);
+            this._lstFiles.TabIndex = 0;
             // 
             // results
             // 
@@ -243,44 +258,72 @@
             this.results.Controls.Add(this.label7, 8, 0);
             this.results.Controls.Add(this._txtGroup, 1, 0);
             this.results.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.results.Location = new System.Drawing.Point(3, 392);
+            this.results.Location = new System.Drawing.Point(2, 319);
+            this.results.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.results.Name = "results";
             this.results.RowCount = 1;
             this.results.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.results.Size = new System.Drawing.Size(824, 31);
+            this.results.Size = new System.Drawing.Size(680, 16);
             this.results.TabIndex = 3;
             // 
-            // bottom
+            // _txtY
             // 
-            this.bottom.ColumnCount = 2;
-            this.bottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.bottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 152F));
-            this.bottom.Controls.Add(this._lblStatus, 0, 0);
-            this.bottom.Controls.Add(this.btnCancel, 1, 0);
-            this.bottom.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.bottom.Location = new System.Drawing.Point(3, 429);
-            this.bottom.Name = "bottom";
-            this.bottom.RowCount = 1;
-            this.bottom.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.bottom.Size = new System.Drawing.Size(824, 47);
-            this.bottom.TabIndex = 4;
+            this._txtY.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtY.Location = new System.Drawing.Point(614, 1);
+            this._txtY.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._txtY.Name = "_txtY";
+            this._txtY.ReadOnly = true;
+            this._txtY.Size = new System.Drawing.Size(64, 22);
+            this._txtY.TabIndex = 9;
+            // 
+            // _txtX
+            // 
+            this._txtX.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtX.Location = new System.Drawing.Point(478, 1);
+            this._txtX.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._txtX.Name = "_txtX";
+            this._txtX.ReadOnly = true;
+            this._txtX.Size = new System.Drawing.Size(64, 22);
+            this._txtX.TabIndex = 8;
+            // 
+            // _txtPosition
+            // 
+            this._txtPosition.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtPosition.Location = new System.Drawing.Point(342, 1);
+            this._txtPosition.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._txtPosition.Name = "_txtPosition";
+            this._txtPosition.ReadOnly = true;
+            this._txtPosition.Size = new System.Drawing.Size(64, 22);
+            this._txtPosition.TabIndex = 7;
+            // 
+            // _txtId
+            // 
+            this._txtId.Dock = System.Windows.Forms.DockStyle.Fill;
+            this._txtId.Location = new System.Drawing.Point(206, 1);
+            this._txtId.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this._txtId.Name = "_txtId";
+            this._txtId.ReadOnly = true;
+            this._txtId.Size = new System.Drawing.Size(64, 22);
+            this._txtId.TabIndex = 6;
             // 
             // label3
             // 
             this.label3.AutoSize = true;
             this.label3.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label3.Location = new System.Drawing.Point(3, 0);
+            this.label3.Location = new System.Drawing.Point(2, 0);
+            this.label3.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label3.Name = "label3";
-            this.label3.Size = new System.Drawing.Size(76, 31);
+            this.label3.Size = new System.Drawing.Size(64, 16);
             this.label3.TabIndex = 0;
             this.label3.Text = "Group Id";
             // 
             // label4
             // 
             this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(167, 0);
+            this.label4.Location = new System.Drawing.Point(138, 0);
+            this.label4.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(29, 25);
+            this.label4.Size = new System.Drawing.Size(15, 12);
             this.label4.TabIndex = 1;
             this.label4.Text = "Id";
             // 
@@ -288,81 +331,66 @@
             // 
             this.label5.AutoSize = true;
             this.label5.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.label5.Location = new System.Drawing.Point(331, 0);
+            this.label5.Location = new System.Drawing.Point(274, 0);
+            this.label5.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(76, 31);
+            this.label5.Size = new System.Drawing.Size(64, 16);
             this.label5.TabIndex = 2;
             this.label5.Text = "Position";
             // 
             // label6
             // 
             this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(495, 0);
+            this.label6.Location = new System.Drawing.Point(410, 0);
+            this.label6.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(26, 25);
+            this.label6.Size = new System.Drawing.Size(13, 12);
             this.label6.TabIndex = 3;
             this.label6.Text = "X";
             // 
             // label7
             // 
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(659, 0);
+            this.label7.Location = new System.Drawing.Point(546, 0);
+            this.label7.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(27, 25);
+            this.label7.Size = new System.Drawing.Size(13, 12);
             this.label7.TabIndex = 4;
             this.label7.Text = "Y";
             // 
             // _txtGroup
             // 
             this._txtGroup.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtGroup.Location = new System.Drawing.Point(85, 3);
+            this._txtGroup.Location = new System.Drawing.Point(70, 1);
+            this._txtGroup.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._txtGroup.Name = "_txtGroup";
             this._txtGroup.ReadOnly = true;
-            this._txtGroup.Size = new System.Drawing.Size(76, 31);
+            this._txtGroup.Size = new System.Drawing.Size(64, 22);
             this._txtGroup.TabIndex = 5;
             // 
-            // _txtId
+            // bottom
             // 
-            this._txtId.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtId.Location = new System.Drawing.Point(249, 3);
-            this._txtId.Name = "_txtId";
-            this._txtId.ReadOnly = true;
-            this._txtId.Size = new System.Drawing.Size(76, 31);
-            this._txtId.TabIndex = 6;
-            // 
-            // _txtPosition
-            // 
-            this._txtPosition.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtPosition.Location = new System.Drawing.Point(413, 3);
-            this._txtPosition.Name = "_txtPosition";
-            this._txtPosition.ReadOnly = true;
-            this._txtPosition.Size = new System.Drawing.Size(76, 31);
-            this._txtPosition.TabIndex = 7;
-            // 
-            // _txtX
-            // 
-            this._txtX.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtX.Location = new System.Drawing.Point(577, 3);
-            this._txtX.Name = "_txtX";
-            this._txtX.ReadOnly = true;
-            this._txtX.Size = new System.Drawing.Size(76, 31);
-            this._txtX.TabIndex = 8;
-            // 
-            // _txtY
-            // 
-            this._txtY.Dock = System.Windows.Forms.DockStyle.Fill;
-            this._txtY.Location = new System.Drawing.Point(741, 3);
-            this._txtY.Name = "_txtY";
-            this._txtY.ReadOnly = true;
-            this._txtY.Size = new System.Drawing.Size(80, 31);
-            this._txtY.TabIndex = 9;
+            this.bottom.ColumnCount = 2;
+            this.bottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.bottom.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 76F));
+            this.bottom.Controls.Add(this._lblStatus, 0, 0);
+            this.bottom.Controls.Add(this.btnCancel, 1, 0);
+            this.bottom.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.bottom.Location = new System.Drawing.Point(2, 337);
+            this.bottom.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
+            this.bottom.Name = "bottom";
+            this.bottom.RowCount = 1;
+            this.bottom.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.bottom.Size = new System.Drawing.Size(680, 23);
+            this.bottom.TabIndex = 4;
             // 
             // _lblStatus
             // 
             this._lblStatus.AutoSize = true;
-            this._lblStatus.Location = new System.Drawing.Point(3, 0);
+            this._lblStatus.Location = new System.Drawing.Point(2, 0);
+            this._lblStatus.Margin = new System.Windows.Forms.Padding(2, 0, 2, 0);
             this._lblStatus.Name = "_lblStatus";
-            this._lblStatus.Size = new System.Drawing.Size(74, 25);
+            this._lblStatus.Size = new System.Drawing.Size(35, 12);
             this._lblStatus.TabIndex = 0;
             this._lblStatus.Text = "Ready";
             this._lblStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
@@ -370,9 +398,10 @@
             // btnCancel
             // 
             this.btnCancel.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.btnCancel.Location = new System.Drawing.Point(675, 3);
+            this.btnCancel.Location = new System.Drawing.Point(606, 1);
+            this.btnCancel.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.btnCancel.Name = "btnCancel";
-            this.btnCancel.Size = new System.Drawing.Size(146, 41);
+            this.btnCancel.Size = new System.Drawing.Size(72, 21);
             this.btnCancel.TabIndex = 1;
             this.btnCancel.Text = "Cancel";
             this.btnCancel.UseVisualStyleBackColor = true;
@@ -380,11 +409,12 @@
             // 
             // FormatDialog
             // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(12F, 25F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(830, 479);
+            this.ClientSize = new System.Drawing.Size(684, 361);
             this.ControlBox = false;
             this.Controls.Add(this.root);
+            this.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this.Name = "FormatDialog";
             this.ShowIcon = false;
             this.Text = "Format Parser";
