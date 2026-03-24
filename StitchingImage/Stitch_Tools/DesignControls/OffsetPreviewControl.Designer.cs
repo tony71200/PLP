@@ -29,8 +29,6 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private void InitializeComponent()
         {
             this.layoutMain = new System.Windows.Forms.TableLayoutPanel();
-            this.panelControls = new System.Windows.Forms.Panel();
-            this.btn_VMove = new System.Windows.Forms.Button();
             this.btn_Hmove = new System.Windows.Forms.Button();
             this.groupBox_Rst = new System.Windows.Forms.GroupBox();
             this.tableLayoutPanel2 = new System.Windows.Forms.TableLayoutPanel();
@@ -57,25 +55,29 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.cmbHorizontal = new System.Windows.Forms.ComboBox();
             this.cmbVertical = new System.Windows.Forms.ComboBox();
             this.label3 = new System.Windows.Forms.Label();
-            this.label9 = new System.Windows.Forms.Label();
             this.txtHRobotDelta = new System.Windows.Forms.TextBox();
             this.txtVRobotDelta = new System.Windows.Forms.TextBox();
-            this.label10 = new System.Windows.Forms.Label();
             this.txtHRobotDist = new System.Windows.Forms.TextBox();
             this.txtVRobotDist = new System.Windows.Forms.TextBox();
-            this.label11 = new System.Windows.Forms.Label();
             this.txtHOverlap = new System.Windows.Forms.TextBox();
             this.txtVOverlap = new System.Windows.Forms.TextBox();
-            this.label12 = new System.Windows.Forms.Label();
             this.txtHMatchTime = new System.Windows.Forms.TextBox();
             this.txtVMatchTime = new System.Windows.Forms.TextBox();
             this.splitPreview = new System.Windows.Forms.SplitContainer();
             this.grpHorizontal = new System.Windows.Forms.GroupBox();
             this.grpVertical = new System.Windows.Forms.GroupBox();
+            this.grb_delta = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel4 = new System.Windows.Forms.TableLayoutPanel();
+            this.gpB_Dist = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel5 = new System.Windows.Forms.TableLayoutPanel();
+            this.grB_Overlap = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel6 = new System.Windows.Forms.TableLayoutPanel();
+            this.grB_MatchTime = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel7 = new System.Windows.Forms.TableLayoutPanel();
+            this.tableLayoutPanel8 = new System.Windows.Forms.TableLayoutPanel();
             this.previewHorizontal = new StitchingImage.Stitch_Tools.DesignControls.ImagePreviewControl();
             this.previewVertical = new StitchingImage.Stitch_Tools.DesignControls.ImagePreviewControl();
             this.layoutMain.SuspendLayout();
-            this.panelControls.SuspendLayout();
             this.groupBox_Rst.SuspendLayout();
             this.tableLayoutPanel2.SuspendLayout();
             this.groupBox_Manual.SuspendLayout();
@@ -90,71 +92,39 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.splitPreview.SuspendLayout();
             this.grpHorizontal.SuspendLayout();
             this.grpVertical.SuspendLayout();
+            this.grb_delta.SuspendLayout();
+            this.tableLayoutPanel4.SuspendLayout();
+            this.gpB_Dist.SuspendLayout();
+            this.tableLayoutPanel5.SuspendLayout();
+            this.grB_Overlap.SuspendLayout();
+            this.tableLayoutPanel6.SuspendLayout();
+            this.grB_MatchTime.SuspendLayout();
+            this.tableLayoutPanel7.SuspendLayout();
+            this.tableLayoutPanel8.SuspendLayout();
             this.SuspendLayout();
             // 
             // layoutMain
             // 
-            this.layoutMain.ColumnCount = 1;
-            this.layoutMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
-            this.layoutMain.Controls.Add(this.panelControls, 0, 0);
-            this.layoutMain.Controls.Add(this.splitPreview, 0, 1);
+            this.layoutMain.ColumnCount = 2;
+            this.layoutMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 35F));
+            this.layoutMain.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 65F));
+            this.layoutMain.Controls.Add(this.splitPreview, 1, 0);
+            this.layoutMain.Controls.Add(this.tableLayoutPanel8, 0, 0);
             this.layoutMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.layoutMain.Location = new System.Drawing.Point(0, 0);
             this.layoutMain.Name = "layoutMain";
-            this.layoutMain.RowCount = 2;
+            this.layoutMain.RowCount = 1;
             this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.layoutMain.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.layoutMain.Size = new System.Drawing.Size(828, 400);
             this.layoutMain.TabIndex = 0;
             // 
-            // panelControls
-            // 
-            this.panelControls.Controls.Add(this.btn_VMove);
-            this.panelControls.Controls.Add(this.btn_Hmove);
-            this.panelControls.Controls.Add(this.groupBox_Rst);
-            this.panelControls.Controls.Add(this.groupBox_Manual);
-            this.panelControls.Controls.Add(this.lblStatus);
-            this.panelControls.Controls.Add(this.btnRun);
-            this.panelControls.Controls.Add(this.btnDebug);
-            this.panelControls.Controls.Add(this.cmbMode);
-            this.panelControls.Controls.Add(this.label1);
-            this.panelControls.Controls.Add(this.label2);
-            this.panelControls.Controls.Add(this.cmbHorizontal);
-            this.panelControls.Controls.Add(this.cmbVertical);
-            this.panelControls.Controls.Add(this.label3);
-            this.panelControls.Controls.Add(this.label9);
-            this.panelControls.Controls.Add(this.txtHRobotDelta);
-            this.panelControls.Controls.Add(this.txtVRobotDelta);
-            this.panelControls.Controls.Add(this.label10);
-            this.panelControls.Controls.Add(this.txtHRobotDist);
-            this.panelControls.Controls.Add(this.txtVRobotDist);
-            this.panelControls.Controls.Add(this.label11);
-            this.panelControls.Controls.Add(this.txtHOverlap);
-            this.panelControls.Controls.Add(this.txtVOverlap);
-            this.panelControls.Controls.Add(this.label12);
-            this.panelControls.Controls.Add(this.txtHMatchTime);
-            this.panelControls.Controls.Add(this.txtVMatchTime);
-            this.panelControls.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.panelControls.Location = new System.Drawing.Point(3, 3);
-            this.panelControls.Name = "panelControls";
-            this.panelControls.Size = new System.Drawing.Size(822, 139);
-            this.panelControls.TabIndex = 0;
-            // 
-            // btn_VMove
-            // 
-            this.btn_VMove.Location = new System.Drawing.Point(357, 56);
-            this.btn_VMove.Name = "btn_VMove";
-            this.btn_VMove.Size = new System.Drawing.Size(27, 23);
-            this.btn_VMove.TabIndex = 36;
-            this.btn_VMove.Text = "<-";
-            this.btn_VMove.UseVisualStyleBackColor = true;
-            this.btn_VMove.Click += new System.EventHandler(this.btn_VMove_Click);
-            // 
             // btn_Hmove
             // 
-            this.btn_Hmove.Location = new System.Drawing.Point(357, 27);
+            this.btn_Hmove.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.btn_Hmove.Location = new System.Drawing.Point(134, 98);
             this.btn_Hmove.Name = "btn_Hmove";
-            this.btn_Hmove.Size = new System.Drawing.Size(27, 23);
+            this.tableLayoutPanel8.SetRowSpan(this.btn_Hmove, 2);
+            this.btn_Hmove.Size = new System.Drawing.Size(14, 80);
             this.btn_Hmove.TabIndex = 35;
             this.btn_Hmove.Text = "<-";
             this.btn_Hmove.UseVisualStyleBackColor = true;
@@ -162,10 +132,13 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             // 
             // groupBox_Rst
             // 
+            this.tableLayoutPanel8.SetColumnSpan(this.groupBox_Rst, 2);
             this.groupBox_Rst.Controls.Add(this.tableLayoutPanel2);
-            this.groupBox_Rst.Location = new System.Drawing.Point(386, 7);
+            this.groupBox_Rst.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBox_Rst.Location = new System.Drawing.Point(154, 98);
             this.groupBox_Rst.Name = "groupBox_Rst";
-            this.groupBox_Rst.Size = new System.Drawing.Size(267, 80);
+            this.tableLayoutPanel8.SetRowSpan(this.groupBox_Rst, 2);
+            this.groupBox_Rst.Size = new System.Drawing.Size(126, 80);
             this.groupBox_Rst.TabIndex = 1;
             this.groupBox_Rst.TabStop = false;
             this.groupBox_Rst.Text = "Result Tx/Ty/Theta";
@@ -175,10 +148,10 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.tableLayoutPanel2.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
             this.tableLayoutPanel2.ColumnCount = 4;
-            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tableLayoutPanel2.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tableLayoutPanel2.Controls.Add(this.label6, 0, 0);
             this.tableLayoutPanel2.Controls.Add(this.txtVTheta, 3, 1);
             this.tableLayoutPanel2.Controls.Add(this.txtVTy, 2, 1);
@@ -190,86 +163,97 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.tableLayoutPanel2.Location = new System.Drawing.Point(3, 18);
             this.tableLayoutPanel2.Name = "tableLayoutPanel2";
             this.tableLayoutPanel2.RowCount = 2;
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel2.Size = new System.Drawing.Size(261, 59);
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel2.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel2.Size = new System.Drawing.Size(120, 59);
             this.tableLayoutPanel2.TabIndex = 21;
             // 
             // label6
             // 
             this.label6.AutoSize = true;
+            this.label6.Dock = System.Windows.Forms.DockStyle.Fill;
             this.label6.Location = new System.Drawing.Point(3, 0);
             this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(54, 12);
+            this.label6.Size = new System.Drawing.Size(24, 29);
             this.label6.TabIndex = 12;
             this.label6.Text = "Horizontal";
             this.label6.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // txtVTheta
             // 
-            this.txtVTheta.Location = new System.Drawing.Point(195, 31);
+            this.txtVTheta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtVTheta.Location = new System.Drawing.Point(93, 32);
             this.txtVTheta.Name = "txtVTheta";
             this.txtVTheta.ReadOnly = true;
-            this.txtVTheta.Size = new System.Drawing.Size(60, 22);
+            this.txtVTheta.Size = new System.Drawing.Size(24, 22);
             this.txtVTheta.TabIndex = 20;
             // 
             // txtVTy
             // 
-            this.txtVTy.Location = new System.Drawing.Point(129, 31);
+            this.txtVTy.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtVTy.Location = new System.Drawing.Point(63, 32);
             this.txtVTy.Name = "txtVTy";
             this.txtVTy.ReadOnly = true;
-            this.txtVTy.Size = new System.Drawing.Size(60, 22);
+            this.txtVTy.Size = new System.Drawing.Size(24, 22);
             this.txtVTy.TabIndex = 19;
             // 
             // txtVTx
             // 
-            this.txtVTx.Location = new System.Drawing.Point(63, 31);
+            this.txtVTx.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtVTx.Location = new System.Drawing.Point(33, 32);
             this.txtVTx.Name = "txtVTx";
             this.txtVTx.ReadOnly = true;
-            this.txtVTx.Size = new System.Drawing.Size(60, 22);
+            this.txtVTx.Size = new System.Drawing.Size(24, 22);
             this.txtVTx.TabIndex = 18;
             // 
             // label7
             // 
             this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(3, 28);
+            this.label7.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.label7.Location = new System.Drawing.Point(3, 29);
             this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(41, 12);
+            this.label7.Size = new System.Drawing.Size(24, 30);
             this.label7.TabIndex = 13;
             this.label7.Text = "Vertical";
             this.label7.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             // 
             // txtHTx
             // 
-            this.txtHTx.Location = new System.Drawing.Point(63, 3);
+            this.txtHTx.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtHTx.Location = new System.Drawing.Point(33, 3);
             this.txtHTx.Name = "txtHTx";
             this.txtHTx.ReadOnly = true;
-            this.txtHTx.Size = new System.Drawing.Size(60, 22);
+            this.txtHTx.Size = new System.Drawing.Size(24, 22);
             this.txtHTx.TabIndex = 15;
             // 
             // txtHTheta
             // 
-            this.txtHTheta.Location = new System.Drawing.Point(195, 3);
+            this.txtHTheta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtHTheta.Location = new System.Drawing.Point(93, 3);
             this.txtHTheta.Name = "txtHTheta";
             this.txtHTheta.ReadOnly = true;
-            this.txtHTheta.Size = new System.Drawing.Size(60, 22);
+            this.txtHTheta.Size = new System.Drawing.Size(24, 22);
             this.txtHTheta.TabIndex = 17;
             // 
             // txtHTy
             // 
-            this.txtHTy.Location = new System.Drawing.Point(129, 3);
+            this.txtHTy.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtHTy.Location = new System.Drawing.Point(63, 3);
             this.txtHTy.Name = "txtHTy";
             this.txtHTy.ReadOnly = true;
-            this.txtHTy.Size = new System.Drawing.Size(60, 22);
+            this.txtHTy.Size = new System.Drawing.Size(24, 22);
             this.txtHTy.TabIndex = 16;
             // 
             // groupBox_Manual
             // 
             this.groupBox_Manual.AutoSize = true;
+            this.tableLayoutPanel8.SetColumnSpan(this.groupBox_Manual, 2);
             this.groupBox_Manual.Controls.Add(this.tableLayoutPanel1);
-            this.groupBox_Manual.Location = new System.Drawing.Point(214, 6);
+            this.groupBox_Manual.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.groupBox_Manual.Location = new System.Drawing.Point(3, 98);
             this.groupBox_Manual.Name = "groupBox_Manual";
-            this.groupBox_Manual.Size = new System.Drawing.Size(140, 78);
+            this.tableLayoutPanel8.SetRowSpan(this.groupBox_Manual, 2);
+            this.groupBox_Manual.Size = new System.Drawing.Size(125, 80);
             this.groupBox_Manual.TabIndex = 1;
             this.groupBox_Manual.TabStop = false;
             this.groupBox_Manual.Text = "Manual Tx/Ty";
@@ -277,8 +261,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             // tableLayoutPanel1
             // 
             this.tableLayoutPanel1.ColumnCount = 2;
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
-            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle());
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
             this.tableLayoutPanel1.Controls.Add(this.nudHTx, 0, 0);
             this.tableLayoutPanel1.Controls.Add(this.nudVTy, 1, 1);
             this.tableLayoutPanel1.Controls.Add(this.nudVTx, 0, 1);
@@ -289,9 +273,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.tableLayoutPanel1.RowCount = 2;
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle());
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
-            this.tableLayoutPanel1.Size = new System.Drawing.Size(134, 57);
+            this.tableLayoutPanel1.Size = new System.Drawing.Size(119, 59);
             this.tableLayoutPanel1.TabIndex = 11;
             // 
             // nudHTx
@@ -310,14 +292,14 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             0,
             -2147483648});
             this.nudHTx.Name = "nudHTx";
-            this.nudHTx.Size = new System.Drawing.Size(63, 22);
+            this.nudHTx.Size = new System.Drawing.Size(53, 22);
             this.nudHTx.TabIndex = 7;
             // 
             // nudVTy
             // 
             this.nudVTy.DecimalPlaces = 2;
             this.nudVTy.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.nudVTy.Location = new System.Drawing.Point(72, 31);
+            this.nudVTy.Location = new System.Drawing.Point(62, 31);
             this.nudVTy.Maximum = new decimal(new int[] {
             200000,
             0,
@@ -329,7 +311,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             0,
             -2147483648});
             this.nudVTy.Name = "nudVTy";
-            this.nudVTy.Size = new System.Drawing.Size(65, 22);
+            this.nudVTy.Size = new System.Drawing.Size(54, 22);
             this.nudVTy.TabIndex = 10;
             // 
             // nudVTx
@@ -348,14 +330,14 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             0,
             -2147483648});
             this.nudVTx.Name = "nudVTx";
-            this.nudVTx.Size = new System.Drawing.Size(63, 22);
+            this.nudVTx.Size = new System.Drawing.Size(53, 22);
             this.nudVTx.TabIndex = 9;
             // 
             // nudHTy
             // 
             this.nudHTy.DecimalPlaces = 2;
             this.nudHTy.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.nudHTy.Location = new System.Drawing.Point(72, 3);
+            this.nudHTy.Location = new System.Drawing.Point(62, 3);
             this.nudHTy.Maximum = new decimal(new int[] {
             200000,
             0,
@@ -367,14 +349,14 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             0,
             -2147483648});
             this.nudHTy.Name = "nudHTy";
-            this.nudHTy.Size = new System.Drawing.Size(65, 22);
+            this.nudHTy.Size = new System.Drawing.Size(54, 22);
             this.nudHTy.TabIndex = 8;
             // 
             // lblStatus
             // 
-            this.lblStatus.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblStatus.AutoSize = true;
-            this.lblStatus.Location = new System.Drawing.Point(725, 64);
+            this.tableLayoutPanel8.SetColumnSpan(this.lblStatus, 2);
+            this.lblStatus.Location = new System.Drawing.Point(154, 25);
             this.lblStatus.Name = "lblStatus";
             this.lblStatus.Size = new System.Drawing.Size(35, 12);
             this.lblStatus.TabIndex = 22;
@@ -382,40 +364,39 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             // 
             // btnRun
             // 
-            this.btnRun.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnRun.Location = new System.Drawing.Point(727, 6);
+            this.btnRun.Location = new System.Drawing.Point(154, 3);
             this.btnRun.Name = "btnRun";
-            this.btnRun.Size = new System.Drawing.Size(92, 23);
+            this.btnRun.Size = new System.Drawing.Size(54, 19);
             this.btnRun.TabIndex = 21;
             this.btnRun.Text = "Run Auto";
             this.btnRun.UseVisualStyleBackColor = true;
             // 
             // btnDebug
             // 
-            this.btnDebug.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnDebug.Location = new System.Drawing.Point(727, 32);
+            this.btnDebug.Location = new System.Drawing.Point(214, 3);
             this.btnDebug.Name = "btnDebug";
-            this.btnDebug.Size = new System.Drawing.Size(92, 23);
+            this.btnDebug.Size = new System.Drawing.Size(66, 19);
             this.btnDebug.TabIndex = 22;
             this.btnDebug.Text = "Debug";
             this.btnDebug.UseVisualStyleBackColor = true;
             // 
             // cmbMode
             // 
+            this.cmbMode.Dock = System.Windows.Forms.DockStyle.Fill;
             this.cmbMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbMode.FormattingEnabled = true;
             this.cmbMode.Items.AddRange(new object[] {
             "Auto",
             "Manual"});
-            this.cmbMode.Location = new System.Drawing.Point(80, 6);
+            this.cmbMode.Location = new System.Drawing.Point(63, 3);
             this.cmbMode.Name = "cmbMode";
-            this.cmbMode.Size = new System.Drawing.Size(85, 20);
+            this.cmbMode.Size = new System.Drawing.Size(65, 20);
             this.cmbMode.TabIndex = 1;
             // 
             // label1
             // 
             this.label1.AutoSize = true;
-            this.label1.Location = new System.Drawing.Point(6, 12);
+            this.label1.Location = new System.Drawing.Point(3, 0);
             this.label1.Name = "label1";
             this.label1.Size = new System.Drawing.Size(32, 12);
             this.label1.TabIndex = 0;
@@ -424,7 +405,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             // label2
             // 
             this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(6, 38);
+            this.label2.Location = new System.Drawing.Point(3, 45);
             this.label2.Name = "label2";
             this.label2.Size = new System.Drawing.Size(54, 12);
             this.label2.TabIndex = 2;
@@ -432,136 +413,113 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             // 
             // cmbHorizontal
             // 
+            this.tableLayoutPanel8.SetColumnSpan(this.cmbHorizontal, 4);
+            this.cmbHorizontal.Dock = System.Windows.Forms.DockStyle.Fill;
             this.cmbHorizontal.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbHorizontal.FormattingEnabled = true;
-            this.cmbHorizontal.Location = new System.Drawing.Point(80, 34);
+            this.cmbHorizontal.Location = new System.Drawing.Point(63, 48);
             this.cmbHorizontal.Name = "cmbHorizontal";
-            this.cmbHorizontal.Size = new System.Drawing.Size(128, 20);
+            this.cmbHorizontal.Size = new System.Drawing.Size(217, 20);
             this.cmbHorizontal.TabIndex = 3;
             // 
             // cmbVertical
             // 
+            this.tableLayoutPanel8.SetColumnSpan(this.cmbVertical, 4);
+            this.cmbVertical.Dock = System.Windows.Forms.DockStyle.Fill;
             this.cmbVertical.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.cmbVertical.FormattingEnabled = true;
-            this.cmbVertical.Location = new System.Drawing.Point(80, 60);
+            this.cmbVertical.Location = new System.Drawing.Point(63, 73);
             this.cmbVertical.Name = "cmbVertical";
-            this.cmbVertical.Size = new System.Drawing.Size(128, 20);
+            this.cmbVertical.Size = new System.Drawing.Size(217, 20);
             this.cmbVertical.TabIndex = 4;
             // 
             // label3
             // 
             this.label3.AutoSize = true;
-            this.label3.Location = new System.Drawing.Point(6, 64);
+            this.label3.Location = new System.Drawing.Point(3, 70);
             this.label3.Name = "label3";
             this.label3.Size = new System.Drawing.Size(41, 12);
             this.label3.TabIndex = 5;
             this.label3.Text = "Vertical";
             // 
-            // label9
-            // 
-            this.label9.AutoSize = true;
-            this.label9.Location = new System.Drawing.Point(3, 96);
-            this.label9.Name = "label9";
-            this.label9.Size = new System.Drawing.Size(90, 12);
-            this.label9.TabIndex = 23;
-            this.label9.Text = "Robot Δ (dx, dy)";
-            // 
             // txtHRobotDelta
             // 
-            this.txtHRobotDelta.Location = new System.Drawing.Point(102, 90);
+            this.txtHRobotDelta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtHRobotDelta.Location = new System.Drawing.Point(3, 3);
             this.txtHRobotDelta.Name = "txtHRobotDelta";
             this.txtHRobotDelta.ReadOnly = true;
-            this.txtHRobotDelta.Size = new System.Drawing.Size(170, 22);
+            this.txtHRobotDelta.Size = new System.Drawing.Size(113, 22);
             this.txtHRobotDelta.TabIndex = 24;
             // 
             // txtVRobotDelta
             // 
-            this.txtVRobotDelta.Location = new System.Drawing.Point(102, 114);
+            this.txtVRobotDelta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtVRobotDelta.Location = new System.Drawing.Point(3, 42);
             this.txtVRobotDelta.Name = "txtVRobotDelta";
             this.txtVRobotDelta.ReadOnly = true;
-            this.txtVRobotDelta.Size = new System.Drawing.Size(170, 22);
+            this.txtVRobotDelta.Size = new System.Drawing.Size(113, 22);
             this.txtVRobotDelta.TabIndex = 25;
-            // 
-            // label10
-            // 
-            this.label10.AutoSize = true;
-            this.label10.Location = new System.Drawing.Point(278, 96);
-            this.label10.Name = "label10";
-            this.label10.Size = new System.Drawing.Size(76, 12);
-            this.label10.TabIndex = 26;
-            this.label10.Text = "Robot Distance";
             // 
             // txtHRobotDist
             // 
-            this.txtHRobotDist.Location = new System.Drawing.Point(360, 90);
+            this.txtHRobotDist.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtHRobotDist.Location = new System.Drawing.Point(3, 3);
             this.txtHRobotDist.Name = "txtHRobotDist";
             this.txtHRobotDist.ReadOnly = true;
-            this.txtHRobotDist.Size = new System.Drawing.Size(70, 22);
+            this.txtHRobotDist.Size = new System.Drawing.Size(113, 22);
             this.txtHRobotDist.TabIndex = 27;
             // 
             // txtVRobotDist
             // 
-            this.txtVRobotDist.Location = new System.Drawing.Point(360, 114);
+            this.txtVRobotDist.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtVRobotDist.Location = new System.Drawing.Point(3, 42);
             this.txtVRobotDist.Name = "txtVRobotDist";
             this.txtVRobotDist.ReadOnly = true;
-            this.txtVRobotDist.Size = new System.Drawing.Size(70, 22);
+            this.txtVRobotDist.Size = new System.Drawing.Size(113, 22);
             this.txtVRobotDist.TabIndex = 28;
-            // 
-            // label11
-            // 
-            this.label11.AutoSize = true;
-            this.label11.Location = new System.Drawing.Point(436, 96);
-            this.label11.Name = "label11";
-            this.label11.Size = new System.Drawing.Size(62, 12);
-            this.label11.TabIndex = 29;
-            this.label11.Text = "Overlap (%)";
             // 
             // txtHOverlap
             // 
-            this.txtHOverlap.Location = new System.Drawing.Point(504, 90);
+            this.txtHOverlap.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtHOverlap.Location = new System.Drawing.Point(3, 3);
             this.txtHOverlap.Name = "txtHOverlap";
             this.txtHOverlap.ReadOnly = true;
-            this.txtHOverlap.Size = new System.Drawing.Size(60, 22);
+            this.txtHOverlap.Size = new System.Drawing.Size(113, 22);
             this.txtHOverlap.TabIndex = 30;
             // 
             // txtVOverlap
             // 
-            this.txtVOverlap.Location = new System.Drawing.Point(504, 114);
+            this.txtVOverlap.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtVOverlap.Location = new System.Drawing.Point(3, 42);
             this.txtVOverlap.Name = "txtVOverlap";
             this.txtVOverlap.ReadOnly = true;
-            this.txtVOverlap.Size = new System.Drawing.Size(60, 22);
+            this.txtVOverlap.Size = new System.Drawing.Size(113, 22);
             this.txtVOverlap.TabIndex = 31;
-            // 
-            // label12
-            // 
-            this.label12.AutoSize = true;
-            this.label12.Location = new System.Drawing.Point(570, 96);
-            this.label12.Name = "label12";
-            this.label12.Size = new System.Drawing.Size(76, 12);
-            this.label12.TabIndex = 32;
-            this.label12.Text = "Match Time (s)";
             // 
             // txtHMatchTime
             // 
-            this.txtHMatchTime.Location = new System.Drawing.Point(652, 90);
+            this.txtHMatchTime.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtHMatchTime.Location = new System.Drawing.Point(3, 3);
             this.txtHMatchTime.Name = "txtHMatchTime";
             this.txtHMatchTime.ReadOnly = true;
-            this.txtHMatchTime.Size = new System.Drawing.Size(57, 22);
+            this.txtHMatchTime.Size = new System.Drawing.Size(114, 22);
             this.txtHMatchTime.TabIndex = 33;
             // 
             // txtVMatchTime
             // 
-            this.txtVMatchTime.Location = new System.Drawing.Point(652, 114);
+            this.txtVMatchTime.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.txtVMatchTime.Location = new System.Drawing.Point(3, 42);
             this.txtVMatchTime.Name = "txtVMatchTime";
             this.txtVMatchTime.ReadOnly = true;
-            this.txtVMatchTime.Size = new System.Drawing.Size(57, 22);
+            this.txtVMatchTime.Size = new System.Drawing.Size(114, 22);
             this.txtVMatchTime.TabIndex = 34;
             // 
             // splitPreview
             // 
             this.splitPreview.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.splitPreview.Location = new System.Drawing.Point(3, 148);
+            this.splitPreview.Location = new System.Drawing.Point(292, 3);
             this.splitPreview.Name = "splitPreview";
+            this.splitPreview.Orientation = System.Windows.Forms.Orientation.Horizontal;
             // 
             // splitPreview.Panel1
             // 
@@ -573,8 +531,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.splitPreview.Panel2.Controls.Add(this.grpVertical);
             this.splitPreview.Panel2.RightToLeft = System.Windows.Forms.RightToLeft.No;
             this.splitPreview.RightToLeft = System.Windows.Forms.RightToLeft.No;
-            this.splitPreview.Size = new System.Drawing.Size(822, 249);
-            this.splitPreview.SplitterDistance = 411;
+            this.splitPreview.Size = new System.Drawing.Size(533, 394);
+            this.splitPreview.SplitterDistance = 196;
+            this.splitPreview.SplitterIncrement = 2;
             this.splitPreview.TabIndex = 1;
             // 
             // grpHorizontal
@@ -583,7 +542,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.grpHorizontal.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpHorizontal.Location = new System.Drawing.Point(0, 0);
             this.grpHorizontal.Name = "grpHorizontal";
-            this.grpHorizontal.Size = new System.Drawing.Size(411, 249);
+            this.grpHorizontal.Size = new System.Drawing.Size(533, 196);
             this.grpHorizontal.TabIndex = 0;
             this.grpHorizontal.TabStop = false;
             this.grpHorizontal.Text = "Horizontal Preview";
@@ -594,10 +553,170 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.grpVertical.Dock = System.Windows.Forms.DockStyle.Fill;
             this.grpVertical.Location = new System.Drawing.Point(0, 0);
             this.grpVertical.Name = "grpVertical";
-            this.grpVertical.Size = new System.Drawing.Size(407, 249);
+            this.grpVertical.Size = new System.Drawing.Size(533, 194);
             this.grpVertical.TabIndex = 1;
             this.grpVertical.TabStop = false;
             this.grpVertical.Text = "Vertical Preview";
+            // 
+            // grb_delta
+            // 
+            this.tableLayoutPanel8.SetColumnSpan(this.grb_delta, 2);
+            this.grb_delta.Controls.Add(this.tableLayoutPanel4);
+            this.grb_delta.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grb_delta.Location = new System.Drawing.Point(3, 184);
+            this.grb_delta.Name = "grb_delta";
+            this.tableLayoutPanel8.SetRowSpan(this.grb_delta, 2);
+            this.grb_delta.Size = new System.Drawing.Size(125, 100);
+            this.grb_delta.TabIndex = 36;
+            this.grb_delta.TabStop = false;
+            this.grb_delta.Text = "Robot Δ (dx, dy)";
+            // 
+            // tableLayoutPanel4
+            // 
+            this.tableLayoutPanel4.ColumnCount = 1;
+            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.Controls.Add(this.txtHRobotDelta, 0, 0);
+            this.tableLayoutPanel4.Controls.Add(this.txtVRobotDelta, 0, 1);
+            this.tableLayoutPanel4.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel4.Location = new System.Drawing.Point(3, 18);
+            this.tableLayoutPanel4.Name = "tableLayoutPanel4";
+            this.tableLayoutPanel4.RowCount = 2;
+            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel4.Size = new System.Drawing.Size(119, 79);
+            this.tableLayoutPanel4.TabIndex = 0;
+            // 
+            // gpB_Dist
+            // 
+            this.tableLayoutPanel8.SetColumnSpan(this.gpB_Dist, 2);
+            this.gpB_Dist.Controls.Add(this.tableLayoutPanel5);
+            this.gpB_Dist.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.gpB_Dist.Location = new System.Drawing.Point(3, 290);
+            this.gpB_Dist.Name = "gpB_Dist";
+            this.tableLayoutPanel8.SetRowSpan(this.gpB_Dist, 2);
+            this.gpB_Dist.Size = new System.Drawing.Size(125, 100);
+            this.gpB_Dist.TabIndex = 37;
+            this.gpB_Dist.TabStop = false;
+            this.gpB_Dist.Text = "Robot Distance";
+            // 
+            // tableLayoutPanel5
+            // 
+            this.tableLayoutPanel5.ColumnCount = 1;
+            this.tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel5.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel5.Controls.Add(this.txtHRobotDist, 0, 0);
+            this.tableLayoutPanel5.Controls.Add(this.txtVRobotDist, 0, 1);
+            this.tableLayoutPanel5.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel5.Location = new System.Drawing.Point(3, 18);
+            this.tableLayoutPanel5.Name = "tableLayoutPanel5";
+            this.tableLayoutPanel5.RowCount = 2;
+            this.tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel5.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel5.Size = new System.Drawing.Size(119, 79);
+            this.tableLayoutPanel5.TabIndex = 0;
+            // 
+            // grB_Overlap
+            // 
+            this.tableLayoutPanel8.SetColumnSpan(this.grB_Overlap, 2);
+            this.grB_Overlap.Controls.Add(this.tableLayoutPanel6);
+            this.grB_Overlap.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grB_Overlap.Location = new System.Drawing.Point(3, 396);
+            this.grB_Overlap.Name = "grB_Overlap";
+            this.tableLayoutPanel8.SetRowSpan(this.grB_Overlap, 2);
+            this.grB_Overlap.Size = new System.Drawing.Size(125, 100);
+            this.grB_Overlap.TabIndex = 38;
+            this.grB_Overlap.TabStop = false;
+            this.grB_Overlap.Text = "Overlap (%)";
+            // 
+            // tableLayoutPanel6
+            // 
+            this.tableLayoutPanel6.ColumnCount = 1;
+            this.tableLayoutPanel6.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel6.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel6.Controls.Add(this.txtHOverlap, 0, 0);
+            this.tableLayoutPanel6.Controls.Add(this.txtVOverlap, 0, 1);
+            this.tableLayoutPanel6.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel6.Location = new System.Drawing.Point(3, 18);
+            this.tableLayoutPanel6.Name = "tableLayoutPanel6";
+            this.tableLayoutPanel6.RowCount = 2;
+            this.tableLayoutPanel6.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel6.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel6.Size = new System.Drawing.Size(119, 79);
+            this.tableLayoutPanel6.TabIndex = 0;
+            // 
+            // grB_MatchTime
+            // 
+            this.tableLayoutPanel8.SetColumnSpan(this.grB_MatchTime, 2);
+            this.grB_MatchTime.Controls.Add(this.tableLayoutPanel7);
+            this.grB_MatchTime.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.grB_MatchTime.Location = new System.Drawing.Point(154, 396);
+            this.grB_MatchTime.Name = "grB_MatchTime";
+            this.tableLayoutPanel8.SetRowSpan(this.grB_MatchTime, 2);
+            this.grB_MatchTime.Size = new System.Drawing.Size(126, 100);
+            this.grB_MatchTime.TabIndex = 39;
+            this.grB_MatchTime.TabStop = false;
+            this.grB_MatchTime.Text = "Match Time (s)";
+            // 
+            // tableLayoutPanel7
+            // 
+            this.tableLayoutPanel7.ColumnCount = 1;
+            this.tableLayoutPanel7.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel7.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel7.Controls.Add(this.txtHMatchTime, 0, 0);
+            this.tableLayoutPanel7.Controls.Add(this.txtVMatchTime, 0, 1);
+            this.tableLayoutPanel7.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel7.Location = new System.Drawing.Point(3, 18);
+            this.tableLayoutPanel7.Name = "tableLayoutPanel7";
+            this.tableLayoutPanel7.RowCount = 2;
+            this.tableLayoutPanel7.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel7.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel7.Size = new System.Drawing.Size(120, 79);
+            this.tableLayoutPanel7.TabIndex = 0;
+            // 
+            // tableLayoutPanel8
+            // 
+            this.tableLayoutPanel8.AutoScroll = true;
+            this.tableLayoutPanel8.ColumnCount = 5;
+            this.tableLayoutPanel8.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 60F));
+            this.tableLayoutPanel8.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel8.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tableLayoutPanel8.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 60F));
+            this.tableLayoutPanel8.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 50F));
+            this.tableLayoutPanel8.Controls.Add(this.grB_MatchTime, 3, 10);
+            this.tableLayoutPanel8.Controls.Add(this.grb_delta, 0, 6);
+            this.tableLayoutPanel8.Controls.Add(this.grB_Overlap, 0, 10);
+            this.tableLayoutPanel8.Controls.Add(this.groupBox_Rst, 3, 4);
+            this.tableLayoutPanel8.Controls.Add(this.gpB_Dist, 0, 8);
+            this.tableLayoutPanel8.Controls.Add(this.lblStatus, 3, 1);
+            this.tableLayoutPanel8.Controls.Add(this.btn_Hmove, 2, 4);
+            this.tableLayoutPanel8.Controls.Add(this.label1, 0, 0);
+            this.tableLayoutPanel8.Controls.Add(this.groupBox_Manual, 0, 4);
+            this.tableLayoutPanel8.Controls.Add(this.label2, 0, 2);
+            this.tableLayoutPanel8.Controls.Add(this.cmbVertical, 1, 3);
+            this.tableLayoutPanel8.Controls.Add(this.cmbHorizontal, 1, 2);
+            this.tableLayoutPanel8.Controls.Add(this.cmbMode, 1, 0);
+            this.tableLayoutPanel8.Controls.Add(this.label3, 0, 3);
+            this.tableLayoutPanel8.Controls.Add(this.btnDebug, 4, 0);
+            this.tableLayoutPanel8.Controls.Add(this.btnRun, 3, 0);
+            this.tableLayoutPanel8.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tableLayoutPanel8.Location = new System.Drawing.Point(3, 3);
+            this.tableLayoutPanel8.Name = "tableLayoutPanel8";
+            this.tableLayoutPanel8.RowCount = 12;
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 20F));
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 25F));
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.RowStyles.Add(new System.Windows.Forms.RowStyle());
+            this.tableLayoutPanel8.Size = new System.Drawing.Size(283, 394);
+            this.tableLayoutPanel8.TabIndex = 2;
             // 
             // previewHorizontal
             // 
@@ -607,7 +726,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.previewHorizontal.ManualMode = false;
             this.previewHorizontal.ManualScaleToFull = 1D;
             this.previewHorizontal.Name = "previewHorizontal";
-            this.previewHorizontal.Size = new System.Drawing.Size(405, 228);
+            this.previewHorizontal.Size = new System.Drawing.Size(527, 175);
             this.previewHorizontal.TabIndex = 0;
             // 
             // previewVertical
@@ -618,7 +737,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.previewVertical.ManualMode = false;
             this.previewVertical.ManualScaleToFull = 1D;
             this.previewVertical.Name = "previewVertical";
-            this.previewVertical.Size = new System.Drawing.Size(401, 228);
+            this.previewVertical.Size = new System.Drawing.Size(527, 173);
             this.previewVertical.TabIndex = 0;
             // 
             // OffsetPreviewControl
@@ -629,8 +748,6 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.Name = "OffsetPreviewControl";
             this.Size = new System.Drawing.Size(828, 400);
             this.layoutMain.ResumeLayout(false);
-            this.panelControls.ResumeLayout(false);
-            this.panelControls.PerformLayout();
             this.groupBox_Rst.ResumeLayout(false);
             this.tableLayoutPanel2.ResumeLayout(false);
             this.tableLayoutPanel2.PerformLayout();
@@ -646,6 +763,20 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             this.splitPreview.ResumeLayout(false);
             this.grpHorizontal.ResumeLayout(false);
             this.grpVertical.ResumeLayout(false);
+            this.grb_delta.ResumeLayout(false);
+            this.tableLayoutPanel4.ResumeLayout(false);
+            this.tableLayoutPanel4.PerformLayout();
+            this.gpB_Dist.ResumeLayout(false);
+            this.tableLayoutPanel5.ResumeLayout(false);
+            this.tableLayoutPanel5.PerformLayout();
+            this.grB_Overlap.ResumeLayout(false);
+            this.tableLayoutPanel6.ResumeLayout(false);
+            this.tableLayoutPanel6.PerformLayout();
+            this.grB_MatchTime.ResumeLayout(false);
+            this.tableLayoutPanel7.ResumeLayout(false);
+            this.tableLayoutPanel7.PerformLayout();
+            this.tableLayoutPanel8.ResumeLayout(false);
+            this.tableLayoutPanel8.PerformLayout();
             this.ResumeLayout(false);
 
         }
@@ -653,7 +784,6 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         #endregion
 
         private System.Windows.Forms.TableLayoutPanel layoutMain;
-        private System.Windows.Forms.Panel panelControls;
         private System.Windows.Forms.Label lblStatus;
         private System.Windows.Forms.Button btnRun;
         private System.Windows.Forms.Button btnDebug;
@@ -675,16 +805,12 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private System.Windows.Forms.TextBox txtVTx;
         private System.Windows.Forms.TextBox txtVTy;
         private System.Windows.Forms.TextBox txtVTheta;
-        private System.Windows.Forms.Label label9;
         private System.Windows.Forms.TextBox txtHRobotDelta;
         private System.Windows.Forms.TextBox txtVRobotDelta;
-        private System.Windows.Forms.Label label10;
         private System.Windows.Forms.TextBox txtHRobotDist;
         private System.Windows.Forms.TextBox txtVRobotDist;
-        private System.Windows.Forms.Label label11;
         private System.Windows.Forms.TextBox txtHOverlap;
         private System.Windows.Forms.TextBox txtVOverlap;
-        private System.Windows.Forms.Label label12;
         private System.Windows.Forms.TextBox txtHMatchTime;
         private System.Windows.Forms.TextBox txtVMatchTime;
         private System.Windows.Forms.SplitContainer splitPreview;
@@ -695,8 +821,16 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private System.Windows.Forms.GroupBox groupBox_Manual;
         private System.Windows.Forms.GroupBox groupBox_Rst;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
-        private System.Windows.Forms.Button btn_VMove;
         private System.Windows.Forms.Button btn_Hmove;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel2;
+        private System.Windows.Forms.GroupBox grb_delta;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel4;
+        private System.Windows.Forms.GroupBox grB_MatchTime;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel7;
+        private System.Windows.Forms.GroupBox gpB_Dist;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel5;
+        private System.Windows.Forms.GroupBox grB_Overlap;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel6;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel8;
     }
 }

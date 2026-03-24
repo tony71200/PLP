@@ -1000,29 +1000,20 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private void btn_Hmove_Click(object sender, EventArgs e)
         {
             
-            if (decimal.TryParse(txtHTx.Text.Trim(), out var tx))
-                nudHTx.Value = ClampNudValue(nudHTx, tx);
+            if (decimal.TryParse(txtHTx.Text.Trim(), out var txH))
+                nudHTx.Value = ClampNudValue(nudHTx, txH);
             else nudHTx.Value = 0;
 
-            if (decimal.TryParse(txtHTy.Text.Trim(), out var ty))
-                nudHTy.Value = ClampNudValue(nudHTy, ty);
+            if (decimal.TryParse(txtHTy.Text.Trim(), out var tyH))
+                nudHTy.Value = ClampNudValue(nudHTy, tyH);
             else nudHTy.Value = 0;
-        }
-
-        private void btn_VMove_Click(object sender, EventArgs e)
-        {
-            if (decimal.TryParse(txtVTx.Text.Trim(), out var tx))
-                nudVTx.Value = ClampNudValue(nudVTx, tx);
+            if (decimal.TryParse(txtVTx.Text.Trim(), out var txV))
+                nudVTx.Value = ClampNudValue(nudVTx, txV);
             else nudVTx.Value = 0;
 
-            if (decimal.TryParse(txtVTy.Text.Trim(), out var ty))
-                nudVTy.Value = ClampNudValue(nudVTy, ty);
+            if (decimal.TryParse(txtVTy.Text.Trim(), out var tyV))
+                nudVTy.Value = ClampNudValue(nudVTy, tyV);
             else nudVTy.Value = 0;
-        }
-
-        private void button1_Click(object sender, EventArgs e)
-        {
-
         }
     }
 }
