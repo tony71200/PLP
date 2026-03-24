@@ -444,7 +444,7 @@ namespace StitchingImage
             foreach (var gid in _store.GroupIds)
                 _lstGroups.Items.Add(gid);
 
-            _lblStatus.Text = $"Folder: {folder} | Files: {files.Length} | Parsed: {parsed} | Groups: {_store.GroupIds.Count}";
+            //_lblStatus.Text = $"Folder: {folder} | Files: {files.Length} | Parsed: {parsed} | Groups: {_store.GroupIds.Count}";
             UpdateArrangementHelpText();
             // persist immediately
             _settings.LastFolderPath = _lastFolder ?? string.Empty;
@@ -514,7 +514,7 @@ namespace StitchingImage
             DebugVisualizeArrange.PrintArrangeResult(_currentArrange);
 #endif
             var orderCount = _currentTraversal?.Components?.Length ?? 0;
-            _lblStatus.Text = $"Group {_currentGroupId.Value}: imgs={images.Length} | orders={orderCount}";
+            //_lblStatus.Text = $"Group {_currentGroupId.Value}: imgs={images.Length} | orders={orderCount}";
 
             if (_currentTraversal == null || _currentTraversal.Components == null || _currentTraversal.Components.Length == 0)
             {

@@ -350,7 +350,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private void UpdateLegendText()
         {
             if (statusLabelLegend != null)
-                statusLabelLegend.Text = "Legend: Green=ArrangeGraph, Red=TraversalGraph, Black=Node, Gray=Layout";
+                statusLabelLegend.ToolTipText = "Legend: Green=ArrangeGraph, Red=TraversalGraph, Black=Node";
         }
 
         private void UpdateStatusText()
