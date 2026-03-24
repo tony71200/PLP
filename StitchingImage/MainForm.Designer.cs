@@ -927,7 +927,9 @@
             this._lstGroups.Location = new System.Drawing.Point(0, 0);
             this._lstGroups.Margin = new System.Windows.Forms.Padding(2, 1, 2, 1);
             this._lstGroups.Name = "_lstGroups";
-            this._lstGroups.SelectionMode = System.Windows.Forms.SelectionMode.MultiSimple;
+            // [Codex] [Change time: 260324] [Use single-click selection and require Ctrl for multi-select run.]
+//            this._lstGroups.SelectionMode = System.Windows.Forms.SelectionMode.MultiSimple;
+            this._lstGroups.SelectionMode = System.Windows.Forms.SelectionMode.MultiExtended;
             this._lstGroups.Size = new System.Drawing.Size(218, 303);
             this._lstGroups.TabIndex = 0;
             this._lstGroups.SelectedIndexChanged += new System.EventHandler(this.OnGroupSelected);

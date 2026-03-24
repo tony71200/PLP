@@ -24,6 +24,8 @@ namespace StitchingImage
         private TraversalBatchResult _currentTraversal;
         private int? _currentGroupId;
         private int? _requestedGroupId;
+        // [Codex] [Change time: 260324] [Allow Run Selected to execute multiple selected groups from UI list.]
+        private HashSet<int> _requestedGroupIds;
         private string _lastFolder;
         private string _outputFolder;
         private string _filenamePattern;
@@ -1054,11 +1056,16 @@ namespace StitchingImage
             public TraversalComponent Component { get; set; }
         }
 
-        private List<StitchJob> BuildJobs(OrderOptions options, int? targetGroupId)
+        // [Codex] [Change time: 260324] [Support both single-request group and multi-selected UI groups for stitching jobs.]
+        private List<StitchJob> BuildJobs(OrderOptions options, int? targetGroupId, HashSet<int> targetGroupIds)
         {
             var jobs = new List<StitchJob>();
             var groupIds = _store.GroupIds;
-            if (targetGroupId.HasValue && targetGroupId.Value >= 0 && groupIds.Contains(targetGroupId.Value))
+            if (targetGroupIds != null && targetGroupIds.Count > 0)
+            {
+                groupIds = groupIds.Where(targetGroupIds.Contains).ToList();
+            }
+            else if (targetGroupId.HasValue && targetGroupId.Value >= 0 && groupIds.Contains(targetGroupId.Value))
             {
                 groupIds = new List<int> { targetGroupId.Value };
             }
@@ -1086,12 +1093,28 @@ namespace StitchingImage
         private async void runAll_btn_Click(object sender, EventArgs e)
         {
             _requestedGroupId = null;
+            _requestedGroupIds = null;
             await ExecuteStitchingAsync(true, true);
         }
 
-        private void runSelected_btn_Click(object sender, EventArgs e)
+        // [Codex] [Change time: 260324] [Execute stitch flow like Run All but restrict to groups selected in _lstGroups.]
+        private async void runSelected_btn_Click(object sender, EventArgs e)
         {
-            var SelectedGroupIds = _lstGroups.SelectedItems;
+            var selectedGroupIds = _lstGroups.SelectedItems.Cast<object>()
+                .Where(item => item is int)
+                .Select(item => (int)item)
+                .Distinct()
+                .ToHashSet();
+
+            if (selectedGroupIds.Count == 0)
+            {
+                MessageBox.Show(this, "Please select at least one group.", "Stitching", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            _requestedGroupId = null;
+            _requestedGroupIds = selectedGroupIds;
+            await ExecuteStitchingAsync(true, true);
         }
 
         private async void OnStitchRequested(StitchRequest request)
@@ -1143,7 +1166,8 @@ namespace StitchingImage
 
             var orderOptions = BuildOrderOptions();
             var targetGroupId = _requestedGroupId;
-            var jobs = BuildJobs(orderOptions, targetGroupId);
+            var targetGroupIds = _requestedGroupIds;
+            var jobs = BuildJobs(orderOptions, targetGroupId, targetGroupIds);
             if (jobs.Count == 0)
             {
                 if (showErrors)
@@ -1154,6 +1178,7 @@ namespace StitchingImage
             var runCfg = BuildRunConfig();
             var stitcher = BuildStitcher();
             runAll_btn.Enabled = false;
+            runSelected_btn.Enabled = false;
             _isStitching = true;
             Logger.Info($"Run stitching: method={runCfg.MatchCfg.Method} alpha={runCfg.MatchCfg.ConvertAlpha:0.###} beta={runCfg.MatchCfg.ConvertBeta:0.###} h(tx,ty)=({runCfg.MatchCfg.ManualOffsetHorizontalTx:0.###},{runCfg.MatchCfg.ManualOffsetHorizontalTy:0.###}) v(tx,ty)=({runCfg.MatchCfg.ManualOffsetVerticalTx:0.###},{runCfg.MatchCfg.ManualOffsetVerticalTy:0.###})");
 
@@ -1208,8 +1233,10 @@ namespace StitchingImage
             finally
             {
                 runAll_btn.Enabled = true;
+                runSelected_btn.Enabled = true;
                 _isStitching = false;
                 _requestedGroupId = null;
+                _requestedGroupIds = null;
                 _stitchCts?.Dispose();
                 _stitchCts = null;
                 if (_pendingSystemConfigReload)
@@ -1300,6 +1327,7 @@ namespace StitchingImage
                     });
                 }
 
+                _requestedGroupIds = null;
                 _requestedGroupId = data.GroupId;
                 if (_requestedGroupId == -1 || !_store.GroupIds.Contains(_requestedGroupId.Value))
                 {
