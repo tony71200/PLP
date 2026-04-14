@@ -82,6 +82,8 @@ namespace StitchingImage
                 "BRISK",
                 "Manual",
                 "PhaseCorr",
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                "EccMatcher",
                 "EccMatcher2",
                 "PyramidPhaseMatcher"
             });
@@ -326,10 +328,20 @@ namespace StitchingImage
                 case 6:
                     _matchConfig.Method = Method.PhaseCorr;
                     break;
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // case 7:
+                //     _matchConfig.Method = Method.EccMatcher2;
+                //     break;
+                // case 8:
+                //     _matchConfig.Method = Method.PyramidPhaseMatcher;
+                //     break;
                 case 7:
-                    _matchConfig.Method = Method.EccMatcher2;
+                    _matchConfig.Method = Method.EccMatcher;
                     break;
                 case 8:
+                    _matchConfig.Method = Method.EccMatcher2;
+                    break;
+                case 9:
                     _matchConfig.Method = Method.PyramidPhaseMatcher;
                     break;
                 default:
@@ -387,10 +399,17 @@ namespace StitchingImage
                 //     return 6;
                 case Method.PhaseCorr:
                     return 6;
-                case Method.EccMatcher2:
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // case Method.EccMatcher2:
+                //     return 7;
+                // case Method.PyramidPhaseMatcher:
+                //     return 8;
+                case Method.EccMatcher:
                     return 7;
-                case Method.PyramidPhaseMatcher:
+                case Method.EccMatcher2:
                     return 8;
+                case Method.PyramidPhaseMatcher:
+                    return 9;
                 default:
                     return 0;
             }
