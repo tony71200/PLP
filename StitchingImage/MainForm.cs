@@ -369,6 +369,8 @@ namespace StitchingImage
         private void LoadFolder(string folder)
         {
             _lastFolder = folder;
+            // [Codex] [Change time: 260324] [Reflect active folder path in the read-only folder textbox for both manual and auto load flows]
+            lbl_dir.Text = folder ?? string.Empty;
             _store.Clear();
             _currentArrange = null;
             _currentTraversal = null;
@@ -609,6 +611,8 @@ namespace StitchingImage
 //                Logger.Info($"[GraphVerify] All {verifyFailures.Count} cases passed.");
 //            }
 //#endif
+            // [Codex] [Change time: 260324] [Show last persisted folder path even before auto-load validation]
+            lbl_dir.Text = _settings.LastFolderPath ?? string.Empty;
             if (_systemConfig.AutoLoadLastFolder
                 && !string.IsNullOrWhiteSpace(_settings.LastFolderPath)
                 && Directory.Exists(_settings.LastFolderPath))

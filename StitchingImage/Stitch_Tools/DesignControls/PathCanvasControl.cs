@@ -10,6 +10,8 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 {
     public partial class PathCanvasControl : UserControl
     {
+        // [Codex] [Change time: 260324] [Limit label rendering for large graphs to reduce paint latency]
+        private const int LabelDisplayNodeThreshold = 1500;
         private TraversalBatchResult _traversalData;
         private ArrangeBatchResult _arrangeData;
         private readonly Font _labelFont = new Font("Segoe UI", 9f, FontStyle.Regular);
@@ -81,7 +83,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 
         private void DrawCanvas(Graphics g, Rectangle canvasBounds)
         {
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            // [Codex] [Change time: 260324] [Use adaptive smoothing mode to reduce rendering cost for large node sets]
+            // g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.SmoothingMode = SmoothingMode.HighSpeed;
             g.Clear(panelCanvas.BackColor);
 
             var traversalComponents = _traversalData?.Components ?? Array.Empty<TraversalComponent>();
@@ -125,17 +129,24 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 float y = (float)((bounds.MaxY - logical.Y) * sy + padTop);
                 return new PointF(x, y);
             };
+            // [Codex] [Change time: 260324] [Cache mapped screen points once per paint to avoid repeated map() calls in edge loops]
+            var mappedPoints = allPoints.ToDictionary(p => p.ImageId, map);
+            var shouldDrawLabels = allPoints.Length <= LabelDisplayNodeThreshold;
 
             if (!_hideAxes && !useVirtualLayout)
                 DrawAxes(g, bounds, padLeft, padTop, plotW, plotH);
 
             DrawComponentBoxes(g, traversalComponents, map, useVirtualLayout, virtualCoords);
-            DrawNodes(g, allPoints, map, useVirtualLayout);
+            // [Codex] [Change time: 260324] [Pass cached points and adaptive label flag]
+            // DrawNodes(g, allPoints, map, useVirtualLayout);
+            DrawNodes(g, allPoints, mappedPoints, useVirtualLayout, shouldDrawLabels);
 
             if (_showArrange)
-                DrawArrangeSegments(g, arrangeComponents, map, 6f);
+                // [Codex] [Change time: 260324] [Use O(1) lookup dictionaries during arrange segment rendering]
+                DrawArrangeSegments(g, arrangeComponents, mappedPoints, 6f);
             if (_showTraversal)
-                DrawTraversalSegments(g, traversalComponents, map, -6f);
+                // [Codex] [Change time: 260324] [Use cached mapped points during traversal segment rendering]
+                DrawTraversalSegments(g, traversalComponents, mappedPoints, -6f);
         }
 
         private void DrawComponentBoxes(Graphics g, IEnumerable<TraversalComponent> components, Func<ImageInfo, PointF> map, bool useVirtualLayout, Dictionary<int, PointF> virtualCoords)
@@ -159,41 +170,55 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             }
         }
 
-        private void DrawNodes(Graphics g, IEnumerable<ImageInfo> points, Func<ImageInfo, PointF> map, bool useVirtualLayout)
+        // [Codex] [Change time: 260324] [Render labels conditionally and reuse mapped points]
+        // private void DrawNodes(Graphics g, IEnumerable<ImageInfo> points, Func<ImageInfo, PointF> map, bool useVirtualLayout)
+        private void DrawNodes(Graphics g, IEnumerable<ImageInfo> points, IReadOnlyDictionary<int, PointF> mappedPoints, bool useVirtualLayout, bool drawLabels)
         {
             using (var brPoint = new SolidBrush(Color.Black))
             using (var brText = new SolidBrush(Color.FromArgb(220, Color.Black)))
             {
                 foreach (var p in points ?? Array.Empty<ImageInfo>())
                 {
-                    var pt = map(p);
+                    if (p == null || !mappedPoints.TryGetValue(p.ImageId, out var pt))
+                        continue;
                     const float r = 4.2f;
                     g.FillEllipse(brPoint, pt.X - r, pt.Y - r, 2 * r, 2 * r);
-                    var label = useVirtualLayout || !p.PositionId.HasValue ? p.ImageId.ToString() : $"{p.ImageId}-{p.PositionId.Value}";
-                    g.DrawString(label, _labelFont, brText, pt.X + 4, pt.Y - 18);
-                }
-            }
-        }
-
-        private void DrawArrangeSegments(Graphics g, IEnumerable<ArrangeComponent> components, Func<ImageInfo, PointF> map, float perpendicularOffset)
-        {
-            using (var arrangePen = CreateArrowPen(Color.ForestGreen, 2.2f))
-            {
-                foreach (var comp in components ?? new List<ArrangeComponent>())
-                {
-                    foreach (var seg in comp?.Path ?? new List<PathSegment>())
+                    if (drawLabels)
                     {
-                        var from = comp.Items.FirstOrDefault(x => x.ImageId == seg.FromId);
-                        var to = comp.Items.FirstOrDefault(x => x.ImageId == seg.ToId);
-                        if (from == null || to == null)
-                            continue;
-                        DrawArrowSegment(g, arrangePen, map(from), map(to), perpendicularOffset);
+                        var label = useVirtualLayout || !p.PositionId.HasValue ? p.ImageId.ToString() : $"{p.ImageId}-{p.PositionId.Value}";
+                        g.DrawString(label, _labelFont, brText, pt.X + 4, pt.Y - 18);
                     }
                 }
             }
         }
 
-        private void DrawTraversalSegments(Graphics g, IEnumerable<TraversalComponent> components, Func<ImageInfo, PointF> map, float perpendicularOffset)
+        // [Codex] [Change time: 260324] [Avoid repeated linear FirstOrDefault scans when drawing arrange edges]
+        // private void DrawArrangeSegments(Graphics g, IEnumerable<ArrangeComponent> components, Func<ImageInfo, PointF> map, float perpendicularOffset)
+        private void DrawArrangeSegments(Graphics g, IEnumerable<ArrangeComponent> components, IReadOnlyDictionary<int, PointF> mappedPoints, float perpendicularOffset)
+        {
+            using (var arrangePen = CreateArrowPen(Color.ForestGreen, 2.2f))
+            {
+                foreach (var comp in components ?? new List<ArrangeComponent>())
+                {
+                    var itemById = (comp?.Items ?? new List<ImageInfo>())
+                        .Where(x => x != null)
+                        .GroupBy(x => x.ImageId)
+                        .ToDictionary(gp => gp.Key, gp => gp.First());
+                    foreach (var seg in comp?.Path ?? new List<PathSegment>())
+                    {
+                        if (!itemById.TryGetValue(seg.FromId, out var from) || !itemById.TryGetValue(seg.ToId, out var to))
+                            continue;
+                        if (!mappedPoints.TryGetValue(from.ImageId, out var fromPoint) || !mappedPoints.TryGetValue(to.ImageId, out var toPoint))
+                            continue;
+                        DrawArrowSegment(g, arrangePen, fromPoint, toPoint, perpendicularOffset);
+                    }
+                }
+            }
+        }
+
+        // [Codex] [Change time: 260324] [Use cached mapped coordinates for traversal edge drawing]
+        // private void DrawTraversalSegments(Graphics g, IEnumerable<TraversalComponent> components, Func<ImageInfo, PointF> map, float perpendicularOffset)
+        private void DrawTraversalSegments(Graphics g, IEnumerable<TraversalComponent> components, IReadOnlyDictionary<int, PointF> mappedPoints, float perpendicularOffset)
         {
             using (var traversalPen = CreateArrowPen(Color.Red, 2.2f))
             {
@@ -205,10 +230,16 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                         if (!byId.TryGetValue(kv.Key, out var from))
                             continue;
 
-                        if (kv.Value?.HNext.HasValue == true && byId.TryGetValue(kv.Value.HNext.Value, out var hNext))
-                            DrawArrowSegment(g, traversalPen, map(from), map(hNext), perpendicularOffset);
-                        if (kv.Value?.VNext.HasValue == true && byId.TryGetValue(kv.Value.VNext.Value, out var vNext))
-                            DrawArrowSegment(g, traversalPen, map(from), map(vNext), perpendicularOffset);
+                        if (!mappedPoints.TryGetValue(from.ImageId, out var fromPoint))
+                            continue;
+                        if (kv.Value?.HNext.HasValue == true
+                            && byId.TryGetValue(kv.Value.HNext.Value, out var hNext)
+                            && mappedPoints.TryGetValue(hNext.ImageId, out var hNextPoint))
+                            DrawArrowSegment(g, traversalPen, fromPoint, hNextPoint, perpendicularOffset);
+                        if (kv.Value?.VNext.HasValue == true
+                            && byId.TryGetValue(kv.Value.VNext.Value, out var vNext)
+                            && mappedPoints.TryGetValue(vNext.ImageId, out var vNextPoint))
+                            DrawArrowSegment(g, traversalPen, fromPoint, vNextPoint, perpendicularOffset);
                     }
                 }
             }

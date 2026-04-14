@@ -34,7 +34,9 @@ namespace StitchingImage.Stitch_Tools.Utils
                 if (File.Exists(SettingsPath))
                 {
                     var txt = File.ReadAllText(SettingsPath).Trim();
-                    if (!string.IsNullOrWhiteSpace(txt) && Directory.Exists(txt))
+                    // [Codex] [Change time: 260324] [Keep persisted folder path visible in UI even when directory is temporarily unavailable]
+                    // if (!string.IsNullOrWhiteSpace(txt) && Directory.Exists(txt))
+                    if (!string.IsNullOrWhiteSpace(txt))
                         s.LastFolderPath = txt;
                 }
             }
