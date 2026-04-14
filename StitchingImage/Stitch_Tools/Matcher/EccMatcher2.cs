@@ -53,6 +53,10 @@ namespace StitchingImage.Stitch_Tools.Matcher
                     var eccResult = RunEcc(aGray, bGray);
                     if (!eccResult.success)
                         return Fail(eccResult.reason);
+                    // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                    // ECC confidence guard aligned with PhaseCorr minimum response to reduce false-positive matches.
+                    if (eccResult.confidence < Math.Max(0.0, Math.Min(1.0, _cfg.PhaseCorrMinResponse)))
+                        return Fail($"ecc_low_confidence:{eccResult.confidence:0.###}");
 
                     var scaleRatio = scaleAWork / Math.Max(1e-9, scaleBWork);
                     var txWork = (ax - (bx * scaleRatio)) + eccResult.dx;

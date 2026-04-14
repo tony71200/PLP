@@ -460,6 +460,16 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
             catch (Exception e)
             {
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // Auto fallback to incremental HALCON stitching when gen_projective_mosaic fails because of memory pressure.
+                var isOutOfMemory = e.Message != null &&
+                                    (e.Message.IndexOf("6001", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                     e.Message.IndexOf("Not enough memory", StringComparison.OrdinalIgnoreCase) >= 0);
+                if (isOutOfMemory)
+                {
+                    Logger.Warn($"[{nameof(StitchHalcon)}] Memory limit reached, fallback to {nameof(StitchHalcon2)}.");
+                    return StitchHalcon2(comp, transforms, cfg, outPath);
+                }
                 Logger.Error($"Error {nameof(StitchHalcon)}", e);
             }
             finally
@@ -470,6 +480,216 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 foreach (var e in usedEdgeMatricesFull) e.HBToA_Full_Cv.Dispose();
             }
             return result;
+        }
+
+        /// <summary>
+        /// [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+        /// Memory-optimized HALCON stitch path: compute all transforms first, then stitch incrementally one image at a time.
+        /// </summary>
+        public StitchingImageResult StitchHalcon2(TraversalComponent comp, IReadOnlyList<EdgeTransform> transforms, StitchRunConfig cfg, string outPath)
+        {
+            ValidateTraversalComponent(comp);
+            if (transforms == null) throw new ArgumentNullException(nameof(transforms));
+            if (cfg == null) throw new ArgumentNullException(nameof(cfg));
+            if (string.IsNullOrWhiteSpace(outPath)) throw new ArgumentNullException(nameof(outPath));
+
+            Directory.CreateDirectory(Path.GetDirectoryName(outPath) ?? ".");
+
+            var swStitch = Stopwatch.StartNew();
+            var nodes = comp.Points.ToDictionary(p => p.ImageId);
+            var sizesFull = nodes.ToDictionary(kv => kv.Key, kv => EstimateOriginalSize(kv.Value.FilePath));
+            var rootId = TraversalGraph.GuessRootId(comp.Graph) ?? nodes.Keys.Min();
+            if (!nodes.ContainsKey(rootId)) rootId = nodes.Keys.Min();
+
+            var imageIdsInOrder = comp.Points.Select(p => p.ImageId).ToList();
+            var idxById = imageIdsInOrder
+                .Select((id, i) => (id, idx1: i + 1))
+                .ToDictionary(x => x.id, x => x.idx1);
+
+            var adj = TraversalGraph.EnumerateEdges(comp.Graph)
+                .GroupBy(e => e.AId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var tfByEdge = transforms.ToDictionary(t => (t.AId, t.BId), t => t);
+            var poseFull = new Dictionary<int, Mat> { [rootId] = Eye3x3() };
+            var q = new Queue<int>();
+            q.Enqueue(rootId);
+            var verticalSamples = new List<(double Tx, double Ty)>();
+            var horizontalBuckets = new Dictionary<int, List<(double Tx, double Ty)>>();
+            double prevGoodTheta = 0.0;
+
+            while (q.Count > 0)
+            {
+                var aId = q.Dequeue();
+                var aInfo = nodes[aId];
+
+                if (!adj.TryGetValue(aId, out var outs)) continue;
+
+                var Ha = poseFull[aId];
+                var thetaA = ThetaFromH(Ha);
+                var thetaUse = (Math.Abs(thetaA) > 1e-9) ? thetaA : prevGoodTheta;
+
+                foreach (var e in outs)
+                {
+                    var bId = e.BId;
+                    if (poseFull.ContainsKey(bId)) continue;
+
+                    var bInfo = nodes[bId];
+                    var dx = bInfo.XRobot - aInfo.XRobot;
+                    var dy = bInfo.YRobot - aInfo.YRobot;
+
+                    Mat HBToA = null;
+
+                    if (tfByEdge.TryGetValue((aId, bId), out var t) && t.Ok)
+                    {
+                        prevGoodTheta = t.ThetaRad;
+                        if (e.Direction == EdgeDir.Vertical)
+                        {
+                            verticalSamples.Add((t.Tx, t.Ty));
+                        }
+                        else
+                        {
+                            var key = (int)Math.Floor(aInfo.YRobot / 1000.0);
+                            if (!horizontalBuckets.TryGetValue(key, out var bucket))
+                                horizontalBuckets[key] = bucket = new List<(double Tx, double Ty)>();
+                            bucket.Add((t.Tx, t.Ty));
+                        }
+
+                        if (cfg.UseRigidForGlobal && t.MRigidBToA != null && !t.MRigidBToA.Empty())
+                            HBToA = ToHomography(t.MRigidBToA);
+                        else
+                            HBToA = t.HBToA_Full.Clone();
+                    }
+                    else
+                    {
+                        if (!TryGetCachedFallback(aInfo, e.Direction, thetaUse, verticalSamples, horizontalBuckets, out HBToA, out var src))
+                        {
+                            var aSize = EstimateOriginalSize(aInfo.FilePath);
+                            HBToA = FallbackBToA(e.Direction, aSize, thetaUse, dx, dy, cfg);
+                            src = "cfg_fallback";
+                        }
+
+                        if (tfByEdge.TryGetValue((aId, bId), out var t2))
+                        {
+                            t2.UsedFallback = true;
+                            t2.Reason = src;
+                        }
+                    }
+
+                    poseFull[bId] = (Ha * HBToA).ToMat();
+                    HBToA.Dispose();
+                    q.Enqueue(bId);
+                }
+            }
+
+            var composeTargetMp = SaveMode == SaveMode.Full ? FullMegapix : ComposeMegapix;
+            var maxCanvasMp = SaveMode == SaveMode.Full ? FullMegapix : cfg.MaxCanvasMegapix;
+            var rootSize = sizesFull[rootId];
+            var composeScale = Clamp01(TargetMegapixScale(rootSize, composeTargetMp));
+
+            HObject mosaic = null;
+            try
+            {
+                HOperatorSet.ReadImage(out mosaic, nodes[rootId].FilePath);
+                if (composeScale < 0.999999)
+                {
+                    HObject scaledRoot;
+                    HOperatorSet.ZoomImageFactor(mosaic, out scaledRoot, composeScale, composeScale, "bilinear");
+                    mosaic.Dispose();
+                    mosaic = scaledRoot;
+                }
+
+                foreach (var id in imageIdsInOrder.Where(x => x != rootId))
+                {
+                    if (!poseFull.TryGetValue(id, out var poseBToRoot))
+                        continue;
+
+                    using (var S = ScaleMat(composeScale))
+                    using (var SInv = ScaleMat(1.0 / composeScale))
+                    using (var hScaledCv = ScaleHomographyCv(poseBToRoot, S, SInv))
+                    {
+                        var hHalcon9 = ToHalconProjective9RowMajorFromCv(hScaledCv);
+                        HObject img = null;
+                        HObject imgScaled = null;
+                        HObject pair = null;
+                        HObject newMosaic = null;
+                        try
+                        {
+                            HOperatorSet.ReadImage(out img, nodes[id].FilePath);
+                            if (composeScale < 0.999999)
+                            {
+                                HOperatorSet.ZoomImageFactor(img, out imgScaled, composeScale, composeScale, "bilinear");
+                                img.Dispose();
+                                img = imgScaled;
+                                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                                // Avoid double dispose: img now owns the scaled handle.
+                                // imgScaled = null;
+                                imgScaled = null;
+                            }
+
+                            HOperatorSet.ConcatObj(mosaic, img, out pair);
+                            HOperatorSet.GenProjectiveMosaic(
+                                pair,
+                                out newMosaic,
+                                new HTuple(1),
+                                new HTuple(2),
+                                new HTuple(1),
+                                new HTuple(new HTuple(hHalcon9)),
+                                new HTuple("default"),
+                                new HTuple("false"),
+                                out _);
+
+                            mosaic.Dispose();
+                            mosaic = newMosaic;
+                            newMosaic = null;
+                        }
+                        finally
+                        {
+                            pair?.Dispose();
+                            // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                            // img and imgScaled can alias same HALCON handle after scaling; dispose once via img.
+                            // img?.Dispose();
+                            // imgScaled?.Dispose();
+                            img?.Dispose();
+                            newMosaic?.Dispose();
+                        }
+                    }
+                }
+
+                swStitch.Stop();
+
+                HOperatorSet.GetImageSize(mosaic, out HTuple wT, out HTuple hT);
+                var mosaicW = (int)wT.D;
+                var mosaicH = (int)hT.D;
+                var scaleCanvas = Clamp01(TargetMegapixScale(new Size(mosaicW, mosaicH), maxCanvasMp));
+                if (scaleCanvas < 0.999999)
+                {
+                    HObject mosaicScaled;
+                    HOperatorSet.ZoomImageFactor(mosaic, out mosaicScaled, scaleCanvas, scaleCanvas, "bilinear");
+                    mosaic.Dispose();
+                    mosaic = mosaicScaled;
+                }
+
+                var swSave = Stopwatch.StartNew();
+                WriteHalconImage(outPath, mosaic);
+                swSave.Stop();
+
+                return new StitchingImageResult
+                {
+                    StitchingMs = swStitch.Elapsed.TotalMilliseconds,
+                    SaveMs = swSave.Elapsed.TotalMilliseconds
+                };
+            }
+            catch (Exception ex)
+            {
+                Logger.Error($"Error {nameof(StitchHalcon2)}", ex);
+                return null;
+            }
+            finally
+            {
+                mosaic?.Dispose();
+                foreach (var kv in poseFull.Values) kv.Dispose();
+            }
         }
         #endregion
 
