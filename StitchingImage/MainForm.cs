@@ -1,4 +1,4 @@
-using StitchingImage.Connection;
+﻿using StitchingImage.Connection;
 using StitchingImage.Stitch_Tools.Matcher;
 using StitchingImage.Stitch_Tools.RobotManager;
 using StitchingImage.Stitch_Tools.Utils;
@@ -62,6 +62,17 @@ namespace StitchingImage
             // [Codex] [Change time: 260319] [Stop treating layout zigzag toggle as stitch traversal mode]
 //            _chkZigzagByIndex.CheckedChanged += (s, e) => { RecomputeCurrent(); UpdateOrderMode(); };
             _chkLayoutZigzag.CheckedChanged += (s, e) => UpdateArrangementHelpText();
+            // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+            // _cmbMatchMethod.Items.AddRange(new object[]
+            // {
+            //     "Coarse+Fine",
+            //     "ORB",
+            //     "ORB+PhaseCorr",
+            //     "SIFT",
+            //     "BRISK",
+            //     "Manual",
+            //     "PhaseCorr"
+            // });
             _cmbMatchMethod.Items.AddRange(new object[]
             {
                 "Coarse+Fine",
@@ -70,7 +81,11 @@ namespace StitchingImage
                 "SIFT",
                 "BRISK",
                 "Manual",
-                "PhaseCorr"
+                "PhaseCorr",
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                "EccMatcher",
+                "EccMatcher2",
+                "PyramidPhaseMatcher"
             });
             // [Codex] [Change time: 260319] [Default traversal mode combo independently from layout arrangement checkbox]
 //            _cmbMode.SelectedIndex = 1;
@@ -303,8 +318,31 @@ namespace StitchingImage
                 case 5:
                     _matchConfig.Method = Method.Manual;
                     break;
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // case 6:
+                //     _matchConfig.Method = Method.PhaseCorr;
+                //     break;
+                // default:
+                //     _matchConfig.Method = Method.CoarseFine;
+                //     break;
                 case 6:
                     _matchConfig.Method = Method.PhaseCorr;
+                    break;
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // case 7:
+                //     _matchConfig.Method = Method.EccMatcher2;
+                //     break;
+                // case 8:
+                //     _matchConfig.Method = Method.PyramidPhaseMatcher;
+                //     break;
+                case 7:
+                    _matchConfig.Method = Method.EccMatcher;
+                    break;
+                case 8:
+                    _matchConfig.Method = Method.EccMatcher2;
+                    break;
+                case 9:
+                    _matchConfig.Method = Method.PyramidPhaseMatcher;
                     break;
                 default:
                     _matchConfig.Method = Method.CoarseFine;
@@ -355,9 +393,25 @@ namespace StitchingImage
                     return 4;
                 case Method.Manual:
                     return 5;
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // case Method.PhaseCorr:
+                // default:
+                //     return 6;
                 case Method.PhaseCorr:
-                default:
                     return 6;
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // case Method.EccMatcher2:
+                //     return 7;
+                // case Method.PyramidPhaseMatcher:
+                //     return 8;
+                case Method.EccMatcher:
+                    return 7;
+                case Method.EccMatcher2:
+                    return 8;
+                case Method.PyramidPhaseMatcher:
+                    return 9;
+                default:
+                    return 0;
             }
         }
         private void ReloadCurrentFolderIfAny()
