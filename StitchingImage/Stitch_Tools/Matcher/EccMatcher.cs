@@ -209,13 +209,21 @@ namespace StitchingImage.Stitch_Tools.Matcher
         {
             var c = Math.Cos(thetaRad);
             var s = Math.Sin(thetaRad);
-            var m = Mat.Zeros(2, 3, MatType.CV_64F);
-            m.Set(0, 0, c);
-            m.Set(0, 1, -s);
-            m.Set(1, 0, s);
-            m.Set(1, 1, c);
-            m.Set(0, 2, tx);
-            m.Set(1, 2, ty);
+            //Mat m = Mat.Zeros(2, 3, MatType.CV_64F).ToMat();
+            Mat m = new Mat(2, 3, MatType.CV_64F, Scalar.All(0));
+
+            //m.At<double>(0, 0) = c;
+            //m.At<double>(0, 1) = -s;
+            //m.At<double>(1, 0) = s;
+            //m.At<double>(1, 1) = c;
+            //m.At<double>(0, 2) = tx;
+            //m.At<double>(1, 2) = ty;
+            m.Set<double>(0, 0, c);
+            m.Set<double>(0, 1, -s);
+            m.Set<double>(1, 0, s);
+            m.Set<double>(1, 1, c);
+            m.Set<double>(0, 2, tx);
+            m.Set<double>(1, 2, ty);
             return m;
         }
 
