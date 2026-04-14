@@ -59,6 +59,12 @@ namespace StitchingImage.Stitch_Tools.Matcher
                         return Fail("ecc_fail:" + ex.Message);
                     }
 
+                    // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                    // ECC confidence guard aligned with PhaseCorr minimum response to reduce false-positive matches.
+                    var normalizedEcc = NormalizeEccScore(eccScore);
+                    if (normalizedEcc < Math.Max(0.0, Math.Min(1.0, _cfg.PhaseCorrMinResponse)))
+                        return Fail($"ecc_low_confidence:{normalizedEcc:0.###}");
+
                     var decoded = DecodeWarpMatrix(warp, MotionType);
 
                     var scaleRatio = scaleAWork / Math.Max(1e-9, scaleBWork);
@@ -85,7 +91,7 @@ namespace StitchingImage.Stitch_Tools.Matcher
                         InlierRatio = 1.0,
                         Rmse = 0.0,
                         OverlapRatio = overlap,
-                        Accuracy = Clamp01((0.8 * NormalizeEccScore(eccScore)) + (0.2 * overlap))
+                        Accuracy = Clamp01((0.8 * normalizedEcc) + (0.2 * overlap))
                     };
 
                     if (_cfg.EnforceRobotDirection && !IsRobotDirectionConsistent(direction, dxRobot, dyRobot, tx, ty))
