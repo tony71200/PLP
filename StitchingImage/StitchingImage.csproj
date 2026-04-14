@@ -196,6 +196,8 @@
     <Compile Include="Stitch_Tools\RobotManager\StitchingImage.cs" />
     <Compile Include="Stitch_Tools\Matcher\ORBMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\ORBPharseMatcher.cs" />
+    <Compile Include="Stitch_Tools\Matcher\EccMatcher2.cs" />
+    <Compile Include="Stitch_Tools\Matcher\PyramidPhaseMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\PairMatching.cs" />
     <Compile Include="Stitch_Tools\Matcher\PhaseCorrMatcher.cs" />
     <Compile Include="Stitch_Tools\Matcher\SiftMatcher.cs" />

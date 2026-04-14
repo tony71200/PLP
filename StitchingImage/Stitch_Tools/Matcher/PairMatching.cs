@@ -15,7 +15,9 @@ namespace StitchingImage.Stitch_Tools.Matcher
     // public enum Direction { Horizontal, Vertical }
     // public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse }
     public enum Direction { Horizontal, Vertical }
-    public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse }
+    // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+    // public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse }
+    public enum Method { Orb, Sift, Brisk, Manual, CoarseFine, PhaseCorr, OrbPharse, EccMatcher2, PyramidPhaseMatcher }
     public enum EdgeSide { Left, Right, Top, Bottom }
     public enum MatchSideSelectionMode { Feature, PhaseCorr }
 
@@ -119,8 +121,19 @@ namespace StitchingImage.Stitch_Tools.Matcher
                     return new BriskMatcher(cfg);
                 case Method.PhaseCorr:
                     return new PhaseCorrMatcher(cfg);
+                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                // case Method.OrbPharse:
+                //     return new ORBPharseMatcher(cfg);
+                // case Method.CoarseFine:
+                //     return new CoarseFineMatcher(cfg);
+                // case Method.Sift:
+                //     return new SiftMatcher(cfg);
                 case Method.OrbPharse:
                     return new ORBPharseMatcher(cfg);
+                case Method.EccMatcher2:
+                    return new EccMatcher2(cfg);
+                case Method.PyramidPhaseMatcher:
+                    return new PyramidPhaseMatcher(cfg);
                 case Method.CoarseFine:
                     return new CoarseFineMatcher(cfg);
                 case Method.Sift:
