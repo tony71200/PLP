@@ -227,14 +227,19 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     stitchResult = new StitchingImageResult();
                 }
             }
-            Logger.Info($"Finished component {comp.ComponentIndex} matching={swMatchTotal.Elapsed.TotalMilliseconds:0.##}ms stitching={stitchResult.StitchingMs:0.##}ms saving={stitchResult.SaveMs:0.##}ms output={outputPath}");
+            if (stitchResult == null)
+            {
+                stitchResult = new StitchingImageResult();
+                Logger.Error("Stitching failed with unknown error. No result returned.");
+            }
+            //Logger.Info($"Finished component {comp.ComponentIndex} matching={swMatchTotal.Elapsed.TotalMilliseconds:0.##}ms stitching={stitchResult.StitchingMs:0.##}ms saving={stitchResult.SaveMs:0.##}ms output={outputPath}");
 
             return new OrderRunResult
             {
                 EdgeTransforms = edgeResults,
                 MatchingMs = swMatchTotal.Elapsed.TotalMilliseconds,
-                StitchingMs = stitchResult.StitchingMs,
-                SaveMs = stitchResult.SaveMs,
+                StitchingMs = stitchResult != null? stitchResult.StitchingMs: 0.0,
+                SaveMs = stitchResult != null? stitchResult.SaveMs: 0.0,
                 OutputPath = outputPath
             };
         }
