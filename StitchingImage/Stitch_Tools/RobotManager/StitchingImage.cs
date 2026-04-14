@@ -621,6 +621,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                                 HOperatorSet.ZoomImageFactor(img, out imgScaled, composeScale, composeScale, "bilinear");
                                 img.Dispose();
                                 img = imgScaled;
+                                // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                                // Avoid double dispose: img now owns the scaled handle.
+                                // imgScaled = null;
+                                imgScaled = null;
                             }
 
                             HOperatorSet.ConcatObj(mosaic, img, out pair);
@@ -642,8 +646,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         finally
                         {
                             pair?.Dispose();
+                            // [GPT-5.3-Codex] [Change time: 260414] [Purpose of change]
+                            // img and imgScaled can alias same HALCON handle after scaling; dispose once via img.
+                            // img?.Dispose();
+                            // imgScaled?.Dispose();
                             img?.Dispose();
-                            imgScaled?.Dispose();
                             newMosaic?.Dispose();
                         }
                     }
