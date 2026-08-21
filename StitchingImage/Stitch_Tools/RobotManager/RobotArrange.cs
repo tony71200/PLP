@@ -143,7 +143,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 SortLineByPosition(line, opt);
 
             ApplyStartCornerLineOrder(lines, opt);
-            ApplySnake(lines, opt);
+            // [Codex] [Change time: 260821] [Keep position-derived matrix rows physical; graph traversal owns alternating direction]
+//            ApplySnake(lines, opt);
 
             return lines;
         }
@@ -155,9 +156,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         // =====================
         private static List<List<ImageInfo>> NormalizePositionMatrix(List<List<ImageInfo>> matrix, OrderOptions opt)
         {
-            // ModiPos: transpose if movement is vertical, as per your spec.
-            if (IsVertical(opt.RobotMovement))
-                matrix = TransposeJagged(matrix);
+            // [Codex] [Change time: 260821] [Keep the shared arrangement matrix row-major; traversal mode selects rows or columns later]
+//            // ModiPos: transpose if movement is vertical, as per your spec.
+//            if (IsVertical(opt.RobotMovement))
+//                matrix = TransposeJagged(matrix);
 
             // ModiPos: find "start" (smallest ImageId) cell in this component.
             var cellById = BuildCellIndex(matrix);
@@ -352,9 +354,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 if (hasCoords)
                     RefineRowsByCoordinates(matrix, opt);
 
-                // Position: you wanted transpose for Up/Down
-                if (IsVertical(opt.RobotMovement))
-                    matrix = TransposeJagged(matrix);
+                // [Codex] [Change time: 260821] [Do not transpose the physical matrix before Zigzag/ZigzagDown graph construction]
+//                // Position: you wanted transpose for Up/Down
+//                if (IsVertical(opt.RobotMovement))
+//                    matrix = TransposeJagged(matrix);
 
                 return matrix;
             }
@@ -496,7 +499,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         // ============================================================
         private static void RefineRowsByCoordinates(List<List<ImageInfo>> matrix, OrderOptions opt)
         {
-            bool moveHorizontal = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Left;
+            // [Codex] [Change time: 260821] [Refine the shared matrix by physical X within rows regardless of scan direction]
+//            bool moveHorizontal = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Left;
+            bool moveHorizontal = true;
 
             foreach (var row in matrix)
             {
@@ -508,7 +513,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 });
             }
 
-            ApplySnake(matrix, opt);
+            // [Codex] [Change time: 260821] [Keep refined position rows physical instead of baking traversal into the matrix]
+//            ApplySnake(matrix, opt);
         }
 
         // EstimateTypicalStep
@@ -561,7 +567,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             if (opt == null) throw new ArgumentNullException(nameof(opt));
             if (images.Count == 0) return new List<List<ImageInfo>>();
 
-            bool moveHorizontal = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Left;
+            // [Codex] [Change time: 260821] [Always build a physical row-major coordinate matrix; traversal orientation is a later stage]
+//            bool moveHorizontal = opt.RobotMovement == RobotMovement.Right || opt.RobotMovement == RobotMovement.Left;
+            bool moveHorizontal = true;
 
             double stepSecondary = moveHorizontal ? typicalStep.StepY : typicalStep.StepX;
             if (!IsFinite(stepSecondary) || stepSecondary <= 0) stepSecondary = 1.0;
@@ -616,7 +624,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 });
             }
 
-            ApplyZigzagDirection(rows, opt.RobotMovement);
+            // [Codex] [Change time: 260821] [Do not reverse odd matrix rows before TraversalGraph applies the selected mode]
+//            ApplyZigzagDirection(rows, opt.RobotMovement);
             ApplyStartCornerLineOrder(rows, opt);
 
             return rows;
