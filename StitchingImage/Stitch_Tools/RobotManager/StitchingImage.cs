@@ -700,11 +700,16 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         }
 
         // [Codex] [Change time: 260821] [Convert robot edge direction to the sign of its B-to-A image transform]
+        // HBToA maps B's frame into A's, so B to the right of A gives tx > 0 and B below A gives ty > 0.
+        // Robot X agrees with image X (dx > 0 => B is right => +1); robot Y is inverted
+        // (dy < 0 => B is below => +1), matching IsRobotDirectionConsistent and ResolveMatchSides.
+        // The cache path multiplies by this sign both when storing and when reading a sample, so only
+        // the relative sign between two edges matters there and this orientation is safe for it.
         private static double GetBToADirectionSign(EdgeDir direction, double dx, double dy)
         {
             if (direction == EdgeDir.Horizontal)
-                return dx > 0 ? -1.0 : 1.0;
-            return dy < 0 ? -1.0 : 1.0;
+                return dx > 0 ? 1.0 : -1.0;
+            return dy < 0 ? 1.0 : -1.0;
         }
 
         private static Mat ReadForScale(string path, Size originalSize, double desiredScale)

@@ -150,7 +150,12 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var magX = IsFinite(estimateDistX) && estimateDistX > 0 ? estimateDistX : 1.0;
             var magY = IsFinite(estimateDistY) && estimateDistY > 0 ? estimateDistY : 1.0;
 
-            return (Math.Sign(bCell.Col - aCell.Col) * magX, Math.Sign(bCell.Row - aCell.Row) * magY);
+            // Robot Y is inverted relative to image/grid Y: the codebase's own convention is
+            // Sign(ty) == -Sign(dyRobot) (IsRobotDirectionConsistent) and dyRobot < 0 => B is BELOW A
+            // (ResolveMatchSides picks Bottom/Top for that case). Grid Row grows downward, so the
+            // row delta must be negated to speak the same language. Robot X and grid Col agree, so
+            // the column delta is used as-is.
+            return (Math.Sign(bCell.Col - aCell.Col) * magX, Math.Sign(aCell.Row - bCell.Row) * magY);
         }
 
         private static bool IsFinite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
