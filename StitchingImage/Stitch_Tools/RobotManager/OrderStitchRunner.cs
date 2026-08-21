@@ -113,9 +113,6 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     var isSpecialGap = comp.SpecialGapEdges != null
                         && comp.SpecialGapEdges.Contains((e.AId, e.BId));
 
-                    // [Codex] [Change time: 260821] [Log raw robot delta feeding each edge to diagnose reverse-direction sign issues]
-                    Logger.Info($"[DELTA] {e.AId}->{e.BId} dir={e.Direction} dx={dx:0.###} dy={dy:0.###} aXY=({a.XRobot:0.###},{a.YRobot:0.###}) bXY=({b.XRobot:0.###},{b.YRobot:0.###})");
-
                     try
                     {
                         PairResult pr;
