@@ -260,6 +260,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 return $"Physical column {from.ColumnIndex + 1}, row {from.RowIndex + 1}->{to.RowIndex + 1}";
             if (graph?.Mode == OrderMode.Branch)
                 return $"Spine row {from.RowIndex + 1}->{to.RowIndex + 1}";
+            // [Codex] [Change time: 260820] [Describe Zigzag Down preview edges as vertical traversal steps]
+            if (graph?.Mode == OrderMode.ZigzagDown)
+                return $"Zigzag Down column {from.ColumnIndex + 1}, row {from.RowIndex + 1}->{to.RowIndex + 1}";
             return $"Traversal hop row {from.RowIndex + 1}->{to.RowIndex + 1}";
         }
 

@@ -806,10 +806,16 @@
             // 
             this._cmbTraversalMode.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
             this._cmbTraversalMode.FormattingEnabled = true;
+            // [Codex] [Change time: 260820] [Expose Zigzag Down in the traversal selector]
+//            this._cmbTraversalMode.Items.AddRange(new object[] {
+//            "Zigzag traversal",
+//            "Branch traversal",
+//            "Branch Down traversal"});
             this._cmbTraversalMode.Items.AddRange(new object[] {
             "Zigzag traversal",
             "Branch traversal",
-            "Branch Down traversal"});
+            "Branch Down traversal",
+            "Zigzag Down traversal"});
             this._cmbTraversalMode.Location = new System.Drawing.Point(67, 45);
             this._cmbTraversalMode.Name = "_cmbTraversalMode";
             this._cmbTraversalMode.Size = new System.Drawing.Size(58, 20);

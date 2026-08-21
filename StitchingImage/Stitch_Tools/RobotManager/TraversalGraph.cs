@@ -15,6 +15,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         ///
         /// Modes:
         /// - Zigzag: snake rows, ALWAYS start at Matrix[0][0] and go RIGHT on row0.
+        /// [Codex] [Change time: 260820] [Document vertical Zigzag Down traversal semantics]
+        /// - ZigzagDown: snake columns, ALWAYS start at Matrix[0][0] and go DOWN on column0.
         /// - Branch: connect each row horizontally LEFT->RIGHT, plus connect HEADs of rows (row0 head -> row1 head -> ...).
         /// - BranchDown: connect each column vertically TOP->BOTTOM, plus connect HEADs of columns (col0 head -> col1 head -> ...).
         ///
@@ -57,6 +59,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     g.BuildBranch(matrix); break;
                 case OrderMode.BranchDown:
                     g.BuildBranchDown(matrix); break;
+                // [Codex] [Change time: 260820] [Build column-first Zigzag Down traversal]
+                case OrderMode.ZigzagDown:
+                    g.BuildZigzagDown(matrix); break;
                 default:
                     throw new NotSupportedException($"Unsupport mode {opt.Mode}");
             }
@@ -174,7 +179,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var from = new List<ImageInfo>();
             var to = new List<ImageInfo>();
 
-            if (Mode == OrderMode.Zigzag)
+            // [Codex] [Change time: 260820] [Flatten both zigzag orientations through their linear chains]
+//            if (Mode == OrderMode.Zigzag)
+            if (Mode == OrderMode.Zigzag || Mode == OrderMode.ZigzagDown)
             {
                 // Chain via Next pointers
                 var startId = FindZigzagStartId();
@@ -335,6 +342,44 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var heads = rows.Select(r => r[0].ImageId).ToList();
             for (int i = 0; i + 1 < heads.Count; i++)
                 GetOrCreate(heads[i]).VNext = heads[i + 1];
+        }
+
+        // [Codex] [Change time: 260820] [Add top-to-bottom alternating-column zigzag execution]
+        private void BuildZigzagDown(List<List<ImageInfo>> matrix)
+        {
+            int maxCols = matrix.Count == 0 ? 0 : matrix.Max(row => row?.Count ?? 0);
+            if (maxCols == 0) return;
+
+            var traversal = new List<int>();
+            var columns = new List<List<int>>();
+            for (int c = 0; c < maxCols; c++)
+            {
+                var ids = new List<int>();
+                for (int r = 0; r < matrix.Count; r++)
+                {
+                    if (matrix[r] == null || c >= matrix[r].Count || matrix[r][c] == null)
+                        continue;
+                    ids.Add(matrix[r][c].ImageId);
+                }
+
+                if (ids.Count == 0) continue;
+                if (columns.Count % 2 == 1) ids.Reverse();
+                columns.Add(ids);
+                traversal.AddRange(ids);
+
+                for (int i = 0; i + 1 < ids.Count; i++)
+                    GetOrCreate(ids[i]).VNext = ids[i + 1];
+            }
+
+            for (int c = 0; c + 1 < columns.Count; c++)
+                GetOrCreate(columns[c][columns[c].Count - 1]).HNext = columns[c + 1][0];
+
+            for (int i = 0; i < traversal.Count; i++)
+            {
+                var links = GetOrCreate(traversal[i]);
+                links.Prev = i > 0 ? (int?)traversal[i - 1] : null;
+                links.Next = i + 1 < traversal.Count ? (int?)traversal[i + 1] : null;
+            }
         }
 
         private void BuildBranchDown(List<List<ImageInfo>> matrix)

@@ -211,6 +211,9 @@ namespace StitchingImage
                         return OrderMode.Branch;
                     case 2:
                         return OrderMode.BranchDown;
+                    // [Codex] [Change time: 260820] [Map Zigzag Down traversal selection]
+                    case 3:
+                        return OrderMode.ZigzagDown;
                     default:
                         return OrderMode.Branch;
                 }
@@ -229,6 +232,9 @@ namespace StitchingImage
                     _systemConfig.OrderMode = OrderMode.Branch; break;
                 case 2:
                     _systemConfig.OrderMode = OrderMode.BranchDown; break;
+                // [Codex] [Change time: 260820] [Persist Zigzag Down traversal selection]
+                case 3:
+                    _systemConfig.OrderMode = OrderMode.ZigzagDown; break;
                 default:
                     _systemConfig.OrderMode = OrderMode.Branch; break;
             }
@@ -841,6 +847,8 @@ namespace StitchingImage
         {
             if (mode == OrderMode.Zigzag) return 0;
             if (mode == OrderMode.BranchDown) return 2;
+            // [Codex] [Change time: 260820] [Restore persisted Zigzag Down traversal selection]
+            if (mode == OrderMode.ZigzagDown) return 3;
             return 1;
         }
 

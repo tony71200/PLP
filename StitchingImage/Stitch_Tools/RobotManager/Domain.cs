@@ -32,7 +32,10 @@ namespace StitchingImage.Stitch_Tools.RobotManager
     {
         Zigzag = 0,
         Branch = 1,
-        BranchDown = 2
+//        BranchDown = 2
+        // [Codex] [Change time: 260820] [Add vertical column-first zigzag traversal mode]
+        BranchDown = 2,
+        ZigzagDown = 3
     }
 
     public enum StartCorner
