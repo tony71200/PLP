@@ -132,6 +132,29 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             };
         }
 
+        // [Codex] [Change time: 260821] [Resolve a signed edge delta from grid position when robot coordinates are unavailable (Manual/no-position datasets)]
+        // XRobot/YRobot are NaN for Manual arrangements (see RobotOrderer.CreateManualImages/CreateManualVerificationModel),
+        // which made ResolveMatchSides/GetBToADirectionSign fall back to one fixed side pair for every edge regardless of
+        // whether the traversal step was forward or reversed (odd Zigzag rows / odd ZigzagDown columns), guaranteeing
+        // match failure and same-sign fallback on every reversed edge. CellById reflects the true matrix Row/Col
+        // regardless of coordinate availability, so it gives a reliable direction signal in that case.
+        public static (double Dx, double Dy) ResolveEdgeDelta(TraversalGraph graph, ImageInfo a, ImageInfo b, double estimateDistX, double estimateDistY)
+        {
+            var dx = b.XRobot - a.XRobot;
+            var dy = b.YRobot - a.YRobot;
+            if (!double.IsNaN(dx) && !double.IsNaN(dy)) return (dx, dy);
+
+            if (graph == null || !graph.CellById.TryGetValue(a.ImageId, out var aCell) || !graph.CellById.TryGetValue(b.ImageId, out var bCell))
+                return (dx, dy);
+
+            var magX = IsFinite(estimateDistX) && estimateDistX > 0 ? estimateDistX : 1.0;
+            var magY = IsFinite(estimateDistY) && estimateDistY > 0 ? estimateDistY : 1.0;
+
+            return (Math.Sign(bCell.Col - aCell.Col) * magX, Math.Sign(bCell.Row - aCell.Row) * magY);
+        }
+
+        private static bool IsFinite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
+
         public static IEnumerable<(int AId, int BId, EdgeDir Direction)> EnumerateEdges(TraversalGraph graph)
         {
             if (graph?.LinksById == null) yield break;

@@ -108,8 +108,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     var a = nodes[e.AId];
                     var b = nodes[e.BId];
 
-                    var dx = b.XRobot - a.XRobot;
-                    var dy = b.YRobot - a.YRobot;
+                    // [Codex] [Change time: 260821] [Fall back to grid Row/Col for direction sign when robot coordinates are NaN (Manual arrangements)]
+                    var (dx, dy) = TraversalGraph.ResolveEdgeDelta(comp.Graph, a, b, comp.EstimateDistanceX, comp.EstimateDistanceY);
                     var isSpecialGap = comp.SpecialGapEdges != null
                         && comp.SpecialGapEdges.Contains((e.AId, e.BId));
 

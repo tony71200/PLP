@@ -74,8 +74,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     if (poseFull.ContainsKey(bId)) continue;
 
                     var bInfo = nodes[bId];
-                    var dx = bInfo.XRobot - aInfo.XRobot;
-                    var dy = bInfo.YRobot - aInfo.YRobot;
+                    // [Codex] [Change time: 260821] [Fall back to grid Row/Col for direction sign when robot coordinates are NaN (Manual arrangements)]
+                    var (dx, dy) = TraversalGraph.ResolveEdgeDelta(comp.Graph, aInfo, bInfo, comp.EstimateDistanceX, comp.EstimateDistanceY);
 
                     Mat HBToA = null;
 
@@ -307,8 +307,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     if (poseFull.ContainsKey(bId)) continue;
 
                     var bInfo = nodes[bId];
-                    var dx = bInfo.XRobot - aInfo.XRobot;
-                    var dy = bInfo.YRobot - aInfo.YRobot;
+                    // [Codex] [Change time: 260821] [Fall back to grid Row/Col for direction sign when robot coordinates are NaN (Manual arrangements)]
+                    var (dx, dy) = TraversalGraph.ResolveEdgeDelta(comp.Graph, aInfo, bInfo, comp.EstimateDistanceX, comp.EstimateDistanceY);
 
                     Mat HBToA = null;
 
