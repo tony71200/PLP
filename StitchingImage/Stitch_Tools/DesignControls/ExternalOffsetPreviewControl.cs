@@ -12,42 +12,14 @@ namespace StitchingImage.Stitch_Tools.DesignControls
     public partial class ExternalOffsetPreviewControl : UserControl
     {
         private const double PreviewMegapix = 2.0;
-        private readonly ComboBox _cmbMode = new ComboBox();
-        private readonly TextBox _txtHFrom = new TextBox();
-        private readonly TextBox _txtHTo = new TextBox();
-        private readonly TextBox _txtVFrom = new TextBox();
-        private readonly TextBox _txtVTo = new TextBox();
 
-        private readonly TextBox _txtHTx = new TextBox();
-        private readonly TextBox _txtHTy = new TextBox();
-        private readonly TextBox _txtHTheta = new TextBox();
-        private readonly TextBox _txtVTx = new TextBox();
-        private readonly TextBox _txtVTy = new TextBox();
-        private readonly TextBox _txtVTheta = new TextBox();
-
-        private readonly NumericUpDown _nudHTx = new NumericUpDown();
-        private readonly NumericUpDown _nudHTy = new NumericUpDown();
-        private readonly NumericUpDown _nudVTx = new NumericUpDown();
-        private readonly NumericUpDown _nudVTy = new NumericUpDown();
-
-        private readonly TextBox _txtOverlapH = new TextBox();
-        private readonly TextBox _txtOverlapV = new TextBox();
-        private readonly TextBox _txtTimeH = new TextBox();
-        private readonly TextBox _txtTimeV = new TextBox();
-
-        private readonly ImagePreviewControl _previewH = new ImagePreviewControl();
-        private readonly ImagePreviewControl _previewV = new ImagePreviewControl();
+        // Designer-owned controls live in ExternalOffsetPreviewControl.Designer.cs.
         private readonly StitchingConfig _matchConfig = new StitchingConfig();
-
-        private readonly Button _btnRun = new Button();
-        private readonly Button _btnApply = new Button();
 
         public ExternalOffsetPreviewControl()
         {
             Dock = DockStyle.Fill;
-            // [Codex] [Change time: 260324] [Move UI-design initialization into ExternalOffsetPreviewControl.Design.cs for easier form layout editing.]
-//            BuildLayout();
-            InitializeDesignLayout();
+            InitializeComponent();
         }
 
         private void UpdateMode()

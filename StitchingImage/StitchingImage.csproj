@@ -185,7 +185,7 @@
     <Compile Include="Stitch_Tools\DesignControls\ExternalOffsetPreviewControl.cs">
       <SubType>UserControl</SubType>
     </Compile>
-    <Compile Include="Stitch_Tools\DesignControls\ExternalOffsetPreviewControl.Design.cs">
+    <Compile Include="Stitch_Tools\DesignControls\ExternalOffsetPreviewControl.Designer.cs">
       <DependentUpon>ExternalOffsetPreviewControl.cs</DependentUpon>
       <SubType>UserControl</SubType>
     </Compile>

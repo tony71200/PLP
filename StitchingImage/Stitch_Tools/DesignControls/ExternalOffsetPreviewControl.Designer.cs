@@ -2,10 +2,41 @@ using System.Windows.Forms;
 
 namespace StitchingImage.Stitch_Tools.DesignControls
 {
+    // [Codex] [Change time: 260821] [Hold every designer-owned field and the layout construction here so the
+    // main partial keeps only runtime matching logic, matching the OffsetPreviewControl.Designer.cs split.]
     public partial class ExternalOffsetPreviewControl
     {
-        // [Codex] [Change time: 260324] [Separate design/layout construction from runtime matching logic.]
-        private void InitializeDesignLayout()
+        private readonly ComboBox _cmbMode = new ComboBox();
+
+        private readonly TextBox _txtHFrom = new TextBox();
+        private readonly TextBox _txtHTo = new TextBox();
+        private readonly TextBox _txtVFrom = new TextBox();
+        private readonly TextBox _txtVTo = new TextBox();
+
+        private readonly TextBox _txtHTx = new TextBox();
+        private readonly TextBox _txtHTy = new TextBox();
+        private readonly TextBox _txtHTheta = new TextBox();
+        private readonly TextBox _txtVTx = new TextBox();
+        private readonly TextBox _txtVTy = new TextBox();
+        private readonly TextBox _txtVTheta = new TextBox();
+
+        private readonly NumericUpDown _nudHTx = new NumericUpDown();
+        private readonly NumericUpDown _nudHTy = new NumericUpDown();
+        private readonly NumericUpDown _nudVTx = new NumericUpDown();
+        private readonly NumericUpDown _nudVTy = new NumericUpDown();
+
+        private readonly TextBox _txtOverlapH = new TextBox();
+        private readonly TextBox _txtOverlapV = new TextBox();
+        private readonly TextBox _txtTimeH = new TextBox();
+        private readonly TextBox _txtTimeV = new TextBox();
+
+        private readonly ImagePreviewControl _previewH = new ImagePreviewControl();
+        private readonly ImagePreviewControl _previewV = new ImagePreviewControl();
+
+        private readonly Button _btnRun = new Button();
+        private readonly Button _btnApply = new Button();
+
+        private void InitializeComponent()
         {
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 560));
