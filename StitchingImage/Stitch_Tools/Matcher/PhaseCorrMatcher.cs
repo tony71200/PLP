@@ -168,38 +168,54 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 double response;
                 var shift = Cv2.PhaseCorrelate(aGray, bGray, hann, out response);
 
+                // [Codex] [Change time: 260821] [Reject invalid PhaseCorr results instead of fabricating a translation]
+//                if (response < _cfg.PhaseCorrMinResponse)
+//                {
+//                    failReason = $"phasecorr_low_response:{response:0.###}";
+//                    switch (aSide)
+//                    {
+//                        case EdgeSide.Right:
+//                            shift.X = -aRoi.Width;
+//                            shift.Y = 0;
+//                            break;
+//                        case EdgeSide.Left:
+//                            shift.X = aRoi.Width;
+//                            shift.Y = 0;
+//                            break;
+//                        case EdgeSide.Bottom:
+//                            shift.X = 0;
+//                            shift.Y = -aRoi.Height;
+//                            break;
+//                        case EdgeSide.Top:
+//                            shift.X = 0;
+//                            shift.Y = aRoi.Height;
+//                            break;
+//                        default:
+//                            throw new ArgumentOutOfRangeException(nameof(aSide), aSide, null);
+//                    }
+//                    isMatch &= false;
+//
+//                }
+//                else
+//                {
+//                    failReason = "ok";
+//                    isMatch = true;
+//                }
+                if (double.IsNaN(response) || double.IsInfinity(response)
+                    || double.IsNaN(shift.X) || double.IsInfinity(shift.X)
+                    || double.IsNaN(shift.Y) || double.IsInfinity(shift.Y))
+                {
+                    failReason = "phasecorr_invalid_result";
+                    return null;
+                }
+
                 if (response < _cfg.PhaseCorrMinResponse)
                 {
                     failReason = $"phasecorr_low_response:{response:0.###}";
-                    switch (aSide)
-                    {
-                        case EdgeSide.Right:
-                            shift.X = -aRoi.Width;
-                            shift.Y = 0;
-                            break;
-                        case EdgeSide.Left:
-                            shift.X = aRoi.Width;
-                            shift.Y = 0;
-                            break;
-                        case EdgeSide.Bottom:
-                            shift.X = 0;
-                            shift.Y = -aRoi.Height;
-                            break;
-                        case EdgeSide.Top:
-                            shift.X = 0;
-                            shift.Y = aRoi.Height;
-                            break;
-                        default:
-                            throw new ArgumentOutOfRangeException(nameof(aSide), aSide, null);
-                    }
-                    isMatch &= false;
-                    
+                    return null;
                 }
-                else
-                {
-                    failReason = "ok";
-                    isMatch = true;
-                }
+
+                failReason = "ok";
 
                 var dx = -shift.X;
                 var dy = -shift.Y;

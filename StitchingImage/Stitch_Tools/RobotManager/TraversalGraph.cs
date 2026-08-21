@@ -344,18 +344,60 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 GetOrCreate(heads[i]).VNext = heads[i + 1];
         }
 
-        // [Codex] [Change time: 260820] [Add top-to-bottom alternating-column zigzag execution]
+//        // [Codex] [Change time: 260820] [Add top-to-bottom alternating-column zigzag execution]
+//        private void BuildZigzagDown(List<List<ImageInfo>> matrix)
+//        {
+//            int maxCols = matrix.Count == 0 ? 0 : matrix.Max(row => row?.Count ?? 0);
+//            if (maxCols == 0) return;
+//
+//            var traversal = new List<int>();
+//            var columns = new List<List<int>>();
+//            for (int c = 0; c < maxCols; c++)
+//            {
+//                var ids = new List<int>();
+//                for (int r = 0; r < matrix.Count; r++)
+//                {
+//                    if (matrix[r] == null || c >= matrix[r].Count || matrix[r][c] == null)
+//                        continue;
+//                    ids.Add(matrix[r][c].ImageId);
+//                }
+//
+//                if (ids.Count == 0) continue;
+//                if (columns.Count % 2 == 1) ids.Reverse();
+//                columns.Add(ids);
+//                traversal.AddRange(ids);
+//
+//                for (int i = 0; i + 1 < ids.Count; i++)
+//                    GetOrCreate(ids[i]).VNext = ids[i + 1];
+//            }
+//
+//            for (int c = 0; c + 1 < columns.Count; c++)
+//                GetOrCreate(columns[c][columns[c].Count - 1]).HNext = columns[c + 1][0];
+//
+//            for (int i = 0; i < traversal.Count; i++)
+//            {
+//                var links = GetOrCreate(traversal[i]);
+//                links.Prev = i > 0 ? (int?)traversal[i - 1] : null;
+//                links.Next = i + 1 < traversal.Count ? (int?)traversal[i + 1] : null;
+//            }
+//        }
+        // [Codex] [Change time: 260821] [Build Zigzag Down from explicit matrix row order so odd columns point upward]
         private void BuildZigzagDown(List<List<ImageInfo>> matrix)
         {
             int maxCols = matrix.Count == 0 ? 0 : matrix.Max(row => row?.Count ?? 0);
             if (maxCols == 0) return;
 
             var traversal = new List<int>();
-            var columns = new List<List<int>>();
+            var columnTraversals = new List<List<int>>();
             for (int c = 0; c < maxCols; c++)
             {
                 var ids = new List<int>();
-                for (int r = 0; r < matrix.Count; r++)
+                bool down = columnTraversals.Count % 2 == 0;
+                int startRow = down ? 0 : matrix.Count - 1;
+                int endRow = down ? matrix.Count : -1;
+                int rowStep = down ? 1 : -1;
+
+                for (int r = startRow; r != endRow; r += rowStep)
                 {
                     if (matrix[r] == null || c >= matrix[r].Count || matrix[r][c] == null)
                         continue;
@@ -363,16 +405,16 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 }
 
                 if (ids.Count == 0) continue;
-                if (columns.Count % 2 == 1) ids.Reverse();
-                columns.Add(ids);
+                columnTraversals.Add(ids);
                 traversal.AddRange(ids);
 
+                // Even traversal columns use increasing matrix rows (down); odd columns use decreasing rows (up).
                 for (int i = 0; i + 1 < ids.Count; i++)
                     GetOrCreate(ids[i]).VNext = ids[i + 1];
             }
 
-            for (int c = 0; c + 1 < columns.Count; c++)
-                GetOrCreate(columns[c][columns[c].Count - 1]).HNext = columns[c + 1][0];
+            for (int c = 0; c + 1 < columnTraversals.Count; c++)
+                GetOrCreate(columnTraversals[c][columnTraversals[c].Count - 1]).HNext = columnTraversals[c + 1][0];
 
             for (int i = 0; i < traversal.Count; i++)
             {
@@ -381,7 +423,6 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 links.Next = i + 1 < traversal.Count ? (int?)traversal[i + 1] : null;
             }
         }
-
         private void BuildBranchDown(List<List<ImageInfo>> matrix)
         {
             // BranchDown: start at matrix[0][0], connect each column TOP->BOTTOM (VNext),

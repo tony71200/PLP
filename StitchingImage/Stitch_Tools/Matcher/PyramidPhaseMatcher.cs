@@ -99,49 +99,121 @@ namespace StitchingImage.Stitch_Tools.Matcher
             }
         }
 
+//        private (bool ok, double dx, double dy, double confidence, string reason) RunPyramid(Mat src, Mat dst)
+//        {
+//            var pyrSrc = BuildPyramid(src, PyramidLevels);
+//            var pyrDst = BuildPyramid(dst, PyramidLevels);
+//            try
+//            {
+//                double totalDx = 0.0, totalDy = 0.0, sumConf = 0.0;
+//                int validLevels = 0;
+//
+//                for (int i = Math.Min(pyrSrc.Count, pyrDst.Count) - 1; i >= 0; i--)
+//                {
+//                    double levelScale = Math.Pow(2.0, i);
+//                    Mat sAligned = null, dAligned = null, hanning = null;
+//                    try
+//                    {
+//                        AlignPairSize(pyrSrc[i], pyrDst[i], out sAligned, out dAligned);
+//                        if (UseHanningWindow)
+//                        {
+//                            hanning = new Mat();
+//                            Cv2.CreateHanningWindow(hanning, sAligned.Size(), MatType.CV_32F);
+//                        }
+//
+//                        var shift = Cv2.PhaseCorrelate(sAligned, dAligned, hanning, out var conf);
+//                        if (conf >= MinLevelConfidence)
+//                        {
+//                            totalDx += (-shift.X) * levelScale;
+//                            totalDy += (-shift.Y) * levelScale;
+//                            sumConf += conf;
+//                            validLevels++;
+//                        }
+//                    }
+//                    finally
+//                    {
+//                        sAligned?.Dispose();
+//                        dAligned?.Dispose();
+//                        hanning?.Dispose();
+//                    }
+//                }
+//
+//                if (validLevels == 0)
+//                    return (false, 0, 0, 0, "pyramid_low_confidence");
+//
+//                return (true, totalDx, totalDy, sumConf / validLevels, "ok");
+//            }
+//            finally
+//            {
+//                foreach (var mat in pyrSrc) mat.Dispose();
+//                foreach (var mat in pyrDst) mat.Dispose();
+//            }
+//        }
+        // [Codex] [Change time: 260821] [Use coarse-to-fine residual PhaseCorr without summing duplicate absolute shifts]
         private (bool ok, double dx, double dy, double confidence, string reason) RunPyramid(Mat src, Mat dst)
         {
             var pyrSrc = BuildPyramid(src, PyramidLevels);
             var pyrDst = BuildPyramid(dst, PyramidLevels);
             try
             {
-                double totalDx = 0.0, totalDy = 0.0, sumConf = 0.0;
+                double dxFull = 0.0;
+                double dyFull = 0.0;
+                double weightedConfidence = 0.0;
+                double confidenceWeight = 0.0;
                 int validLevels = 0;
+                double minimumConfidence = Math.Max(MinLevelConfidence, _cfg.PhaseCorrMinResponse);
 
                 for (int i = Math.Min(pyrSrc.Count, pyrDst.Count) - 1; i >= 0; i--)
                 {
                     double levelScale = Math.Pow(2.0, i);
-                    Mat sAligned = null, dAligned = null, hanning = null;
+                    Mat sAligned = null, dAligned = null, predictedDst = null, hanning = null, warp = null;
                     try
                     {
                         AlignPairSize(pyrSrc[i], pyrDst[i], out sAligned, out dAligned);
+
+                        warp = Mat.Eye(2, 3, MatType.CV_64F).ToMat();
+                        warp.Set(0, 2, dxFull / levelScale);
+                        warp.Set(1, 2, dyFull / levelScale);
+                        predictedDst = new Mat();
+                        Cv2.WarpAffine(dAligned, predictedDst, warp, sAligned.Size(),
+                            InterpolationFlags.Linear, BorderTypes.Reflect101);
+
                         if (UseHanningWindow)
                         {
                             hanning = new Mat();
                             Cv2.CreateHanningWindow(hanning, sAligned.Size(), MatType.CV_32F);
                         }
 
-                        var shift = Cv2.PhaseCorrelate(sAligned, dAligned, hanning, out var conf);
-                        if (conf >= MinLevelConfidence)
-                        {
-                            totalDx += (-shift.X) * levelScale;
-                            totalDy += (-shift.Y) * levelScale;
-                            sumConf += conf;
-                            validLevels++;
-                        }
+                        var residualShift = Cv2.PhaseCorrelate(sAligned, predictedDst, hanning, out var confidence);
+                        bool finite = !double.IsNaN(confidence) && !double.IsInfinity(confidence)
+                            && !double.IsNaN(residualShift.X) && !double.IsInfinity(residualShift.X)
+                            && !double.IsNaN(residualShift.Y) && !double.IsInfinity(residualShift.Y);
+                        if (!finite || confidence < minimumConfidence)
+                            continue;
+
+                        // PhaseCorrelate(src, dst) reports src-to-dst displacement; negate it for B-to-A.
+                        dxFull += (-residualShift.X) * levelScale;
+                        dyFull += (-residualShift.Y) * levelScale;
+                        double weight = 1.0 / levelScale;
+                        weightedConfidence += confidence * weight;
+                        confidenceWeight += weight;
+                        validLevels++;
                     }
                     finally
                     {
                         sAligned?.Dispose();
                         dAligned?.Dispose();
+                        predictedDst?.Dispose();
                         hanning?.Dispose();
+                        warp?.Dispose();
                     }
                 }
 
                 if (validLevels == 0)
                     return (false, 0, 0, 0, "pyramid_low_confidence");
 
-                return (true, totalDx, totalDy, sumConf / validLevels, "ok");
+                var averageConfidence = weightedConfidence / Math.Max(1e-12, confidenceWeight);
+                return (true, dxFull, dyFull, averageConfidence, "ok");
             }
             finally
             {
@@ -149,7 +221,6 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 foreach (var mat in pyrDst) mat.Dispose();
             }
         }
-
         private static List<Mat> BuildPyramid(Mat img, int levels)
         {
             var pyr = new List<Mat>();
@@ -184,8 +255,15 @@ namespace StitchingImage.Stitch_Tools.Matcher
             dstAligned = new Mat(dst, roi).Clone();
         }
 
+        // [Codex] [Change time: 260821] [Interpret fractional and percentage ROI settings consistently with PhaseCorrMatcher]
+//        private static double NormalizeFraction(double value)
+//            => Math.Max(0.005, Math.Min(1.0, value));
         private static double NormalizeFraction(double value)
-            => Math.Max(0.005, Math.Min(1.0, value));
+        {
+            if (value <= 0)
+                return 0;
+            return Math.Max(0.005, Math.Min(1.0, value > 1.0 ? value / 100d : value));
+        }
 
         private static Mat CropBorderRoi(Mat img, EdgeSide side, double fractionWPercent, double fractionHPercent, int minPx, out int ox, out int oy)
         {
