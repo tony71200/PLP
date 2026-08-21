@@ -36,7 +36,12 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         private readonly Button _btnRun = new Button();
         private readonly Button _btnApply = new Button();
 
-        private void InitializeComponent()
+        // [Codex] [Change time: 260821] [Keep this named InitializeDesignLayout, not InitializeComponent:
+        // this control is built by hand-written procedural code (BuildLeftPanel/BuildRightPanel/...), and
+        // the VS WinForms designer only knows how to parse InitializeComponent as declarative
+        // designer-generated code. Naming it InitializeComponent makes the designer try to load this
+        // control's Design view and fail with "Failed to parse method 'InitializeComponent'."]
+        private void InitializeDesignLayout()
         {
             var root = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
             root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 560));

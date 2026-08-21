@@ -19,7 +19,7 @@ namespace StitchingImage.Stitch_Tools.DesignControls
         public ExternalOffsetPreviewControl()
         {
             Dock = DockStyle.Fill;
-            InitializeComponent();
+            InitializeDesignLayout();
         }
 
         private void UpdateMode()
