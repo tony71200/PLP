@@ -399,8 +399,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     var seg = ordered.GetRange(idx, take);
                     idx += take;
 
-                    // [Codex] [Change time: 260821] [Keep Manual rows physical (no baked-in per-line reversal); TraversalGraph owns snake direction]
                     bool forward = opt.RobotMovement == RobotMovement.Right;
+                    if ((li % 2) == 1) forward = !forward;
 
                     var rowCells = new ImageInfo[take];
                     if (forward)
@@ -441,8 +441,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     var seg = ordered.GetRange(idx, take);
                     idx += take;
 
-                    // [Codex] [Change time: 260821] [Keep Manual columns physical (no baked-in per-line reversal); TraversalGraph owns snake direction]
                     bool forward = opt.RobotMovement == RobotMovement.Down;
+                    if ((li % 2) == 1) forward = !forward;
 
                     var colCells = new ImageInfo[take];
                     if (forward)
