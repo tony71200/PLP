@@ -108,8 +108,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     var a = nodes[e.AId];
                     var b = nodes[e.BId];
 
-                    var dx = b.XRobot - a.XRobot;
-                    var dy = b.YRobot - a.YRobot;
+                    // [Codex] [Change time: 260821] [Fall back to grid Row/Col for direction sign when robot coordinates are NaN (Manual arrangements)]
+                    var (dx, dy) = TraversalGraph.ResolveEdgeDelta(comp.Graph, a, b, comp.EstimateDistanceX, comp.EstimateDistanceY);
                     var isSpecialGap = comp.SpecialGapEdges != null
                         && comp.SpecialGapEdges.Contains((e.AId, e.BId));
 
@@ -144,7 +144,11 @@ namespace StitchingImage.Stitch_Tools.RobotManager
 
                         swEdge.Stop();
 
-                        var ok = pr?.Eval != null; //&& pr.Eval.IsMatch;
+                        // [Codex] [Change time: 260821] [Treat failed/empty matcher transforms as fallback candidates and avoid null matrix access]
+//                        var ok = pr?.Eval != null; //&& pr.Eval.IsMatch;
+                        var ok = pr?.Eval?.IsMatch == true
+                            && IsUsableTransform(pr.HFullBToA, 3, 3)
+                            && IsUsableTransform(pr.MRigidBToA, 2, 3);
                         Logger.Info($"[MATCHING] {a.ImageId}->{b.ImageId} {PairMatching.ToHomoString(pr)} {PairMatching.ToEvalString(pr)}");
 
                         if (!ok)
@@ -152,7 +156,12 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                             pr?.HFullBToA?.Dispose();
                             pr?.MRigidBToA?.Dispose();
                         }
-                        Logger.Info($"[CHECK] {pr?.HFullBToA.At<double>(0, 2)} | {pr?.HFullBToA.At<double>(1, 2)}");
+                        // [Codex] [Change time: 260821] [Log translation only while the validated transform is alive]
+//                        Logger.Info($"[CHECK] {pr?.HFullBToA.At<double>(0, 2)} | {pr?.HFullBToA.At<double>(1, 2)}");
+                        if (ok)
+                            Logger.Info($"[CHECK] {pr.HFullBToA.At<double>(0, 2)} | {pr.HFullBToA.At<double>(1, 2)}");
+                        else
+                            Logger.Info($"[CHECK] no usable transform; fallback will be used. reason={pr?.Eval?.Reason ?? "match_fail"}");
                         edgeResults.Add(new EdgeTransform
                         {
                             AId = e.AId,
@@ -250,6 +259,15 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             if (comp == null) throw new ArgumentNullException(nameof(comp));
             if (comp.Graph == null) throw new ArgumentException("TraversalComponent.Graph is null.");
             if (comp.Points == null || comp.Points.Length == 0) throw new ArgumentException("TraversalComponent.Points empty.");
+        }
+
+        // [Codex] [Change time: 260821] [Validate matcher-owned matrices before transferring them to the stitch result]
+        private static bool IsUsableTransform(Mat transform, int rows, int cols)
+        {
+            return transform != null
+                && !transform.Empty()
+                && transform.Rows == rows
+                && transform.Cols == cols;
         }
 
     }

@@ -15,6 +15,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
         ///
         /// Modes:
         /// - Zigzag: snake rows, ALWAYS start at Matrix[0][0] and go RIGHT on row0.
+        /// [Codex] [Change time: 260820] [Document vertical Zigzag Down traversal semantics]
+        /// - ZigzagDown: snake columns, ALWAYS start at Matrix[0][0] and go DOWN on column0.
         /// - Branch: connect each row horizontally LEFT->RIGHT, plus connect HEADs of rows (row0 head -> row1 head -> ...).
         /// - BranchDown: connect each column vertically TOP->BOTTOM, plus connect HEADs of columns (col0 head -> col1 head -> ...).
         ///
@@ -57,6 +59,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                     g.BuildBranch(matrix); break;
                 case OrderMode.BranchDown:
                     g.BuildBranchDown(matrix); break;
+                // [Codex] [Change time: 260820] [Build column-first Zigzag Down traversal]
+                case OrderMode.ZigzagDown:
+                    g.BuildZigzagDown(matrix); break;
                 default:
                     throw new NotSupportedException($"Unsupport mode {opt.Mode}");
             }
@@ -127,6 +132,34 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             };
         }
 
+        // [Codex] [Change time: 260821] [Resolve a signed edge delta from grid position when robot coordinates are unavailable (Manual/no-position datasets)]
+        // XRobot/YRobot are NaN for Manual arrangements (see RobotOrderer.CreateManualImages/CreateManualVerificationModel),
+        // which made ResolveMatchSides/GetBToADirectionSign fall back to one fixed side pair for every edge regardless of
+        // whether the traversal step was forward or reversed (odd Zigzag rows / odd ZigzagDown columns), guaranteeing
+        // match failure and same-sign fallback on every reversed edge. CellById reflects the true matrix Row/Col
+        // regardless of coordinate availability, so it gives a reliable direction signal in that case.
+        public static (double Dx, double Dy) ResolveEdgeDelta(TraversalGraph graph, ImageInfo a, ImageInfo b, double estimateDistX, double estimateDistY)
+        {
+            var dx = b.XRobot - a.XRobot;
+            var dy = b.YRobot - a.YRobot;
+            if (!double.IsNaN(dx) && !double.IsNaN(dy)) return (dx, dy);
+
+            if (graph == null || !graph.CellById.TryGetValue(a.ImageId, out var aCell) || !graph.CellById.TryGetValue(b.ImageId, out var bCell))
+                return (dx, dy);
+
+            var magX = IsFinite(estimateDistX) && estimateDistX > 0 ? estimateDistX : 1.0;
+            var magY = IsFinite(estimateDistY) && estimateDistY > 0 ? estimateDistY : 1.0;
+
+            // Robot Y is inverted relative to image/grid Y: the codebase's own convention is
+            // Sign(ty) == -Sign(dyRobot) (IsRobotDirectionConsistent) and dyRobot < 0 => B is BELOW A
+            // (ResolveMatchSides picks Bottom/Top for that case). Grid Row grows downward, so the
+            // row delta must be negated to speak the same language. Robot X and grid Col agree, so
+            // the column delta is used as-is.
+            return (Math.Sign(bCell.Col - aCell.Col) * magX, Math.Sign(aCell.Row - bCell.Row) * magY);
+        }
+
+        private static bool IsFinite(double v) => !double.IsNaN(v) && !double.IsInfinity(v);
+
         public static IEnumerable<(int AId, int BId, EdgeDir Direction)> EnumerateEdges(TraversalGraph graph)
         {
             if (graph?.LinksById == null) yield break;
@@ -174,7 +207,9 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             var from = new List<ImageInfo>();
             var to = new List<ImageInfo>();
 
-            if (Mode == OrderMode.Zigzag)
+            // [Codex] [Change time: 260820] [Flatten both zigzag orientations through their linear chains]
+//            if (Mode == OrderMode.Zigzag)
+            if (Mode == OrderMode.Zigzag || Mode == OrderMode.ZigzagDown)
             {
                 // Chain via Next pointers
                 var startId = FindZigzagStartId();
@@ -337,6 +372,85 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                 GetOrCreate(heads[i]).VNext = heads[i + 1];
         }
 
+//        // [Codex] [Change time: 260820] [Add top-to-bottom alternating-column zigzag execution]
+//        private void BuildZigzagDown(List<List<ImageInfo>> matrix)
+//        {
+//            int maxCols = matrix.Count == 0 ? 0 : matrix.Max(row => row?.Count ?? 0);
+//            if (maxCols == 0) return;
+//
+//            var traversal = new List<int>();
+//            var columns = new List<List<int>>();
+//            for (int c = 0; c < maxCols; c++)
+//            {
+//                var ids = new List<int>();
+//                for (int r = 0; r < matrix.Count; r++)
+//                {
+//                    if (matrix[r] == null || c >= matrix[r].Count || matrix[r][c] == null)
+//                        continue;
+//                    ids.Add(matrix[r][c].ImageId);
+//                }
+//
+//                if (ids.Count == 0) continue;
+//                if (columns.Count % 2 == 1) ids.Reverse();
+//                columns.Add(ids);
+//                traversal.AddRange(ids);
+//
+//                for (int i = 0; i + 1 < ids.Count; i++)
+//                    GetOrCreate(ids[i]).VNext = ids[i + 1];
+//            }
+//
+//            for (int c = 0; c + 1 < columns.Count; c++)
+//                GetOrCreate(columns[c][columns[c].Count - 1]).HNext = columns[c + 1][0];
+//
+//            for (int i = 0; i < traversal.Count; i++)
+//            {
+//                var links = GetOrCreate(traversal[i]);
+//                links.Prev = i > 0 ? (int?)traversal[i - 1] : null;
+//                links.Next = i + 1 < traversal.Count ? (int?)traversal[i + 1] : null;
+//            }
+//        }
+        // [Codex] [Change time: 260821] [Build Zigzag Down from explicit matrix row order so odd columns point upward]
+        private void BuildZigzagDown(List<List<ImageInfo>> matrix)
+        {
+            int maxCols = matrix.Count == 0 ? 0 : matrix.Max(row => row?.Count ?? 0);
+            if (maxCols == 0) return;
+
+            var traversal = new List<int>();
+            var columnTraversals = new List<List<int>>();
+            for (int c = 0; c < maxCols; c++)
+            {
+                var ids = new List<int>();
+                bool down = columnTraversals.Count % 2 == 0;
+                int startRow = down ? 0 : matrix.Count - 1;
+                int endRow = down ? matrix.Count : -1;
+                int rowStep = down ? 1 : -1;
+
+                for (int r = startRow; r != endRow; r += rowStep)
+                {
+                    if (matrix[r] == null || c >= matrix[r].Count || matrix[r][c] == null)
+                        continue;
+                    ids.Add(matrix[r][c].ImageId);
+                }
+
+                if (ids.Count == 0) continue;
+                columnTraversals.Add(ids);
+                traversal.AddRange(ids);
+
+                // Even traversal columns use increasing matrix rows (down); odd columns use decreasing rows (up).
+                for (int i = 0; i + 1 < ids.Count; i++)
+                    GetOrCreate(ids[i]).VNext = ids[i + 1];
+            }
+
+            for (int c = 0; c + 1 < columnTraversals.Count; c++)
+                GetOrCreate(columnTraversals[c][columnTraversals[c].Count - 1]).HNext = columnTraversals[c + 1][0];
+
+            for (int i = 0; i < traversal.Count; i++)
+            {
+                var links = GetOrCreate(traversal[i]);
+                links.Prev = i > 0 ? (int?)traversal[i - 1] : null;
+                links.Next = i + 1 < traversal.Count ? (int?)traversal[i + 1] : null;
+            }
+        }
         private void BuildBranchDown(List<List<ImageInfo>> matrix)
         {
             // BranchDown: start at matrix[0][0], connect each column TOP->BOTTOM (VNext),

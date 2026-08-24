@@ -151,7 +151,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     if (link.HNext.HasValue && byId.TryGetValue(fromId, out var fromH) && byId.TryGetValue(link.HNext.Value, out var toH))
                     {
                         var horizontalDetail = DescribeHorizontalEdge(placementById, fromId, toH.ImageId);
-                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, fromH, toH, distanceX, distanceY, horizontalDetail));
+                        var horizontalDelta = TraversalGraph.ResolveEdgeDelta(graph, fromH, toH, distanceX, distanceY);
+                        _horizontalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Horizontal, fromH, toH, distanceX, distanceY, horizontalDetail,
+                            horizontalDelta.Dx, horizontalDelta.Dy));
                     }
 
                     if (!link.VNext.HasValue)
@@ -161,7 +163,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                         continue;
 
                     var verticalDetail = DescribeVerticalEdge(graph, placementById, fromId, toV.ImageId);
-                    _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, fromV, toV, distanceX, distanceY, verticalDetail));
+                    var verticalDelta = TraversalGraph.ResolveEdgeDelta(graph, fromV, toV, distanceX, distanceY);
+                    _verticalEdges.Add(new EdgeInfo(comp.ComponentIndex, EdgeDir.Vertical, fromV, toV, distanceX, distanceY, verticalDetail,
+                        verticalDelta.Dx, verticalDelta.Dy));
                 }
             }
         }
@@ -260,6 +264,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 return $"Physical column {from.ColumnIndex + 1}, row {from.RowIndex + 1}->{to.RowIndex + 1}";
             if (graph?.Mode == OrderMode.Branch)
                 return $"Spine row {from.RowIndex + 1}->{to.RowIndex + 1}";
+            // [Codex] [Change time: 260820] [Describe Zigzag Down preview edges as vertical traversal steps]
+            if (graph?.Mode == OrderMode.ZigzagDown)
+                return $"Zigzag Down column {from.ColumnIndex + 1}, row {from.RowIndex + 1}->{to.RowIndex + 1}";
             return $"Traversal hop row {from.RowIndex + 1}->{to.RowIndex + 1}";
         }
 
@@ -401,6 +408,16 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             }
         }
 
+        // [Codex] [Change time: 260821] [Sign of the B-to-A translation for an edge, matching the robot coordinate convention]
+        // Robot X agrees with image X (dx > 0 => B is right => +1); robot Y is inverted
+        // (dy < 0 => B is below => +1). An unresolved delta keeps the historical forward assumption.
+        private static double DirectionSign(Direction direction, double dx, double dy)
+        {
+            if (direction == Direction.Horizontal)
+                return double.IsNaN(dx) ? 1.0 : (dx > 0 ? 1.0 : -1.0);
+            return double.IsNaN(dy) ? 1.0 : (dy < 0 ? 1.0 : -1.0);
+        }
+
         private PreviewResult BuildPreview(EdgeInfo edge, PreviewMode mode, double manualTx, double manualTy)
         {
             if (edge == null)
@@ -426,8 +443,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                     using (var matcher = PairMatching.CreateMatcher(_matchConfig?.Clone() ?? new StitchingConfig()))
                     {
                         var sw = System.Diagnostics.Stopwatch.StartNew();
-                        var dx = edge.To.XRobot - edge.From.XRobot;
-                        var dy = edge.To.YRobot - edge.From.YRobot;
+                        // [Codex] [Change time: 260821] [Use the traversal-resolved delta so reversed edges crop the correct sides]
+                        var dx = edge.RobotDeltaX;
+                        var dy = edge.RobotDeltaY;
                         var direction = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
 
                         var pr = matcher.MatchPair(edge.From.FilePath, edge.To.FilePath, dx, dy, edge.EstimateDistanceX, edge.EstimateDistanceY, direction);
@@ -438,14 +456,17 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                             var fail_tx = 0.0;
                             var fail_ty = 0.0;
                             SetStatus($"PairMatch failed: {pr?.Eval?.Reason ?? "unknown"}");
+                            // [Codex] [Change time: 260821] [Stack the failed preview on the side the edge actually travels toward]
+                            // B right of A means tx > 0 (dx > 0), B below A means ty > 0 (dy < 0, robot Y is inverted).
+                            var failSign = DirectionSign(direction, dx, dy);
                             if (direction == Direction.Horizontal)
                             {
-                                fail_tx = imgA.Width / scaleA;
+                                fail_tx = (imgA.Width / scaleA) * failSign;
                                 fail_ty = 0.0;
                             }
                             else
                             {
-                                fail_ty = imgA.Height / scaleA;
+                                fail_ty = (imgA.Height / scaleA) * failSign;
                                 fail_tx = 0.0;
                             }
                             rigidFull = CreateTranslationMat((double)fail_tx, (double)fail_ty, 0);
@@ -515,8 +536,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
             }
 
             var directionHint = edge.Direction == EdgeDir.Horizontal ? Direction.Horizontal : Direction.Vertical;
-            var dxRobot = edge.To.XRobot - edge.From.XRobot;
-            var dyRobot = edge.To.YRobot - edge.From.YRobot;
+            // [Codex] [Change time: 260821] [Debug overlay must use the same traversal-resolved delta as the preview]
+            var dxRobot = edge.RobotDeltaX;
+            var dyRobot = edge.RobotDeltaY;
 
             using (var matcher = PairMatching.CreateMatcher(cfg.Clone()))
             {
@@ -896,7 +918,9 @@ namespace StitchingImage.Stitch_Tools.DesignControls
 //        }
         private sealed class EdgeInfo
         {
-            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistX, double estimateDistY, string detail)
+            // [Codex] [Change time: 260821] [Carry the traversal-resolved robot delta so preview matching sees the real edge direction]
+            public EdgeInfo(int componentIndex, EdgeDir direction, ImageInfo from, ImageInfo to, double estimateDistX, double estimateDistY, string detail,
+                double robotDeltaX, double robotDeltaY)
             {
                 ComponentIndex = componentIndex;
                 Direction = direction;
@@ -905,7 +929,17 @@ namespace StitchingImage.Stitch_Tools.DesignControls
                 EstimateDistanceX = estimateDistX;
                 EstimateDistanceY = estimateDistY;
                 Detail = detail;
+                RobotDeltaX = robotDeltaX;
+                RobotDeltaY = robotDeltaY;
             }
+
+            /// <summary>
+            /// Robot-convention delta for this edge, resolved from the traversal grid when the images
+            /// carry no robot coordinates. Reversed traversal steps (odd Zigzag rows / odd ZigzagDown
+            /// columns) must report the opposite sign or the matcher crops the wrong pair of edges.
+            /// </summary>
+            public double RobotDeltaX { get; }
+            public double RobotDeltaY { get; }
 
             public int ComponentIndex { get; }
             public EdgeDir Direction { get; }
