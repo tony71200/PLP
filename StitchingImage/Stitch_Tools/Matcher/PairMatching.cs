@@ -5,6 +5,8 @@
 // =======================================================
 
 using System;
+// [Codex] [Change time: 260824] [Purpose: expose behavior-neutral matcher diagnostics to the process-isolated harness]
+using System.Collections.Generic;
 using OpenCvSharp;
 using OpenCvSharp.Features2D;
 using StitchingImage.Stitch_Tools.Utils;
@@ -45,6 +47,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
         public double Tx { get; set; }
         public double Ty { get; set; }
         public PairEval Eval { get; set; }
+        // [Codex] [Change time: 260824] [Purpose: expose behavior-neutral matcher diagnostics to the process-isolated harness]
+        public Dictionary<string, string> Diagnostics { get; set; } = new Dictionary<string, string>();
     }
 
     public sealed class MatchDebugInfo : IDisposable

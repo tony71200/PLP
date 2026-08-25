@@ -46,9 +46,11 @@ namespace StitchingImage.Stitch_Tools.Matcher
                     else
                         bGrayRaw.CopyTo(bGray);
 
-                    var (ok, dx, dy, conf, reason) = RunPyramid(aGray, bGray);
+                    // [Codex] [Change time: 260824] [Purpose: capture PyramidLevel.<n>.* diagnostics for the process-isolated harness without changing the pyramid math]
+                    // var (ok, dx, dy, conf, reason) = RunPyramid(aGray, bGray);
+                    var (ok, dx, dy, conf, reason) = RunPyramid(aGray, bGray, out var pyramidDiagnostics);
                     if (!ok)
-                        return Fail(reason);
+                        return Fail(reason, pyramidDiagnostics);
 
                     var scaleRatio = scaleAWork / Math.Max(1e-9, scaleBWork);
                     var txWork = (ax - (bx * scaleRatio)) + dx;
@@ -93,7 +95,9 @@ namespace StitchingImage.Stitch_Tools.Matcher
                         DThetaRad = 0,
                         Tx = tx,
                         Ty = ty,
-                        Eval = ev
+                        Eval = ev,
+                        // [Codex] [Change time: 260824] [Purpose: expose behavior-neutral matcher diagnostics to the process-isolated harness]
+                        Diagnostics = pyramidDiagnostics
                     };
                 }
             }
@@ -150,8 +154,81 @@ namespace StitchingImage.Stitch_Tools.Matcher
 //            }
 //        }
         // [Codex] [Change time: 260821] [Use coarse-to-fine residual PhaseCorr without summing duplicate absolute shifts]
-        private (bool ok, double dx, double dy, double confidence, string reason) RunPyramid(Mat src, Mat dst)
+        // [Codex] [Change time: 260824] [Purpose: add an out diagnostics dictionary populated with PyramidLevel.<n>.* entries for the process-isolated harness; math below is unchanged]
+        // private (bool ok, double dx, double dy, double confidence, string reason) RunPyramid(Mat src, Mat dst)
+        // {
+        //     var pyrSrc = BuildPyramid(src, PyramidLevels);
+        //     var pyrDst = BuildPyramid(dst, PyramidLevels);
+        //     try
+        //     {
+        //         double dxFull = 0.0;
+        //         double dyFull = 0.0;
+        //         double weightedConfidence = 0.0;
+        //         double confidenceWeight = 0.0;
+        //         int validLevels = 0;
+        //         double minimumConfidence = Math.Max(MinLevelConfidence, _cfg.PhaseCorrMinResponse);
+        //
+        //         for (int i = Math.Min(pyrSrc.Count, pyrDst.Count) - 1; i >= 0; i--)
+        //         {
+        //             double levelScale = Math.Pow(2.0, i);
+        //             Mat sAligned = null, dAligned = null, predictedDst = null, hanning = null, warp = null;
+        //             try
+        //             {
+        //                 AlignPairSize(pyrSrc[i], pyrDst[i], out sAligned, out dAligned);
+        //
+        //                 warp = Mat.Eye(2, 3, MatType.CV_64F).ToMat();
+        //                 warp.Set(0, 2, dxFull / levelScale);
+        //                 warp.Set(1, 2, dyFull / levelScale);
+        //                 predictedDst = new Mat();
+        //                 Cv2.WarpAffine(dAligned, predictedDst, warp, sAligned.Size(),
+        //                     InterpolationFlags.Linear, BorderTypes.Reflect101);
+        //
+        //                 if (UseHanningWindow)
+        //                 {
+        //                     hanning = new Mat();
+        //                     Cv2.CreateHanningWindow(hanning, sAligned.Size(), MatType.CV_32F);
+        //                 }
+        //
+        //                 var residualShift = Cv2.PhaseCorrelate(sAligned, predictedDst, hanning, out var confidence);
+        //                 bool finite = !double.IsNaN(confidence) && !double.IsInfinity(confidence)
+        //                     && !double.IsNaN(residualShift.X) && !double.IsInfinity(residualShift.X)
+        //                     && !double.IsNaN(residualShift.Y) && !double.IsInfinity(residualShift.Y);
+        //                 if (!finite || confidence < minimumConfidence)
+        //                     continue;
+        //
+        //                 // PhaseCorrelate(src, dst) reports src-to-dst displacement; negate it for B-to-A.
+        //                 dxFull += (-residualShift.X) * levelScale;
+        //                 dyFull += (-residualShift.Y) * levelScale;
+        //                 double weight = 1.0 / levelScale;
+        //                 weightedConfidence += confidence * weight;
+        //                 confidenceWeight += weight;
+        //                 validLevels++;
+        //             }
+        //             finally
+        //             {
+        //                 sAligned?.Dispose();
+        //                 dAligned?.Dispose();
+        //                 predictedDst?.Dispose();
+        //                 hanning?.Dispose();
+        //                 warp?.Dispose();
+        //             }
+        //         }
+        //
+        //         if (validLevels == 0)
+        //             return (false, 0, 0, 0, "pyramid_low_confidence");
+        //
+        //         var averageConfidence = weightedConfidence / Math.Max(1e-12, confidenceWeight);
+        //         return (true, dxFull, dyFull, averageConfidence, "ok");
+        //     }
+        //     finally
+        //     {
+        //         foreach (var mat in pyrSrc) mat.Dispose();
+        //         foreach (var mat in pyrDst) mat.Dispose();
+        //     }
+        // }
+        private (bool ok, double dx, double dy, double confidence, string reason) RunPyramid(Mat src, Mat dst, out Dictionary<string, string> diagnostics)
         {
+            diagnostics = new Dictionary<string, string>();
             var pyrSrc = BuildPyramid(src, PyramidLevels);
             var pyrDst = BuildPyramid(dst, PyramidLevels);
             try
@@ -171,9 +248,11 @@ namespace StitchingImage.Stitch_Tools.Matcher
                     {
                         AlignPairSize(pyrSrc[i], pyrDst[i], out sAligned, out dAligned);
 
+                        var predictedX = dxFull / levelScale;
+                        var predictedY = dyFull / levelScale;
                         warp = Mat.Eye(2, 3, MatType.CV_64F).ToMat();
-                        warp.Set(0, 2, dxFull / levelScale);
-                        warp.Set(1, 2, dyFull / levelScale);
+                        warp.Set(0, 2, predictedX);
+                        warp.Set(1, 2, predictedY);
                         predictedDst = new Mat();
                         Cv2.WarpAffine(dAligned, predictedDst, warp, sAligned.Size(),
                             InterpolationFlags.Linear, BorderTypes.Reflect101);
@@ -188,7 +267,20 @@ namespace StitchingImage.Stitch_Tools.Matcher
                         bool finite = !double.IsNaN(confidence) && !double.IsInfinity(confidence)
                             && !double.IsNaN(residualShift.X) && !double.IsInfinity(residualShift.X)
                             && !double.IsNaN(residualShift.Y) && !double.IsInfinity(residualShift.Y);
-                        if (!finite || confidence < minimumConfidence)
+                        var accepted = finite && confidence >= minimumConfidence;
+
+                        // [Codex] [Change time: 260824] [Purpose: observational only, mirrors GerberViewer's PyramidLevel.<n>.* diagnostic keys; never read back by any decision path]
+                        var prefix = "PyramidLevel." + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".";
+                        diagnostics[prefix + "Width"] = sAligned.Cols.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        diagnostics[prefix + "Height"] = sAligned.Rows.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        diagnostics[prefix + "PredictedX"] = predictedX.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                        diagnostics[prefix + "PredictedY"] = predictedY.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                        diagnostics[prefix + "ResidualX"] = residualShift.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                        diagnostics[prefix + "ResidualY"] = residualShift.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                        diagnostics[prefix + "Response"] = confidence.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+                        diagnostics[prefix + "Accepted"] = accepted ? "true" : "false";
+
+                        if (!accepted)
                             continue;
 
                         // PhaseCorrelate(src, dst) reports src-to-dst displacement; negate it for B-to-A.
@@ -322,7 +414,20 @@ namespace StitchingImage.Stitch_Tools.Matcher
             return (iw * ih) / Math.Max(1e-12, (double)aSize.Width * aSize.Height);
         }
 
-        private static PairResult Fail(string reason)
+        // [Codex] [Change time: 260824] [Purpose: accept an optional diagnostics dictionary so a failed pyramid solve still reports its per-level trace]
+        // private static PairResult Fail(string reason)
+        // {
+        //     return new PairResult
+        //     {
+        //         HFullBToA = new Mat(),
+        //         MRigidBToA = new Mat(),
+        //         DThetaRad = 0,
+        //         Tx = 0,
+        //         Ty = 0,
+        //         Eval = new PairEval { IsMatch = false, Reason = reason }
+        //     };
+        // }
+        private static PairResult Fail(string reason, Dictionary<string, string> diagnostics = null)
         {
             return new PairResult
             {
@@ -331,7 +436,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
                 DThetaRad = 0,
                 Tx = 0,
                 Ty = 0,
-                Eval = new PairEval { IsMatch = false, Reason = reason }
+                Eval = new PairEval { IsMatch = false, Reason = reason },
+                Diagnostics = diagnostics ?? new Dictionary<string, string>()
             };
         }
     }

@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StitchingImage", "Stitching
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AH01Simulator", "AH01Simulator\AH01Simulator.csproj", "{C6F0A2DB-0C4E-47CE-9CAC-55815C29AE2C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StitchingImage.NeighborHarness", "StitchingImage.NeighborHarness\StitchingImage.NeighborHarness.csproj", "{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -31,6 +33,14 @@ Global
 		{C6F0A2DB-0C4E-47CE-9CAC-55815C29AE2C}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C6F0A2DB-0C4E-47CE-9CAC-55815C29AE2C}.Release|x64.ActiveCfg = Release|Any CPU
 		{C6F0A2DB-0C4E-47CE-9CAC-55815C29AE2C}.Release|x64.Build.0 = Release|Any CPU
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Debug|Any CPU.ActiveCfg = Debug|x64
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Debug|Any CPU.Build.0 = Debug|x64
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Debug|x64.ActiveCfg = Debug|x64
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Debug|x64.Build.0 = Debug|x64
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Release|Any CPU.ActiveCfg = Release|x64
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Release|Any CPU.Build.0 = Release|x64
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Release|x64.ActiveCfg = Release|x64
+		{6B2B6C6E-6F0D-4B2E-9C7C-8B2B7F0F6A11}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
