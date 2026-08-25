@@ -50,6 +50,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
                     // var (ok, dx, dy, conf, reason) = RunPyramid(aGray, bGray);
                     var (ok, dx, dy, conf, reason) = RunPyramid(aGray, bGray, out var pyramidDiagnostics);
                     if (!ok)
+                        // [Codex] [Change time: 260824] [Purpose: propagate the same per-level diagnostics into a failed pyramid solve, covered by the RunPyramid call-site change above]
+                        // return Fail(reason);
                         return Fail(reason, pyramidDiagnostics);
 
                     var scaleRatio = scaleAWork / Math.Max(1e-9, scaleBWork);
@@ -95,6 +97,8 @@ namespace StitchingImage.Stitch_Tools.Matcher
                         DThetaRad = 0,
                         Tx = tx,
                         Ty = ty,
+                        // [Codex] [Change time: 260824] [Purpose: append trailing comma to add the Diagnostics member below, covered by the same diagnostic-capture purpose as the Diagnostics line just below]
+                        // Eval = ev
                         Eval = ev,
                         // [Codex] [Change time: 260824] [Purpose: expose behavior-neutral matcher diagnostics to the process-isolated harness]
                         Diagnostics = pyramidDiagnostics
