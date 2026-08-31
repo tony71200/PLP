@@ -1,4 +1,4 @@
-using OpenCvSharp;
+﻿using OpenCvSharp;
 using StitchingImage.Stitch_Tools.Utils;
 using System;
 using System.Collections.Generic;
@@ -245,6 +245,17 @@ namespace StitchingImage.Stitch_Tools.RobotManager
             }
         }
 
+
+        public HObject AutoCropBlackBorder(HObject imageFromOpenCV)
+        {
+            // 1. Lọc lấy tất cả các pixel có giá trị > 0 (bỏ qua vùng đen border constant = 0)
+            HOperatorSet.Threshold(imageFromOpenCV, out HObject validPixelsRegion, 2, 255);
+            // 2. Áp dụng Domain này vào ảnh
+            HOperatorSet.ReduceDomain(imageFromOpenCV, validPixelsRegion, out HObject croppedImage);
+            validPixelsRegion.Dispose();
+            return croppedImage;
+        }
+
         /// <summary>
         /// Stitch using HALCON gen_projective_mosaic, with the same input/output contract as <see cref="Stitch"/>.
         /// Requires a reference to HalconDotNet.
@@ -407,6 +418,8 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         img = imgScaled;
                     }
 
+                    img = AutoCropBlackBorder(img);
+
                     HObject tmp;
                     HOperatorSet.ConcatObj(images, img, out tmp);
                     images.Dispose();
@@ -441,7 +454,7 @@ namespace StitchingImage.Stitch_Tools.RobotManager
                         mappingDest,
                         homMatrices2D,
                         new HTuple("default"),
-                        new HTuple("false"),
+                        new HTuple("true"),
                         out _);
                 }
                 swStitch.Stop();
